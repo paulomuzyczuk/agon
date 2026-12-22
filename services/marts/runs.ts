@@ -33,6 +33,7 @@ function downsample<T>(values: T[], maxPoints: number): T[] {
 interface ListRow {
   id: string;
   date: string;
+  name: string | null;
   distance_km: number | null;
   duration_s: number | null;
   avg_pace_s_per_km: number | null;
@@ -52,6 +53,7 @@ export async function listRuns(limit: number): Promise<RunListItem[]> {
     select
       r.id::text                        as id,
       to_char(r.date, 'YYYY-MM-DD')     as date,
+      r.name,
       r.distance_km::float8             as distance_km,
       r.duration_s,
       r.avg_pace_s_per_km::float8       as avg_pace_s_per_km,
@@ -75,6 +77,7 @@ export async function listRuns(limit: number): Promise<RunListItem[]> {
   return rows.map((r) => ({
     id: r.id,
     date: r.date,
+    name: r.name,
     distanceKm: r.distance_km,
     durationS: r.duration_s,
     avgPaceSPerKm: r.avg_pace_s_per_km,
@@ -91,6 +94,7 @@ export async function listRuns(limit: number): Promise<RunListItem[]> {
 interface DetailRow {
   id: string;
   date: string;
+  name: string | null;
   block: number | null;
   week: number | null;
   distance_km: number | null;
@@ -135,6 +139,7 @@ export async function getRunDetail(id: string): Promise<RunDetail | null> {
     select
       r.id::text                        as id,
       to_char(r.date, 'YYYY-MM-DD')     as date,
+      r.name,
       r.block,
       r.week,
       r.distance_km::float8             as distance_km,
@@ -222,6 +227,7 @@ export async function getRunDetail(id: string): Promise<RunDetail | null> {
   return {
     id: row.id,
     date: row.date,
+    name: row.name,
     block: row.block,
     week: row.week,
     distanceKm: row.distance_km,

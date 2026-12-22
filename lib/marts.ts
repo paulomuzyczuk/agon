@@ -320,6 +320,8 @@ export interface HealthConditionSummary {
 export interface RunListItem {
   id: string;
   date: string;
+  /** Athlete-given title (MZY-507); null = untitled. */
+  name: string | null;
   distanceKm: number | null;
   durationS: number | null;
   avgPaceSPerKm: number | null;
@@ -351,6 +353,8 @@ export interface RunStream {
 export interface RunDetail {
   id: string;
   date: string;
+  /** Athlete-given title (MZY-507); null = untitled. */
+  name: string | null;
   block: number | null;
   week: number | null;
   distanceKm: number | null;

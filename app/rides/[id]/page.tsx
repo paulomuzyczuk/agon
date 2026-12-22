@@ -59,7 +59,9 @@ export default function RideDetailPage() {
           ← Rides
         </Link>
         <h1>
-          {state.kind === 'ready' ? state.data.date : 'Ride'}{' '}
+          {state.kind === 'ready'
+            ? (state.data.name ?? state.data.date)
+            : 'Ride'}{' '}
           {state.kind === 'ready' &&
             state.data.correction.correctedFields.length > 0 && (
               <CorrectedBadge />

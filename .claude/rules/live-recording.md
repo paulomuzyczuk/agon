@@ -362,3 +362,21 @@ A genuine local-first, multi-device, edit-anywhere architecture for the
 whole PWA (modeled on Actual Budget) — see Linear (MZY-28) for the full scope
 and open design questions. The screen-off wake lock and battery exemption
 (MZY-280), barometric elevation gain and multi-device sync are still open.
+
+## Activity title (MZY-507)
+
+The Save form (`app/record/UnflushedRecordings.tsx`) has a **Name** field
+pre-filled with a Strava-style default from the device-local start time
+(`lib/activityName.ts::defaultActivityName` — "Morning Run", "Lunch Ride", …).
+`flushRecording` sends it as `name` on both finish endpoints; the services store
+it in `runs.name` / `rides.name` AFTER the upsert (`upsertRun`/`upsertRide`
+never write it — it is the athlete's, not a source's). Rules:
+
+- Trimmed, whitespace-collapsed, capped at 100 chars (`normalizeActivityName`);
+  blank/absent = untitled, shown as the date in lists and detail headings.
+- A retried flush with no (or a blank) name **keeps** the stored title; a new
+  non-blank one overwrites it.
+- `pnpm ride:add --name="…"` sets it for hand-logged rides. Strava/Google Health
+  activity names are not imported (follow-up).
+- Not editable after save yet (a `PATCH /api/rides|runs/:id` rename is a
+  follow-up).

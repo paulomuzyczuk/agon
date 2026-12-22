@@ -51,6 +51,8 @@ export const FinishRideBodySchema = z.object({
   // Optional override (MZY-282): without it the flush derives the distance
   // from the GPS track, else the wheel sensor (lib/liveRecordingDistance.ts).
   distanceKm: z.number().positive().optional(),
+  // The title typed in the Save form (MZY-507); blank/absent = untitled.
+  name: z.string().max(200).optional(),
 });
 
 export type FinishRideBody = z.infer<typeof FinishRideBodySchema>;

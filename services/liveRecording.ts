@@ -2,6 +2,8 @@ import type { RunRecord } from '../lib/types';
 import { computeBlockWeek } from '../lib/training/trainingBlocks';
 import { upsertRun } from './strava/ingest';
 import { findShoe, setRunShoe } from './gear';
+import { query } from './db';
+import { normalizeActivityName } from '../lib/activityName';
 import { upsertRunStreams } from './runStreams';
 import {
   computeHrSummary,
@@ -51,6 +53,8 @@ export interface FinishLiveRecordingInput {
   distanceKm?: number;
   /** The shoe picked in the Save form (a registered gear_id); none when absent. */
   gearId?: string;
+  /** The title typed in the Save form (MZY-507); blank/absent keeps any stored one. */
+  name?: string;
 }
 
 export interface FinishLiveRecordingResult {
@@ -156,6 +160,14 @@ export async function finishLiveRecording(
   // After the merge: the shoe the athlete just picked wins over one carried in
   // from a twin.
   if (shoe) await setRunShoe(runId, shoe.gearId);
+  // The title is the athlete's, not a source's: upsertRun never writes it, and
+  // a retried flush without one leaves a stored title alone.
+  const name = normalizeActivityName(input.name);
+  if (name)
+    await query('UPDATE public.runs SET name = $2 WHERE id = $1', [
+      runId,
+      name,
+    ]);
 
   await upsertRunStreams(runId, 'live_recording', streamData);
 

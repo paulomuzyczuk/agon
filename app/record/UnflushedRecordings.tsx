@@ -10,6 +10,7 @@ import {
   parseTypedKm,
   type ResolvedDistance,
 } from '@/lib/liveRecordingDistance';
+import { defaultActivityName } from '@/lib/activityName';
 import { flushRecording, previewDistance } from './flushRecording';
 import { useRunShoes } from './useRunShoes';
 
@@ -45,6 +46,11 @@ export function UnflushedRecordings({
   // The athlete's pick per recording; absent = still on the default (the shoe
   // used last), '' = deliberately no shoe.
   const [shoeByRecording, setShoeByRecording] = useState<
+    Record<string, string>
+  >({});
+  // The title per recording; absent = still on the Strava-style default
+  // ("Morning Run"), '' = deliberately untitled (MZY-507).
+  const [nameByRecording, setNameByRecording] = useState<
     Record<string, string>
   >({});
   const shoes = useRunShoes(recordings.some((h) => activityOf(h) === 'run'));
@@ -89,6 +95,7 @@ export function UnflushedRecordings({
         header,
         distanceKm,
         gearId || undefined,
+        nameByRecording[header.id] ?? defaultNameOf(header),
       );
       onFlushed(saved.activityType, saved.id);
     } catch (err) {
@@ -124,6 +131,22 @@ export function UnflushedRecordings({
             {new Date(header.startedAt).toLocaleString()} · {activityOf(header)}{' '}
             · {header.deviceName}
           </p>
+          <label className="rec-shoe">
+            <span className="rec-shoe-label">Name</span>
+            <input
+              type="text"
+              className="rec-shoe-select"
+              maxLength={100}
+              placeholder={defaultNameOf(header)}
+              value={nameByRecording[header.id] ?? defaultNameOf(header)}
+              onChange={(e) =>
+                setNameByRecording((prev) => ({
+                  ...prev,
+                  [header.id]: e.target.value,
+                }))
+              }
+            />
+          </label>
           {activityOf(header) === 'run' && (
             <ShoePicker
               shoes={shoes}
@@ -181,6 +204,10 @@ function distancePlaceholder(d: ResolvedDistance | null | undefined): string {
 
 const activityOf = (h: RecordingHeader): ActivityType =>
   h.activityType ?? 'run';
+
+/** "Morning Run" / "Lunch Ride" — the pre-filled title, from the start time. */
+const defaultNameOf = (h: RecordingHeader): string =>
+  defaultActivityName(activityOf(h), h.startedAt);
 
 /** "Shoes: [Brooks Ghost Max 2 ▾]" — registered shoes, last used first. */
 function ShoePicker({

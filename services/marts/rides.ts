@@ -35,6 +35,7 @@ function downsample<T>(values: T[], maxPoints: number): T[] {
 interface ListRow {
   id: string;
   date: string;
+  name: string | null;
   distance_km: number | null;
   duration_s: number | null;
   avg_speed_kmh: number | null;
@@ -53,6 +54,7 @@ export async function listRides(limit: number): Promise<RideListItem[]> {
     select
       r.id::text                        as id,
       to_char(r.date, 'YYYY-MM-DD')     as date,
+      r.name,
       r.distance_km::float8             as distance_km,
       r.duration_s,
       r.avg_speed_kmh::float8           as avg_speed_kmh,
@@ -74,6 +76,7 @@ export async function listRides(limit: number): Promise<RideListItem[]> {
   return rows.map((r) => ({
     id: r.id,
     date: r.date,
+    name: r.name,
     distanceKm: r.distance_km,
     durationS: r.duration_s,
     avgSpeedKmh: r.avg_speed_kmh,
@@ -89,6 +92,7 @@ export async function listRides(limit: number): Promise<RideListItem[]> {
 interface DetailRow {
   id: string;
   date: string;
+  name: string | null;
   block: number | null;
   week: number | null;
   distance_km: number | null;
@@ -135,6 +139,7 @@ export async function getRideDetail(id: string): Promise<RideDetail | null> {
     select
       r.id::text                        as id,
       to_char(r.date, 'YYYY-MM-DD')     as date,
+      r.name,
       r.block,
       r.week,
       r.distance_km::float8             as distance_km,
@@ -203,6 +208,7 @@ export async function getRideDetail(id: string): Promise<RideDetail | null> {
   return {
     id: row.id,
     date: row.date,
+    name: row.name,
     block: row.block,
     week: row.week,
     distanceKm: row.distance_km,
