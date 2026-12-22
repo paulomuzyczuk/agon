@@ -15,3 +15,7 @@ allowBuilds:
 # package.json's "pnpm" field are ignored.
 overrides:
   'postcss@<8.5.18': ^8.5.18
+  # cross-spawn <7.1.1 (via @modelcontextprotocol/sdk) carries Windows command/
+  # argument-injection advisories that fail `pnpm audit --prod` in CI. Remove
+  # once the SDK depends on a fixed cross-spawn.
+  'cross-spawn@<7.1.1': ^7.1.1
