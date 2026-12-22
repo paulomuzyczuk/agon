@@ -3,6 +3,7 @@ import {
   parseManualRideArgs,
   manualRideExternalId,
   buildManualRideRecord,
+  manualRideEstimatedFields,
 } from '@/lib/manualRide';
 
 const TZ = 'Europe/Berlin';
@@ -144,5 +145,32 @@ describe('manual ride power (MZY-267)', () => {
     expect(() => parseManualRideArgs([...BASE, '--avg-power=5000'])).toThrow(
       /avgPower/,
     );
+  });
+});
+
+describe('manualRideEstimatedFields', () => {
+  it('lists the supplied HR columns when --hr-estimated is set', () => {
+    const both = parseManualRideArgs([
+      ...BASE,
+      '--avg-hr=127',
+      '--max-hr=150',
+      '--hr-estimated',
+    ]);
+    expect(manualRideEstimatedFields(both)).toEqual(['avg_hr', 'max_hr']);
+    const avgOnly = parseManualRideArgs([
+      ...BASE,
+      '--avg-hr=127',
+      '--hr-estimated',
+    ]);
+    expect(manualRideEstimatedFields(avgOnly)).toEqual(['avg_hr']);
+  });
+
+  it('is empty for measured HR or no HR', () => {
+    expect(
+      manualRideEstimatedFields(
+        parseManualRideArgs([...BASE, '--avg-hr=127', '--max-hr=150']),
+      ),
+    ).toEqual([]);
+    expect(manualRideEstimatedFields(parseManualRideArgs(BASE))).toEqual([]);
   });
 });

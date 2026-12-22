@@ -6,6 +6,7 @@ import { hrmForDate } from '../lib/gear';
 import {
   parseManualRideArgs,
   buildManualRideRecord,
+  manualRideEstimatedFields,
   type ManualRideInput,
 } from '../lib/manualRide';
 import { upsertRide } from '../services/strava/rideIngest';
@@ -24,8 +25,8 @@ import { recomputeDerivedForActivity } from '../services/activityDerived';
 //
 // Required: --date (YYYY-MM-DD, local), --start (HH:MM, athlete-local time
 // zone), --km, --duration (mm:ss | h:mm:ss | seconds).
-// Optional: --avg-hr, --max-hr, --hr-estimated (avg HR is a guess, noted in
-// general_notes), --strap (link the chest strap worn on that date),
+// Optional: --avg-hr, --max-hr, --hr-estimated (avg/max HR are guesses: noted in
+// general_notes and listed in rides.estimated_fields), --strap (link the chest strap worn on that date),
 // --elevation (m), --rpe (1-10), --avg-power / --max-power (W) and --kj
 // (read off a head unit by hand — stored with power_source 'manual', never
 // fed into NP/TSS), --bike (gear name or id; default = the
@@ -113,8 +114,15 @@ async function run(input: ManualRideInput): Promise<void> {
   // upsertRide leaves the qualitative fields alone (sources never own them);
   // for a manual ride they're ours, so set them — a re-run overwrites.
   await query(
-    `UPDATE public.rides SET general_notes = $2, perceived_effort = $3 WHERE id = $1`,
-    [result.id, ride.general_notes, ride.perceived_effort],
+    `UPDATE public.rides
+        SET general_notes = $2, perceived_effort = $3, estimated_fields = $4
+      WHERE id = $1`,
+    [
+      result.id,
+      ride.general_notes,
+      ride.perceived_effort,
+      manualRideEstimatedFields(input),
+    ],
   );
   if (bike) await linkRideGear(result.id, bike.gearId);
   if (hrm) {
