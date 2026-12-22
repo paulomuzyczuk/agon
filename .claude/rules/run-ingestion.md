@@ -123,9 +123,11 @@ pnpm ride:add --date=2026-10-03 --start=21:09 --km=6.97 --duration=24:00 \
 - `--start` is athlete-local (`profile.timeZone`). `--duration` takes
   `mm:ss`, `h:mm:ss` or seconds. Optional: `--max-hr`, `--elevation`,
   `--rpe`, `--bike` (gear name/id; default = bike on the latest ride).
-- `--hr-estimated` marks a guessed avg HR in `general_notes`. Relative
-  Effort still scores it (`method='average'`), so the note is the only
-  thing telling an estimate apart from a measured average.
+- `--hr-estimated` marks the supplied avg/max HR as guesses: noted in
+  `general_notes` and listed in `rides.estimated_fields` (column names,
+  e.g. `{avg_hr,max_hr}`; empty = all measured). Relative Effort still
+  scores it (`method='average'`), so filter on `estimated_fields` to
+  exclude estimates from anything that must rest on measured HR.
   `--strap` links the HRM worn on that date (`hrmForDate`).
 - Identity: `source='manual'`, `external_id = manual-<date>-<HHMM>`, so
   re-running with corrected numbers updates the same row (notes/RPE are

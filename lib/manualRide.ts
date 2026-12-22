@@ -161,8 +161,10 @@ export function manualRideNotes(input: ManualRideInput): string {
     'Logged by hand (pnpm ride:add) — no source recorded this ride.',
   ];
   if (input.hrEstimated) {
+    const maxNote =
+      input.maxHr !== undefined ? ` and max HR ${input.maxHr} bpm are` : ' is';
     parts.push(
-      `avg HR ${input.avgHr} bpm is the athlete's estimate, not measured.`,
+      `avg HR ${input.avgHr} bpm${maxNote} the athlete's estimate, not measured.`,
     );
   }
   if (hasManualPower(input)) {
@@ -170,6 +172,18 @@ export function manualRideNotes(input: ManualRideInput): string {
   }
   if (input.notes) parts.push(input.notes);
   return parts.join(' ');
+}
+
+/**
+ * Column names holding hand estimates, for rides.estimated_fields. `--hr-estimated`
+ * covers whichever of avg/max HR were supplied.
+ */
+export function manualRideEstimatedFields(input: ManualRideInput): string[] {
+  if (!input.hrEstimated) return [];
+  const fields: string[] = [];
+  if (input.avgHr !== undefined) fields.push('avg_hr');
+  if (input.maxHr !== undefined) fields.push('max_hr');
+  return fields;
 }
 
 export function buildManualRideRecord(
