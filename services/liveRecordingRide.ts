@@ -24,6 +24,7 @@ import {
 } from './activitySources';
 import { recomputeRidePowerMetrics } from './ridePowerMetrics';
 import { getAthleteProfile } from '../lib/athleteProfile';
+import { saveActivityName } from './activityName';
 import { logger } from './logger';
 
 // Flush path for a live-recorded RIDE (MZY-168), sibling to
@@ -55,6 +56,8 @@ export interface FinishLiveRecordingRideInput {
   };
   /** Athlete-typed override; derived from GPS, else the wheel, when absent. */
   distanceKm?: number;
+  /** The title typed in the Save form (MZY-507); blank/absent keeps any stored one. */
+  name?: string;
 }
 
 export interface FinishLiveRecordingRideResult {
@@ -149,6 +152,8 @@ export async function finishLiveRecordingRide(
   // Health twin of this ride that's already stored is merged into it and removed.
   const { supersede } = await classifyIncomingActivity('ride', ride);
   await supersedeActivities('ride', rideId, supersede);
+  // The athlete's title (MZY-507); upsertRide never writes it.
+  await saveActivityName('rides', rideId, input.name);
 
   // Resolve the bike BY NAME: Strava's gear sync may already hold it under its
   // own id (b…), and gear names are unique case-insensitively

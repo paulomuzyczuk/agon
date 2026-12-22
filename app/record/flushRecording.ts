@@ -113,6 +113,8 @@ export async function flushRecording(
   distanceKm: number | undefined,
   /** The shoe picked in the Save form (runs only); undefined = none. */
   gearId?: string,
+  /** The title typed in the Save form (MZY-507); blank = untitled. */
+  name?: string,
 ): Promise<{ activityType: ActivityType; id: string }> {
   // Samples the native journal kept but IndexedDB lost (MZY-294).
   await replayJournals({ only: header.id });
@@ -138,6 +140,7 @@ export async function flushRecording(
     startedAt: finalized.startedAt,
     endedAt: finalized.endedAt,
     ...(distanceKm != null ? { distanceKm } : {}),
+    ...nameField(name),
   };
 
   const body =
@@ -171,6 +174,12 @@ export async function flushRecording(
   const saved = (await res.json()) as { runId?: string; rideId?: string };
   await markFlushed(finalized.id);
   return { activityType, id: (saved.runId ?? saved.rideId)! };
+}
+
+/** `{ name }` for a non-blank title, else nothing (MZY-507). */
+function nameField(name: string | undefined): { name?: string } {
+  const trimmed = name?.trim();
+  return trimmed ? { name: trimmed } : {};
 }
 
 /** The newest buffered sample's time, or now when there is none. */

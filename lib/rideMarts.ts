@@ -18,6 +18,8 @@ import type { PowerZoneRow } from './powerZones';
 export interface RideListItem {
   id: string;
   date: string;
+  /** Athlete-given title (MZY-507); null = untitled. */
+  name: string | null;
   distanceKm: number | null;
   durationS: number | null;
   avgSpeedKmh: number | null;
@@ -80,6 +82,8 @@ export interface RideMeasuredPower {
 export interface RideDetail {
   id: string;
   date: string;
+  /** Athlete-given title (MZY-507); null = untitled. */
+  name: string | null;
   block: number | null;
   week: number | null;
   distanceKm: number | null;

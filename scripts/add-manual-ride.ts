@@ -2,6 +2,7 @@ import { loadEnv } from './loadEnv';
 import { query, closeDbPool } from '../services/db';
 import { logger } from '../services/logger';
 import { getAthleteProfile } from '../lib/athleteProfile';
+import { normalizeActivityName } from '../lib/activityName';
 import { hrmForDate } from '../lib/gear';
 import {
   parseManualRideArgs,
@@ -90,6 +91,7 @@ async function run(input: ManualRideInput): Promise<void> {
       `  ${ride.distance_km} km in ${Math.floor(ride.duration_s / 60)}:${String(ride.duration_s % 60).padStart(2, '0')}  → ${ride.avg_speed_kmh} km/h`,
       `  avg HR ${ride.avg_hr ?? '-'}${input.hrEstimated ? ' (estimate)' : ''}  max HR ${ride.max_hr ?? '-'}  RPE ${ride.perceived_effort ?? '-'}`,
       `  bike ${bike?.name ?? '(none)'}  HRM ${hrm?.name ?? '(none)'}`,
+      `  name: ${input.name ?? '-'}`,
       `  notes: ${ride.general_notes}`,
       overlaps.length > 0
         ? `  OVERLAPS ${overlaps.map((o) => `${o.source}:${o.id}`).join(', ')}`
@@ -115,13 +117,15 @@ async function run(input: ManualRideInput): Promise<void> {
   // for a manual ride they're ours, so set them — a re-run overwrites.
   await query(
     `UPDATE public.rides
-        SET general_notes = $2, perceived_effort = $3, estimated_fields = $4
+        SET general_notes = $2, perceived_effort = $3, estimated_fields = $4,
+            name = COALESCE($5, name)
       WHERE id = $1`,
     [
       result.id,
       ride.general_notes,
       ride.perceived_effort,
       manualRideEstimatedFields(input),
+      normalizeActivityName(input.name),
     ],
   );
   if (bike) await linkRideGear(result.id, bike.gearId);

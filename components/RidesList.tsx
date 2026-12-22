@@ -59,7 +59,8 @@ export function RidesList({ rides }: { rides: RideListItem[] }) {
             <Link href={`/rides/${r.id}`} className="re-row run-row-link">
               <div className="re-meta">
                 <span className="re-date">
-                  {fmtDate(r.date)} {r.corrected && <CorrectedBadge />}
+                  {r.name ? `${r.name} · ${fmtDate(r.date)}` : fmtDate(r.date)}{' '}
+                  {r.corrected && <CorrectedBadge />}
                 </span>
                 <span className="re-sub">{sub || '—'}</span>
               </div>

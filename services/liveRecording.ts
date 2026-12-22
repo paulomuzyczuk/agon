@@ -2,6 +2,7 @@ import type { RunRecord } from '../lib/types';
 import { computeBlockWeek } from '../lib/training/trainingBlocks';
 import { upsertRun } from './strava/ingest';
 import { findShoe, setRunShoe } from './gear';
+import { saveActivityName } from './activityName';
 import { upsertRunStreams } from './runStreams';
 import {
   computeHrSummary,
@@ -51,6 +52,8 @@ export interface FinishLiveRecordingInput {
   distanceKm?: number;
   /** The shoe picked in the Save form (a registered gear_id); none when absent. */
   gearId?: string;
+  /** The title typed in the Save form (MZY-507); blank/absent keeps any stored one. */
+  name?: string;
 }
 
 export interface FinishLiveRecordingResult {
@@ -156,6 +159,8 @@ export async function finishLiveRecording(
   // After the merge: the shoe the athlete just picked wins over one carried in
   // from a twin.
   if (shoe) await setRunShoe(runId, shoe.gearId);
+  // The athlete's title (MZY-507); upsertRun never writes it.
+  await saveActivityName('runs', runId, input.name);
 
   await upsertRunStreams(runId, 'live_recording', streamData);
 

@@ -58,6 +58,8 @@ const ManualRideSchema = z
     kj: z.coerce.number().min(0).max(100000).optional(),
     bike: z.string().min(1).optional(),
     notes: z.string().min(1).optional(),
+    // Activity title (MZY-507).
+    name: z.string().min(1).max(100).optional(),
     write: z.boolean(),
     force: z.boolean(),
   })
@@ -104,6 +106,7 @@ export function parseManualRideArgs(argv: string[]): ManualRideInput {
     'kj',
     'bike',
     'notes',
+    'name',
     'write',
     'force',
   ]);
@@ -129,6 +132,7 @@ export function parseManualRideArgs(argv: string[]): ManualRideInput {
     kj: values.get('kj'),
     bike: values.get('bike'),
     notes: values.get('notes'),
+    name: values.get('name'),
     write: flags.has('write'),
     force: flags.has('force'),
   });

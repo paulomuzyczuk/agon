@@ -51,7 +51,9 @@ export default function RunDetailPage() {
           ← Runs
         </Link>
         <h1>
-          {state.kind === 'ready' ? state.data.date : 'Run'}{' '}
+          {state.kind === 'ready'
+            ? (state.data.name ?? state.data.date)
+            : 'Run'}{' '}
           {state.kind === 'ready' &&
             state.data.correction.correctedFields.length > 0 && <CorrectedBadge />}
         </h1>

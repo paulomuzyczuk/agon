@@ -13,8 +13,18 @@ const AXIS = '#6b7280';
 function fmtDate(iso: string): string {
   const [, m, d] = iso.split('-');
   const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   const mi = Number(m) - 1;
   const mon = mi >= 0 && mi < 12 ? months[mi]! : (m ?? '');
@@ -61,7 +71,8 @@ export function RunsList({ runs }: { runs: RunListItem[] }) {
             <Link href={`/runs/${r.id}`} className="re-row run-row-link">
               <div className="re-meta">
                 <span className="re-date">
-                  {fmtDate(r.date)} {r.corrected && <CorrectedBadge />}
+                  {r.name ? `${r.name} · ${fmtDate(r.date)}` : fmtDate(r.date)}{' '}
+                  {r.corrected && <CorrectedBadge />}
                 </span>
                 <span className="re-sub">{sub || '—'}</span>
               </div>
@@ -69,7 +80,10 @@ export function RunsList({ runs }: { runs: RunListItem[] }) {
                 {r.relativeEffort != null ? (
                   <div className="re-score">{r.relativeEffort.toFixed(0)}</div>
                 ) : (
-                  <div className="re-score" style={{ color: AXIS, fontSize: '0.9rem' }}>
+                  <div
+                    className="re-score"
+                    style={{ color: AXIS, fontSize: '0.9rem' }}
+                  >
                     —
                   </div>
                 )}
