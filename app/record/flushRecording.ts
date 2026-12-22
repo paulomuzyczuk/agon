@@ -140,7 +140,7 @@ export async function flushRecording(
     startedAt: finalized.startedAt,
     endedAt: finalized.endedAt,
     ...(distanceKm != null ? { distanceKm } : {}),
-    ...(name?.trim() ? { name: name.trim() } : {}),
+    ...nameField(name),
   };
 
   const body =
@@ -174,6 +174,12 @@ export async function flushRecording(
   const saved = (await res.json()) as { runId?: string; rideId?: string };
   await markFlushed(finalized.id);
   return { activityType, id: (saved.runId ?? saved.rideId)! };
+}
+
+/** `{ name }` for a non-blank title, else nothing (MZY-507). */
+function nameField(name: string | undefined): { name?: string } {
+  const trimmed = name?.trim();
+  return trimmed ? { name: trimmed } : {};
 }
 
 /** The newest buffered sample's time, or now when there is none. */

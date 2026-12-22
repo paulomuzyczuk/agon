@@ -24,8 +24,7 @@ import {
 } from './activitySources';
 import { recomputeRidePowerMetrics } from './ridePowerMetrics';
 import { getAthleteProfile } from '../lib/athleteProfile';
-import { query } from './db';
-import { normalizeActivityName } from '../lib/activityName';
+import { saveActivityName } from './activityName';
 import { logger } from './logger';
 
 // Flush path for a live-recorded RIDE (MZY-168), sibling to
@@ -153,14 +152,8 @@ export async function finishLiveRecordingRide(
   // Health twin of this ride that's already stored is merged into it and removed.
   const { supersede } = await classifyIncomingActivity('ride', ride);
   await supersedeActivities('ride', rideId, supersede);
-  // The title is the athlete's, not a source's: upsertRide never writes it, and
-  // a retried flush without one leaves a stored title alone.
-  const name = normalizeActivityName(input.name);
-  if (name)
-    await query('UPDATE public.rides SET name = $2 WHERE id = $1', [
-      rideId,
-      name,
-    ]);
+  // The athlete's title (MZY-507); upsertRide never writes it.
+  await saveActivityName('rides', rideId, input.name);
 
   // Resolve the bike BY NAME: Strava's gear sync may already hold it under its
   // own id (b…), and gear names are unique case-insensitively
