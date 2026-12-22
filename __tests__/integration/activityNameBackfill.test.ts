@@ -1,0 +1,60 @@
+import { loadEnv } from '@/scripts/loadEnv';
+import { query, closeDbPool } from '@/services/db';
+import { applyNames, listUnnamed } from '@/services/activityNameBackfill';
+
+// Integration lane (agon_test). MZY-509: the backfill proposes names for rows
+// with name IS NULL, writes only where still NULL (never overwriting a title the
+// athlete typed), and a second pass changes nothing.
+
+const ID_PREFIX = 'itest-backfill';
+
+async function insertRide(ext: string, name: string | null): Promise<string> {
+  const { rows } = await query<{ id: string }>(
+    `INSERT INTO public.rides
+       (date, started_at, distance_km, duration_s, external_id, source, name)
+     VALUES ('2020-06-02', '2020-06-02T08:00:00Z', 6.5, 1500, $1, 'manual', $2)
+     RETURNING id::text`,
+    [`${ID_PREFIX}-${ext}`, name],
+  );
+  return rows[0]!.id;
+}
+
+beforeAll(() => loadEnv());
+afterAll(async () => {
+  await query(`DELETE FROM public.rides WHERE external_id LIKE $1`, [
+    `${ID_PREFIX}-%`,
+  ]);
+  await closeDbPool();
+});
+
+const nameOf = async (id: string) =>
+  (
+    await query<{ name: string | null }>(
+      'SELECT name FROM public.rides WHERE id = $1::uuid',
+      [id],
+    )
+  ).rows[0]!.name;
+
+describe('activity name backfill (MZY-509)', () => {
+  it('names only unnamed rows, never overwrites, and is idempotent', async () => {
+    const unnamed = await insertRide('a', null);
+    const named = await insertRide('b', 'My own title');
+
+    const proposals = (await listUnnamed('ride')).filter((p) =>
+      [unnamed, named].includes(p.id),
+    );
+    expect(proposals.map((p) => p.id)).toEqual([unnamed]); // named row not proposed
+    expect(proposals[0]!.name).toBe('Tuesday Morning Ride · 6.5 km');
+
+    // Even if a stale list still contains the named row, it is left alone.
+    const stale = [
+      { type: 'ride' as const, id: unnamed, name: proposals[0]!.name },
+      { type: 'ride' as const, id: named, name: 'Overwrite attempt' },
+    ];
+    expect(await applyNames(stale)).toBe(1);
+    expect(await nameOf(unnamed)).toBe('Tuesday Morning Ride · 6.5 km');
+    expect(await nameOf(named)).toBe('My own title');
+
+    expect(await applyNames(stale)).toBe(0); // second pass changes nothing
+  });
+});

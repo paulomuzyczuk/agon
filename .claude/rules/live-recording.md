@@ -380,3 +380,21 @@ never write it — it is the athlete's, not a source's). Rules:
   activity names are not imported (follow-up).
 - Not editable after save yet (a `PATCH /api/rides|runs/:id` rename is a
   follow-up).
+
+### Backfilling titles for older activities (MZY-509)
+
+`pnpm names:backfill` proposes a title for every run/ride whose `name IS NULL`
+(`lib/activityNameBackfill.ts::suggestBackfillName`: weekday + part of day in
+`profile.timeZone` + type + distance, e.g. "Tuesday Evening Ride · 7.8 km";
+"Quick"/"Short" under 3 km, "Long Run" from 15 km, "Long Ride" from 30 km).
+**Dry run by default.** To review or hand-edit first:
+
+```
+pnpm names:backfill --csv=names.csv          # save proposals (type,id,date,km,name)
+# edit the `name` column; blank = leave unnamed
+pnpm names:backfill --apply-csv=names.csv --write
+```
+
+`--write` only updates rows where `name` is still NULL, so a typed title is never
+overwritten and a re-run changes nothing. Strava's own activity titles are not
+stored today; importing them is a separate follow-up.
