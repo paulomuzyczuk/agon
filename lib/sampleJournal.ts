@@ -19,6 +19,7 @@
 
 import { registerPlugin } from '@capacitor/core';
 import { isNativeApp } from './platform';
+import { pauseProgress, type PauseInterval } from './recordingPauses';
 
 /** The IndexedDB store a journal line belongs to (lib/liveRecordingDb.ts). */
 export type JournalStore =
@@ -148,7 +149,7 @@ export interface ReplayPlan {
 export function planReplay(
   entries: readonly JournalEntry[],
   stored: Partial<Record<SampleStore, ReadonlySet<string>>>,
-  storedHeader: { status?: unknown } | null,
+  storedHeader: HeaderState | null,
 ): ReplayPlan {
   let header: Record<string, unknown> | null = null;
   const missing: ReplayPlan['missing'] = {};
@@ -167,14 +168,28 @@ export function planReplay(
     (missing[store] ??= []).push(record);
     missingCount++;
   }
-  const rank = (s: unknown) =>
-    s === 'flushed' ? 2 : s === 'stopped' ? 1 : s === 'recording' ? 0 : -1;
-  if (
-    header &&
-    storedHeader &&
-    rank(header.status) <= rank(storedHeader.status)
-  ) {
+  if (header && storedHeader && !isNewerHeader(header, storedHeader)) {
     header = null;
   }
   return { header, missing, missingCount };
+}
+
+type HeaderState = { status?: unknown; pauses?: unknown };
+
+const statusRank = (s: unknown) =>
+  s === 'flushed' ? 2 : s === 'stopped' ? 1 : s === 'recording' ? 0 : -1;
+
+const pauseProgressOf = (h: HeaderState) =>
+  pauseProgress(Array.isArray(h.pauses) ? (h.pauses as PauseInterval[]) : []);
+
+/**
+ * Whether a journaled header is ahead of the stored one: a later status, or
+ * the same status with more pause progress (a pause opened or closed,
+ * MZY-515). The journal is append-only, so its last line is the latest.
+ */
+function isNewerHeader(journaled: HeaderState, stored: HeaderState): boolean {
+  const byStatus = statusRank(journaled.status) - statusRank(stored.status);
+  return byStatus !== 0
+    ? byStatus > 0
+    : pauseProgressOf(journaled) > pauseProgressOf(stored);
 }

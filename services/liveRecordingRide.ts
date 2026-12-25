@@ -19,6 +19,11 @@ import {
 import { MissingDistanceError } from './liveRecording';
 import { elevationGainM } from '../lib/elevationGain';
 import {
+  activeDurationS,
+  normalizePauses,
+  type PauseInterval,
+} from '../lib/recordingPauses';
+import {
   classifyIncomingActivity,
   supersedeActivities,
 } from './activitySources';
@@ -54,6 +59,8 @@ export interface FinishLiveRecordingRideInput {
   samples: RideStreamSamples & {
     speed: Array<{ tMs: number; speedKmh: number; wheelRevs?: number }>;
   };
+  /** Pause/resume intervals (MZY-515); absent = never paused. */
+  pauses?: PauseInterval[];
   /** Athlete-typed override; derived from GPS, else the wheel, when absent. */
   distanceKm?: number;
   /** The title typed in the Save form (MZY-507); blank/absent keeps any stored one. */
@@ -70,15 +77,18 @@ export interface FinishLiveRecordingRideResult {
 export async function finishLiveRecordingRide(
   input: FinishLiveRecordingRideInput,
 ): Promise<FinishLiveRecordingRideResult> {
-  const durationS = Math.max(
-    1,
-    Math.round((input.endedAt - input.startedAt) / 1000),
+  // Duration is ACTIVE time: paused time is out (MZY-515).
+  const durationS = activeDurationS(
+    input.startedAt,
+    input.endedAt,
+    input.pauses,
   );
+  const pauses = normalizePauses(input.pauses, input.startedAt, input.endedAt);
   const gps = [...(input.samples.gps ?? [])].sort((a, b) => a.tMs - b.tMs);
   const circumferenceMm = MERIDA_SILEX_400.wheelCircumferenceMm;
   const distance = resolveDistanceKm({
     manualKm: input.distanceKm,
-    gpsM: gpsDistanceM(gps),
+    gpsM: gpsDistanceM(gps, pauses),
     wheelM:
       circumferenceMm != null
         ? wheelDistanceM(input.samples.speed, circumferenceMm)
@@ -102,6 +112,7 @@ export async function finishLiveRecordingRide(
   const streamData = toRideStreamData(
     { ...input.samples, gps },
     input.startedAt,
+    pauses,
   );
 
   const ride: RideRecord = {

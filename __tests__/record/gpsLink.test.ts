@@ -184,4 +184,27 @@ describe('gpsLink', () => {
     await flush();
     expect(fake.active()).toEqual([]);
   });
+
+  describe('pause / resume (MZY-515)', () => {
+    it('buffers and counts nothing while paused, and adds no distance across it', async () => {
+      const { fake, link, samples, state } = setup();
+      await link.warmUp();
+      await link.startRecording('rec-1', T0);
+      fake.fix(fix(1, 0));
+      fake.fix(fix(2, 10));
+      const stored = samples.length;
+      link.pause(T0 + 3000);
+      fake.fix(fix(4, 20));
+      fake.fix(fix(5, 30));
+      expect(samples.length).toBe(stored);
+      link.resume(T0 + 6000);
+      fake.fix(fix(5, 40)); // taken during the pause, delivered late: dropped
+      expect(samples.length).toBe(stored);
+      fake.fix(fix(7, 500)); // resumed far away
+      fake.fix(fix(9, 510));
+      expect(samples.length).toBe(stored + 2);
+      const st = state();
+      expect(st.kind === 'ok' && st.distanceM).toBeLessThan(40);
+    });
+  });
 });

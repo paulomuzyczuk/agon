@@ -23,6 +23,7 @@
 // and summaries live in lib/liveRecordingStreams.ts.
 
 import type { SampleDevice } from './sourceDevices';
+import { withPause, withResume, type PauseInterval } from './recordingPauses';
 import {
   journalAppend,
   journalClear,
@@ -58,6 +59,10 @@ export interface RecordingHeader {
   // field on disk — every call site treats a missing value as 'run', the only
   // activity type that existed then.
   activityType?: ActivityType;
+  // Pause/resume (MZY-515). Optional: a header from before it has none = never
+  // paused. While paused no samples are written; the Save path subtracts the
+  // paused time and breaks the GPS distance at each pause.
+  pauses?: PauseInterval[];
 }
 
 // Every sample may carry the BLE device that produced it (SampleDevice,
@@ -203,10 +208,49 @@ export async function stopRecording(
     store.get(recordingId) as IDBRequest<RecordingHeader | undefined>,
   )) ?? null;
   if (!header) throw new Error(`recording ${recordingId} not found`);
-  const updated: RecordingHeader = { ...header, endedAt, status: 'stopped' };
+  // Stopping while paused ends the pause at the stop (MZY-515).
+  const updated: RecordingHeader = {
+    ...header,
+    endedAt,
+    status: 'stopped',
+    ...(header.pauses ? { pauses: withResume(header.pauses, endedAt) } : {}),
+  };
   journalAppend(recordingId, RECORDINGS_STORE, updated);
   await promisifyRequest(store.put(updated));
   return updated;
+}
+
+async function updatePauses(
+  recordingId: string,
+  next: (pauses: PauseInterval[] | undefined) => PauseInterval[],
+): Promise<RecordingHeader> {
+  const db = await openDb();
+  const tx = db.transaction(RECORDINGS_STORE, 'readwrite');
+  const store = tx.objectStore(RECORDINGS_STORE);
+  const header = (await promisifyRequest(
+    store.get(recordingId) as IDBRequest<RecordingHeader | undefined>,
+  )) ?? null;
+  if (!header) throw new Error(`recording ${recordingId} not found`);
+  const updated: RecordingHeader = { ...header, pauses: next(header.pauses) };
+  journalAppend(recordingId, RECORDINGS_STORE, updated);
+  await promisifyRequest(store.put(updated));
+  return updated;
+}
+
+/** Opens a pause at `at` (MZY-515); a no-op while already paused. */
+export function pauseRecording(
+  recordingId: string,
+  at: number = Date.now(),
+): Promise<RecordingHeader> {
+  return updatePauses(recordingId, (p) => withPause(p, at));
+}
+
+/** Closes the open pause at `at` (MZY-515); a no-op when not paused. */
+export function resumeRecording(
+  recordingId: string,
+  at: number = Date.now(),
+): Promise<RecordingHeader> {
+  return updatePauses(recordingId, (p) => withResume(p, at));
 }
 
 /** Recordings that haven't been successfully flushed yet — the resume/retry entry point. */

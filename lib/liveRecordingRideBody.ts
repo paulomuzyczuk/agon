@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { sampleDeviceFields } from './sampleDeviceSchema';
 import { gpsSamplesField } from './gpsSampleSchema';
+import { pausesField } from './recordingPausesSchema';
 
 // Request body of POST /api/live-recording/finish-ride (MZY-168; power
 // MZY-270). Lives here, not in the route file, because Next.js only allows
@@ -10,6 +11,8 @@ export const FinishRideBodySchema = z.object({
   recordingId: z.string().min(1),
   startedAt: z.number().positive(),
   endedAt: z.number().positive(),
+  // Pause/resume intervals (MZY-515); [] = never paused.
+  pauses: pausesField,
   samples: z.object({
     hr: z.array(
       z.object({

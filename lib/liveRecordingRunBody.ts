@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { sampleDeviceFields } from './sampleDeviceSchema';
 import { gpsSamplesField } from './gpsSampleSchema';
+import { pausesField } from './recordingPausesSchema';
 
 // Request body of POST /api/live-recording/finish (a live-recorded run). Lives
 // here, not in the route file, because Next.js only allows handler exports
@@ -26,6 +27,8 @@ export const FinishRunBodySchema = z
       }),
     ),
     gps: gpsSamplesField,
+    // Pause/resume intervals (MZY-515); [] = never paused.
+    pauses: pausesField,
     distanceKm: z.number().positive().optional(),
     // The shoe picked in the Save form: a gear_id from GET /api/gear/shoes.
     gearId: z.string().min(1).max(100).optional(),

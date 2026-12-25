@@ -4,6 +4,7 @@
 // server); unit-tested in __tests__/lib/liveRecordingStreams.test.ts.
 
 import { cumulativeDistancesM } from './gpsTrack';
+import type { ClosedPause } from './recordingPauses';
 import { resampleTo1Hz } from './power';
 import {
   buildDeviceIndex,
@@ -98,9 +99,10 @@ function gpsStreams(
   gps: readonly GpsStreamSample[],
   timeS: number[],
   bucket: (tMs: number) => number,
+  pauses: readonly ClosedPause[] = [],
 ): GpsStreamData {
   if (gps.length === 0) return {};
-  const cum = cumulativeDistancesM(gps);
+  const cum = cumulativeDistancesM(gps, pauses);
   const byT = new Map(
     gps.map((s, i) => [bucket(s.tMs), { s, distM: cum[i]! }]),
   );
@@ -151,6 +153,8 @@ export function toRunStreamData(
   hr: ReadonlyArray<{ tMs: number; bpm: number } & SampleDevice>,
   startedAtMs: number,
   gps: readonly GpsStreamSample[] = [],
+  /** Normalized pauses (MZY-515): distance is not counted across them. */
+  pauses: readonly ClosedPause[] = [],
 ): LiveRunStreamData {
   const a = alignment(startedAtMs, [...hr, ...gps]);
   const hrByT = a.bySecond(hr, (s) => s.bpm);
@@ -163,7 +167,7 @@ export function toRunStreamData(
     timeS,
     heartrate: valuesOn(timeS, hrByT),
     velocitySmoothMps: valuesOn(timeS, speedByT),
-    ...gpsStreams(gps, timeS, a.bucket),
+    ...gpsStreams(gps, timeS, a.bucket, pauses),
   };
   if (a.sourceDevices.length > 0) {
     out.sourceDevices = a.sourceDevices;
@@ -299,6 +303,8 @@ export interface RideStreamData extends GpsStreamData {
 export function toRideStreamData(
   samples: RideStreamSamples,
   startedAtMs: number,
+  /** Normalized pauses (MZY-515): distance is not counted across them. */
+  pauses: readonly ClosedPause[] = [],
 ): RideStreamData {
   const power = samples.power ?? [];
   const gps = samples.gps ?? [];
@@ -338,7 +344,7 @@ export function toRideStreamData(
     ...(powerByT.size > 0
       ? { watts: valuesOn(timeS, powerByT), wattsSource: 'device' as const }
       : {}),
-    ...gpsStreams(gps, timeS, a.bucket),
+    ...gpsStreams(gps, timeS, a.bucket, pauses),
   };
   if (a.sourceDevices.length > 0) {
     out.sourceDevices = a.sourceDevices;

@@ -107,3 +107,29 @@ describe('formatDuration', () => {
     expect(formatDuration(s)).toBe(text);
   });
 });
+
+describe('pauses (MZY-515)', () => {
+  it('km splits and the clock run on active time', () => {
+    const paused = (t: number) => (t > at(300) ? Math.min(t, at(600)) - at(300) : 0);
+    const active = (t: number) => t - START - paused(t);
+    const t = createSplitTracker(START, active);
+    t.add(at(100), 400);
+    t.add(at(700), 1200); // crosses 1000 m 75% through; 300 s of that is a pause
+    // wall clock 100 + 0.75*600 = 550 s, of which 250 s paused (300→550)
+    expect(t.crossingsS()[0]).toBeCloseTo(300, 5);
+  });
+
+  it('summarizeLive excludes paused time from elapsed and average pace', () => {
+    const s = summarizeLive({
+      startedAtMs: START,
+      nowMs: at(1000),
+      distanceM: 1000,
+      fixTMs: at(1000),
+      crossingsS: [],
+      pausedMs: 400_000,
+      pausedAtFixMs: 400_000,
+    });
+    expect(s.elapsedS).toBe(600);
+    expect(s.avgPaceSecPerKm).toBe(600);
+  });
+});

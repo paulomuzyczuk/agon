@@ -13,6 +13,11 @@ import { gpsDistanceM, resolveDistanceKm } from '../lib/liveRecordingDistance';
 import { elevationGainM } from '../lib/elevationGain';
 import type { SampleDevice } from '../lib/sourceDevices';
 import {
+  activeDurationS,
+  normalizePauses,
+  type PauseInterval,
+} from '../lib/recordingPauses';
+import {
   classifyIncomingActivity,
   supersedeActivities,
 } from './activitySources';
@@ -48,6 +53,8 @@ export interface FinishLiveRecordingInput {
   samples: HrSampleInput[];
   /** Phone-GPS fixes, accepted at write time (MZY-281); empty without GPS. */
   gps?: GpsStreamSample[];
+  /** Pause/resume intervals (MZY-515); absent = never paused. */
+  pauses?: PauseInterval[];
   /** Athlete-typed override; derived from the GPS track when absent. */
   distanceKm?: number;
   /** The shoe picked in the Save form (a registered gear_id); none when absent. */
@@ -97,14 +104,17 @@ function round(n: number, decimals: number): number {
 export async function finishLiveRecording(
   input: FinishLiveRecordingInput,
 ): Promise<FinishLiveRecordingResult> {
-  const durationS = Math.max(
-    1,
-    Math.round((input.endedAt - input.startedAt) / 1000),
+  // Duration is ACTIVE time: paused time is out (MZY-515).
+  const durationS = activeDurationS(
+    input.startedAt,
+    input.endedAt,
+    input.pauses,
   );
+  const pauses = normalizePauses(input.pauses, input.startedAt, input.endedAt);
   const gps = [...(input.gps ?? [])].sort((a, b) => a.tMs - b.tMs);
   const distance = resolveDistanceKm({
     manualKm: input.distanceKm,
-    gpsM: gpsDistanceM(gps),
+    gpsM: gpsDistanceM(gps, pauses),
   });
   if (!distance) throw new MissingDistanceError();
   const shoe = await pickShoe(input.gearId);
@@ -115,7 +125,7 @@ export async function finishLiveRecording(
   const { block, week } = computeBlockWeek(dateISO);
   const sorted = [...input.samples].sort((a, b) => a.tMs - b.tMs);
   // Carries per-point device provenance when the samples are stamped.
-  const streamData = toRunStreamData(sorted, input.startedAt, gps);
+  const streamData = toRunStreamData(sorted, input.startedAt, gps, pauses);
 
   const run: RunRecord = {
     date: dateISO,
