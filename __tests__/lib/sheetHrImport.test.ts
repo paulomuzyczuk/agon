@@ -1,6 +1,8 @@
 import {
   isEstimatedComment,
   planSheetHr,
+  sheetRowToRun,
+  sheetTimeToSeconds,
   type FillableRun,
   type SheetRow,
 } from '@/lib/sheetHrImport';
@@ -72,5 +74,53 @@ describe('planSheetHr', () => {
       planSheetHr([row({ comment: 'Average HR is estimated' })], [run({})])[0]!
         .estimated,
     ).toBe(true);
+  });
+});
+
+describe('sheetRowToRun (MZY-520)', () => {
+  it('turns a sheet row into a dated, untimed manual run', () => {
+    expect(
+      sheetRowToRun({
+        date: '2026-03-31',
+        distanceKm: 6.31,
+        avgHr: 137,
+        time: '00:53:11',
+        tempC: 8,
+        humidityPct: 74,
+        comment: 'strong rain',
+      }),
+    ).toEqual({
+      date: '2026-03-31',
+      distanceKm: 6.31,
+      durationS: 3191,
+      avgPaceSPerKm: 505.71,
+      avgHr: 137,
+      avgHrEstimated: false,
+      tempC: 8,
+      humidityPct: 74,
+      externalId: 'sheet-2026-03-31-6.31',
+    });
+  });
+
+  it('flags an estimated HR and tolerates missing weather', () => {
+    const run = sheetRowToRun({
+      date: '2026-03-12',
+      distanceKm: 6.08,
+      avgHr: 158,
+      time: '00:44:57',
+      comment: 'value was estimated',
+    });
+    expect(run).toMatchObject({
+      avgHrEstimated: true,
+      tempC: null,
+      humidityPct: null,
+    });
+  });
+
+  it('converts hh:mm:ss and refuses a row with no moving time', () => {
+    expect(sheetTimeToSeconds('01:08:43')).toBe(4123);
+    expect(() =>
+      sheetRowToRun({ date: '2026-01-01', distanceKm: 5, avgHr: null }),
+    ).toThrow(/no moving time/);
   });
 });
