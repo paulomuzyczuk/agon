@@ -106,6 +106,30 @@ writes provenance (`general_notes` + a `qualitative_logs` row with
 efforts, fueling balance, training load and weather
 (`services/activityDerived.ts`).
 
+## Filling HR from the Cardio sheet (`scripts/import-sheet-hr.ts`, MZY-519)
+
+Runs that arrive without an average HR (Samsung Health via Health Connect, or a
+re-sync that dropped an earlier hand estimate) are filled from the athlete's
+"Cardio" sheet. Source: the gitignored local export `data/cardio-sheet.local.json`
+(`AGON_CARDIO_SHEET_PATH` or a path argument to override); the pure matcher is
+`lib/sheetHrImport.ts`, unit-tested.
+
+```
+pnpm tsx scripts/import-sheet-hr.ts            # dry run: the plan, nothing written
+pnpm tsx scripts/import-sheet-hr.ts --write    # apply, then re-derive
+```
+
+- Matching: athlete-local date + nearest distance (≤ 0.3 km); the adjacent day
+  only for a near-exact distance (≤ 0.05 km), because the sheet sometimes logs
+  a late-evening run under the next day. A run is claimed once. Sheet rows with
+  no HR (N/A) or no matching HR-less run are reported and left alone.
+- Only `avg_hr IS NULL` rows are written, so a measured HR is never replaced
+  and a re-run changes nothing. A value whose sheet comment says it was
+  estimated gets `avg_hr_estimated = true`; every fill adds a `general_notes`
+  provenance line. Relative effort, best efforts and training load are
+  recomputed per fill (`recomputeDerivedForActivity`).
+- Earlier one-off: `scripts/import-manual-hr.ts` (June only, hard-coded rows).
+
 ## Logging a ride by hand (`pnpm ride:add`)
 
 The standard path for a ride no source captured, e.g. Strava never started,
