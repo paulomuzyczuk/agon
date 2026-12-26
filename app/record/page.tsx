@@ -7,7 +7,9 @@ import {
   appendHrSample,
   createRecording,
   listUnflushedRecordings,
+  pauseRecording,
   replayJournals,
+  resumeRecording,
   stopRecording,
   type ActivityType,
   type RecordingHeader,
@@ -24,12 +26,20 @@ import {
 } from './useCyclingSensors';
 import { UnflushedRecordings } from './UnflushedRecordings';
 import { DeviceConflictAlert } from './DeviceConflictAlert';
-import { isStale, sensorContactLabel, type HeartRateState } from './heartRate';
+import { HeartRatePanel } from './HeartRatePanel';
+import type { HeartRateState } from './heartRate';
 import { createHeartRateLink, type HeartRateLink } from './heartRateLink';
 import { useGpsTrack } from './useGpsTrack';
 import { GpsCard } from './GpsCard';
 import { LiveSummary } from './LiveSummary';
 import { formatPace, paceSecPerKm } from '@/lib/gpsTrack';
+import {
+  pausedMs,
+  withPause,
+  withResume,
+  isOpenPause,
+  type PauseInterval,
+} from '@/lib/recordingPauses';
 
 // Activity recording (CLAUDE.md "Live Run Recording"; MZY-168 for the cycling
 // half): a Strava-Record-shaped page — one Start/Stop control over several
@@ -56,6 +66,8 @@ type RecordingUiState =
       recordingId: string;
       startedAt: number;
       sampleCount: number;
+      /** Pause intervals so far (MZY-515); the last is open while paused. */
+      pauses: PauseInterval[];
     }
   | { kind: 'flushing' }
   | { kind: 'flushed'; activityType: ActivityType; id: string };
@@ -71,14 +83,19 @@ export default function RecordPage() {
   const [nowTick, setNowTick] = useState(() => Date.now());
 
   const hrLinkRef = useRef<HeartRateLink | null>(null);
+  // The live recording's id, for replay/skip logic — set from Start to Stop.
   const recordingIdRef = useRef<string | null>(null);
+  // Where samples are written: the recording id while recording, null while
+  // PAUSED (MZY-515) so the strap and cycling sensors store nothing.
+  const sampleIdRef = useRef<string | null>(null);
+  const [confirmingStop, setConfirmingStop] = useState(false);
   const {
     sensors: cyclingSensors,
     conflicts: deviceConflicts,
     connect: handleConnectCyclingSensor,
     connectPowerMeter: handleConnectPowerMeter,
     disconnect: handleDisconnectCyclingSensor,
-  } = useCyclingSensors(recordingIdRef, setFlushError);
+  } = useCyclingSensors(sampleIdRef, setFlushError);
 
   /** One more sample buffered for `recordingId` (drives the Stop button's count). */
   const countSample = useCallback((recordingId: string) => {
@@ -96,7 +113,7 @@ export default function RecordPage() {
     hrLinkRef.current ??= createHeartRateLink({
       transport: getBleTransport(),
       setState: setHeartRate,
-      getRecordingId: () => recordingIdRef.current,
+      getRecordingId: () => sampleIdRef.current,
       appendHrSample,
       onSample: (recordingId) =>
         setRecording((prev) =>
@@ -168,18 +185,51 @@ export default function RecordPage() {
     const header = await createRecording(deviceLabel, activityType);
     holdAwakeForRecording(); // released on Stop (MZY-280)
     recordingIdRef.current = header.id;
+    sampleIdRef.current = header.id;
     gpsTrack.startRecording(header.id, header.startedAt);
     setRecording({
       kind: 'recording',
       recordingId: header.id,
       startedAt: header.startedAt,
       sampleCount: 0,
+      pauses: [],
     });
+  }
+
+  async function handlePause() {
+    if (recording.kind !== 'recording' || isOpenPause(recording.pauses)) return;
+    const at = Date.now();
+    sampleIdRef.current = null; // the strap and sensors stop writing at once
+    gpsTrack.pause(at);
+    setRecording({ ...recording, pauses: withPause(recording.pauses, at) });
+    await pauseRecording(recording.recordingId, at);
+  }
+
+  async function handleResume() {
+    if (recording.kind !== 'recording' || !isOpenPause(recording.pauses)) return;
+    const at = Date.now();
+    setConfirmingStop(false);
+    sampleIdRef.current = recording.recordingId;
+    gpsTrack.resume(at);
+    setRecording({ ...recording, pauses: withResume(recording.pauses, at) });
+    await resumeRecording(recording.recordingId, at);
+  }
+
+  /** Stop while paused asks first: Stop is what was mistaken for Pause (MZY-515). */
+  function handleStopClick() {
+    if (recording.kind !== 'recording') return;
+    if (isOpenPause(recording.pauses) && !confirmingStop) {
+      setConfirmingStop(true);
+      return;
+    }
+    void handleStopRecording();
   }
 
   async function handleStopRecording() {
     if (recording.kind !== 'recording') return;
+    setConfirmingStop(false);
     recordingIdRef.current = null;
+    sampleIdRef.current = null;
     releaseRecordingWakeLock();
     await gpsTrack.stopRecording();
     await stopRecording(recording.recordingId);
@@ -290,108 +340,18 @@ export default function RecordPage() {
           startedAt={recording.startedAt}
           nowMs={nowTick}
           gps={gps}
+          pauses={recording.pauses}
         />
       )}
 
-      {heartRate.kind === 'unsupported' && (
-        <p className="muted" style={{ marginTop: '1rem' }}>
-          Web Bluetooth isn’t supported in this browser. Try Chrome or Edge on
-          Android, Windows, macOS, or Linux — it’s never available on iOS (Apple
-          blocks it for every browser engine there).
-        </p>
-      )}
-
-      {heartRate.kind === 'idle' && (
-        <div className="card" style={{ marginTop: '1rem' }}>
-          <p className="muted small">
-            Tap Connect, then pick your heart-rate strap from the device list.
-          </p>
-          <div className="hr-actions">
-            <button className="nt-btn" onClick={handlePair}>
-              Connect HR strap
-            </button>
-          </div>
-        </div>
-      )}
-
-      {heartRate.kind === 'requesting' && (
-        <p className="muted" style={{ marginTop: '1rem' }}>
-          Waiting for a device to be selected…
-        </p>
-      )}
-
-      {heartRate.kind === 'connecting' && (
-        <p className="muted" style={{ marginTop: '1rem' }}>
-          Connecting to {heartRate.deviceName}…
-        </p>
-      )}
-
-      {heartRate.kind === 'connected' && (
-        <div className="card" style={{ marginTop: '1rem' }}>
-          <p
-            className={`hr-status${isStale(heartRate, nowTick) ? ' hr-status-stale' : ''}`}
-          >
-            {heartRate.deviceName} ·{' '}
-            {heartRate.lastUpdatedAt == null
-              ? 'waiting for first reading…'
-              : isStale(heartRate, nowTick)
-                ? `no update in ${Math.round((nowTick - heartRate.lastUpdatedAt) / 1000)}s — check contact`
-                : `updated ${Math.round((nowTick - heartRate.lastUpdatedAt) / 1000)}s ago`}
-          </p>
-          <p className="hr-status">
-            {sensorContactLabel(heartRate.sensorContact)}
-          </p>
-          <div className="hr-actions">
-            <button className="nt-btn-ghost" onClick={handleDisconnect}>
-              Disconnect HR strap
-            </button>
-          </div>
-        </div>
-      )}
-
-      {heartRate.kind === 'disconnected' && (
-        <div className="card" style={{ marginTop: '1rem' }}>
-          <p className="muted">
-            Disconnected from {heartRate.deviceName}.
-            {heartRate.lastBpm != null && (
-              <>
-                {' '}
-                Last reading {heartRate.lastBpm} bpm
-                {heartRate.lastUpdatedAt != null &&
-                  ` (${Math.round((nowTick - heartRate.lastUpdatedAt) / 1000)}s ago)`}
-                .
-              </>
-            )}
-          </p>
-          <div className="hr-actions">
-            <button className="nt-btn" onClick={handleReconnect}>
-              Reconnect
-            </button>
-            <button className="nt-btn-ghost" onClick={handlePair}>
-              Pair a different strap
-            </button>
-          </div>
-        </div>
-      )}
-
-      {heartRate.kind === 'error' && (
-        <div className="card" style={{ marginTop: '1rem' }}>
-          <p className="hr-error">{heartRate.message}</p>
-          <div className="hr-actions">
-            <button className="nt-btn" onClick={handleTryAgain}>
-              Try again
-            </button>
-            {heartRate.permissionDenied && getBleTransport().openSettings && (
-              <button
-                className="nt-btn-ghost"
-                onClick={() => getBleTransport().openSettings?.()}
-              >
-                Open settings
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+      <HeartRatePanel
+        heartRate={heartRate}
+        nowTick={nowTick}
+        onPair={handlePair}
+        onDisconnect={handleDisconnect}
+        onReconnect={handleReconnect}
+        onTryAgain={handleTryAgain}
+      />
 
       <GpsCard
         gps={gps}
@@ -451,12 +411,50 @@ export default function RecordPage() {
                 Start recording
               </button>
             )}
-            {recording.kind === 'recording' && (
-              <button className="nt-btn" onClick={handleStopRecording}>
+            {recording.kind === 'recording' &&
+              (isOpenPause(recording.pauses) ? (
+                <button className="nt-btn" onClick={handleResume}>
+                  Resume
+                </button>
+              ) : (
+                <button className="nt-btn-ghost" onClick={handlePause}>
+                  Pause
+                </button>
+              ))}
+            {recording.kind === 'recording' && !confirmingStop && (
+              <button className="nt-btn" onClick={handleStopClick}>
                 Stop recording ({recording.sampleCount} samples)
               </button>
             )}
           </div>
+          {recording.kind === 'recording' && isOpenPause(recording.pauses) && (
+            <p className="hr-status" role="status">
+              PAUSED — nothing is being recorded. Paused for{' '}
+              {Math.round(
+                pausedMs(recording.pauses, recording.startedAt, nowTick) / 1000,
+              )}
+              s in total.
+            </p>
+          )}
+          {recording.kind === 'recording' && confirmingStop && (
+            <div role="alertdialog" aria-label="End the activity?">
+              <p className="hr-status">
+                End the activity? Stop finishes and saves it; Pause keeps it
+                going.
+              </p>
+              <div className="hr-actions">
+                <button className="nt-btn" onClick={handleStopRecording}>
+                  End activity
+                </button>
+                <button
+                  className="nt-btn-ghost"
+                  onClick={() => setConfirmingStop(false)}
+                >
+                  Keep paused
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

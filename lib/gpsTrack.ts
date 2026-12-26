@@ -19,6 +19,7 @@
 //     true length and a stop costs nothing once moving again.
 
 import { haversineMeters } from './geo';
+import { segmentIndexAt, type ClosedPause } from './recordingPauses';
 
 export const MAX_ACCURACY_M = 30;
 export const MAX_SPEED_MPS = 30;
@@ -82,10 +83,28 @@ export function createDistanceCounter() {
       }
       return total;
     },
+    /**
+     * Starts a new active segment (a pause ended, MZY-515): the next fix
+     * becomes the anchor and adds nothing, so the jump across the pause isn't
+     * counted. Keeps the total.
+     */
+    breakSegment() {
+      anchor = null;
+      prev = null;
+    },
     get distanceM() {
       return total;
     },
   };
+}
+
+/** Speed implied by the hop from the last accepted fix; null for the first fix or the first after a pause. */
+function speedFromLast(
+  last: TrackFix | null,
+  fix: TrackFix,
+  afterBreak: boolean,
+): number | null {
+  return last && !afterBreak ? segmentSpeedMps(last, fix) : null;
 }
 
 /** Stateful filter + live stats for one recording's incoming fixes. */
@@ -93,6 +112,8 @@ export function createGpsTrack(startedAtMs: number) {
   const distance = createDistanceCounter();
   let last: TrackFix | null = null;
   let jumps = 0;
+  // After a pause the athlete may be anywhere: the first fix is not a "jump".
+  let afterBreak = false;
 
   function reject(reason: RejectReason): TrackStep {
     return {
@@ -110,9 +131,8 @@ export function createGpsTrack(startedAtMs: number) {
       if (fix.tMs < startedAtMs || (last && fix.tMs <= last.tMs))
         return reject('stale');
 
-      let segmentSpeed: number | null = last
-        ? segmentSpeedMps(last, fix)
-        : null;
+      let segmentSpeed = speedFromLast(last, fix, afterBreak);
+      afterBreak = false;
       if (segmentSpeed != null && segmentSpeed > MAX_SPEED_MPS) {
         jumps += 1;
         if (jumps < JUMPS_BEFORE_REANCHOR) return reject('jump');
@@ -126,13 +146,32 @@ export function createGpsTrack(startedAtMs: number) {
         speedMps: fix.speedMps ?? segmentSpeed,
       };
     },
+    /** A pause ended (MZY-515): count no distance across it. */
+    breakSegment() {
+      distance.breakSegment();
+      afterBreak = true;
+      jumps = 0;
+    },
   };
 }
 
 /** Cumulative distance (m) at each fix of an already-accepted track. */
-export function cumulativeDistancesM(fixes: readonly TrackFix[]): number[] {
+export function cumulativeDistancesM(
+  fixes: readonly TrackFix[],
+  pauses: readonly ClosedPause[] = [],
+): number[] {
+  // One counter for the whole track, broken at each pause, so this recount
+  // matches the live readout (createGpsTrack.breakSegment) exactly.
   const counter = createDistanceCounter();
-  return fixes.map((f) => counter.add(f));
+  let segment = 0;
+  return fixes.map((f) => {
+    const at = segmentIndexAt(pauses, f.tMs);
+    if (at !== segment) {
+      counter.breakSegment();
+      segment = at;
+    }
+    return counter.add(f);
+  });
 }
 
 /** Pace in seconds per km, or null when (nearly) standing still. */

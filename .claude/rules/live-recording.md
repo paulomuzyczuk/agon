@@ -363,6 +363,37 @@ whole PWA (modeled on Actual Budget) — see Linear (MZY-28) for the full scope
 and open design questions. The screen-off wake lock and battery exemption
 (MZY-280), barometric elevation gain and multi-device sync are still open.
 
+## Pause / Resume (MZY-515)
+
+`/record` has a **Pause** button next to Stop (runs and rides). It exists
+because on 2026-12-25 four Stops meant as pauses became four separate runs.
+
+- **State**: `RecordingHeader.pauses` = `[{ startMs, endMs | null }]` (open =
+  paused), written to IndexedDB **and** the native journal by
+  `pauseRecording`/`resumeRecording` (`lib/liveRecordingDb.ts`). The pure
+  logic is `lib/recordingPauses.ts` (normalize/clamp/merge, active duration,
+  segment index). `planReplay` treats a header with more pause progress as
+  newer, so a process death while paused keeps the pauses.
+- **While paused nothing is recorded** (athlete's decision): the page points
+  the strap/cycling writers' `sampleIdRef` at `null` (`recordingIdRef` stays set
+  for the replay skip) and `gpsLink.pause()` drops fixes (it keeps the watcher
+  warm, and ignores a fix taken during the pause that arrives after Resume).
+  A pause is therefore a gap in `time_s`, the same shape the hand-merge of the
+  2026-12-25 runs produced.
+- **Duration** = `activeDurationS` (paused time out) on both finish services.
+- **Distance**: `gpsLink.resume()` calls `createGpsTrack().breakSegment()`
+  and the flush recount (`cumulativeDistancesM(fixes, pauses)`,
+  `gpsDistanceM`, `toRunStreamData`/`toRideStreamData`) breaks the counter at
+  each pause — the hop from where you paused to where you resumed adds
+  nothing, and the live readout and the stored `distance_m` still agree.
+  Wheel distance is the sensor's odometer and is not split.
+- **Clock/splits**: `LiveSummary` and the km split tracker use active time.
+- **Stop while paused asks first** ("End the activity?"), and ends the open
+  pause at the stop. A recording killed while paused is finalized at its last
+  sample, so the pause after it is dropped by `normalizePauses`.
+- Finish bodies take `pauses` (`lib/recordingPausesSchema.ts`, default `[]` so
+  older clients still validate).
+
 ## Activity title (MZY-507)
 
 The Save form (`app/record/UnflushedRecordings.tsx`) has a **Name** field

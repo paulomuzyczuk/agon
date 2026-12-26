@@ -170,3 +170,40 @@ describe('pace', () => {
 it('haversine sanity: 1° of latitude ≈ 111.2 km', () => {
   expect(haversineMeters(52, 13, 53, 13)).toBeCloseTo(111_195, -2);
 });
+
+describe('pauses (MZY-515)', () => {
+  // Runs 0–100 m north, pauses, resumes 5 km away and runs 100 m more.
+  const before = Array.from({ length: 21 }, (_, i) => fixAt(i * 5, i * 5));
+  const after = Array.from({ length: 21 }, (_, i) => fixAt(1000 + i * 5, 5000 + i * 5));
+  const pause = { startMs: before.at(-1)!.tMs + 1000, endMs: after[0]!.tMs - 1000 };
+
+  it('counts no distance across the pause', () => {
+    const d = cumulativeDistancesM([...before, ...after], [pause]);
+    const total = d.at(-1)!;
+    expect(total).toBeGreaterThan(150);
+    expect(total).toBeLessThan(250); // ≈ 100 m + 100 m, not 5 km
+    expect(d[before.length]).toBeCloseTo(d[before.length - 1]!, 5); // first fix after: +0
+  });
+
+  it('without the pause the same fixes would add the straight line across it', () => {
+    expect(cumulativeDistancesM([...before, ...after]).at(-1)!).toBeGreaterThan(5000);
+  });
+
+  it('the live track after breakSegment matches the flush recount', () => {
+    const live = createGpsTrack(T0);
+    const accepted: TrackFix[] = [];
+    const liveD: number[] = [];
+    const feed = (f: TrackFix) => {
+      const step = live.push(f);
+      if (step.accepted) {
+        accepted.push(f);
+        liveD.push(step.distanceM);
+      }
+    };
+    before.forEach(feed);
+    live.breakSegment(); // Resume
+    after.forEach(feed);
+    expect(accepted.length).toBe(before.length + after.length); // 5 km hop not a "jump"
+    expect(cumulativeDistancesM(accepted, [pause])).toEqual(liveD);
+  });
+});

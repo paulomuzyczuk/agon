@@ -18,6 +18,7 @@ import {
 } from '@/lib/liveRecordingDistance';
 import { MERIDA_SILEX_400 } from '@/lib/gear';
 import type { SampleDevice } from '@/lib/sourceDevices';
+import { normalizePauses } from '@/lib/recordingPauses';
 
 // The Save half of app/record's "unfinished recordings" list, split out of
 // UnflushedRecordings.tsx: read a recording's buffered samples back out of
@@ -49,7 +50,14 @@ export async function previewDistance(
   ]);
   const circumferenceMm = MERIDA_SILEX_400.wheelCircumferenceMm;
   return resolveDistanceKm({
-    gpsM: gpsDistanceM(gps),
+    gpsM: gpsDistanceM(
+      gps,
+      normalizePauses(
+        header.pauses,
+        header.startedAt,
+        header.endedAt ?? Date.now(),
+      ),
+    ),
     wheelM:
       speed.length > 0 && circumferenceMm != null
         ? wheelDistanceM(speed, circumferenceMm)
@@ -139,6 +147,9 @@ export async function flushRecording(
     recordingId: finalized.id,
     startedAt: finalized.startedAt,
     endedAt: finalized.endedAt,
+    // Pause intervals (MZY-515); the server drops paused time from duration
+    // and counts no GPS distance across a pause.
+    pauses: pausesOf(finalized),
     ...(distanceKm != null ? { distanceKm } : {}),
     ...nameField(name),
   };
@@ -175,6 +186,9 @@ export async function flushRecording(
   await markFlushed(finalized.id);
   return { activityType, id: (saved.runId ?? saved.rideId)! };
 }
+
+/** The recording's pause intervals; none for one made before pausing existed (MZY-515). */
+const pausesOf = (h: RecordingHeader) => h.pauses ?? [];
 
 /** `{ name }` for a non-blank title, else nothing (MZY-507). */
 function nameField(name: string | undefined): { name?: string } {

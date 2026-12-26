@@ -39,6 +39,8 @@ export function useGpsTrack(onSample: (recordingId: string) => void) {
     hasFix: gps.kind === 'ok',
     startRecording: (id: string, startedAt: number) =>
       link().startRecording(id, startedAt),
+    pause: (at: number) => link().pause(at),
+    resume: (at: number) => link().resume(at),
     stopRecording: () => link().stopRecording(),
     retry: () => link().retry(),
     openSettings: () => link().openSettings(),

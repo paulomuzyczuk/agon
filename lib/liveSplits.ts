@@ -4,7 +4,8 @@
 // result into tiles (app/record/LiveSummary.tsx); unit-tested in
 // __tests__/lib/liveSplits.test.ts.
 //
-// Time basis: elapsed = wall clock since Start, stops included (the distance
+// Time basis: elapsed = wall clock since Start minus PAUSED time (MZY-515,
+// the Pause button); stops are included (the distance
 // counter doesn't advance while standing, so a stop lengthens the pace, as on
 // a stopwatch). Km boundaries are placed by linear interpolation between the
 // two fixes that straddle them, so a split isn't rounded to the fix interval.
@@ -23,7 +24,14 @@ export interface SplitTracker {
   crossingsS(): number[];
 }
 
-export function createSplitTracker(startedAtMs: number): SplitTracker {
+/**
+ * `activeMsAt(tMs)` = unpaused ms from Start to `tMs` (lib/recordingPauses.ts,
+ * MZY-515); the default is plain wall clock, as before pausing existed.
+ */
+export function createSplitTracker(
+  startedAtMs: number,
+  activeMsAt: (tMs: number) => number = (t) => t - startedAtMs,
+): SplitTracker {
   const crossings: number[] = [];
   let prev: { tMs: number; distanceM: number } | null = null;
 
@@ -39,7 +47,7 @@ export function createSplitTracker(startedAtMs: number): SplitTracker {
           const share =
             (boundary - from.distanceM) / (distanceM - from.distanceM);
           const at = from.tMs + share * (tMs - from.tMs);
-          crossings.push((at - startedAtMs) / 1000);
+          crossings.push(activeMsAt(at) / 1000);
         }
       }
       prev = { tMs, distanceM };
@@ -56,6 +64,9 @@ export interface LiveSummaryInput {
   /** Epoch ms of that fix. */
   fixTMs: number;
   crossingsS: readonly number[];
+  /** Paused ms up to `nowMs` / up to `fixTMs` (MZY-515); absent = never paused. */
+  pausedMs?: number;
+  pausedAtFixMs?: number;
 }
 
 export interface LiveSummary {
@@ -73,7 +84,10 @@ export interface LiveSummary {
 
 export function summarizeLive(input: LiveSummaryInput): LiveSummary {
   const { startedAtMs, nowMs, distanceM, fixTMs, crossingsS } = input;
-  const elapsedS = Math.max(0, (nowMs - startedAtMs) / 1000);
+  const elapsedS = Math.max(
+    0,
+    (nowMs - startedAtMs - (input.pausedMs ?? 0)) / 1000,
+  );
 
   const splitsS = crossingsS.map(
     (t, i) => t - (i > 0 ? crossingsS[i - 1]! : 0),
@@ -81,7 +95,8 @@ export function summarizeLive(input: LiveSummaryInput): LiveSummary {
   const kmStartDistanceM = crossingsS.length * KM;
   const kmStartS = crossingsS.at(-1) ?? 0;
   const currentKmProgressM = Math.max(0, distanceM - kmStartDistanceM);
-  const fixElapsedS = (fixTMs - startedAtMs) / 1000;
+  const fixElapsedS =
+    (fixTMs - startedAtMs - (input.pausedAtFixMs ?? 0)) / 1000;
 
   return {
     elapsedS,

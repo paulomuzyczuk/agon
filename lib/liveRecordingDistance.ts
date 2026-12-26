@@ -8,6 +8,7 @@
 // odometer — e.g. indoors, or recorded in the browser, which has no GPS.
 
 import { cumulativeDistancesM, type TrackFix } from './gpsTrack';
+import type { ClosedPause } from './recordingPauses';
 
 export type DistanceSource = 'manual' | 'gps' | 'wheel';
 
@@ -28,8 +29,11 @@ export const roundKm = (km: number) => Math.round(km * 100) / 100;
 const toKm = (m: number) => roundKm(m / 1000);
 
 /** Distance along an accepted GPS track (m), counted as live (lib/gpsTrack.ts). */
-export function gpsDistanceM(fixes: readonly TrackFix[]): number {
-  return cumulativeDistancesM(fixes).at(-1) ?? 0;
+export function gpsDistanceM(
+  fixes: readonly TrackFix[],
+  pauses: readonly ClosedPause[] = [],
+): number {
+  return cumulativeDistancesM(fixes, pauses).at(-1) ?? 0;
 }
 
 /**

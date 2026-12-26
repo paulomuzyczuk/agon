@@ -2,6 +2,12 @@ import { createGpsTrack, MAX_ACCURACY_M } from '@/lib/gpsTrack';
 import { createSplitTracker, type SplitTracker } from '@/lib/liveSplits';
 import type { GpsSampleRecord } from '@/lib/liveRecordingDb';
 import {
+  activeMsAt,
+  withPause,
+  withResume,
+  type PauseInterval,
+} from '@/lib/recordingPauses';
+import {
   GpsPermissionError,
   PHONE_GPS_DEVICE,
   type GpsFix,
@@ -56,6 +62,13 @@ export interface GpsLink {
   /** After an error: restarts the warm-up watcher (asks for permission again). */
   retry(): Promise<void>;
   startRecording(recordingId: string, startedAt: number): Promise<void>;
+  /**
+   * Pause/resume (MZY-515). While paused no fix is buffered or counted; the
+   * watcher keeps running so a fix is warm at Resume. Resume starts a new
+   * distance segment, so nothing is counted across the pause.
+   */
+  pause(at: number): void;
+  resume(at: number): void;
   /** Ends the recording watcher and goes back to warming up. */
   stopRecording(): Promise<void>;
   openSettings(): void;
@@ -73,6 +86,11 @@ export function createGpsLink(deps: GpsLinkDeps): GpsLink {
     id: string;
     track: ReturnType<typeof createGpsTrack>;
     splits: SplitTracker;
+    startedAt: number;
+    paused: boolean;
+    /** Epoch ms of the last Resume: older fixes were taken during the pause. */
+    resumedAt: number;
+    pauses: PauseInterval[];
   } | null = null;
   let distanceM = 0;
   let speedMps: number | null = null;
@@ -91,6 +109,19 @@ export function createGpsLink(deps: GpsLinkDeps): GpsLink {
         speedMps: fix.speedMps,
         fixTMs: fix.tMs,
         kmCrossingsS: [],
+      });
+      return;
+    }
+    if (recording.paused || fix.tMs < recording.resumedAt) {
+      // Paused (or a fix taken during the pause arriving late): show the
+      // reading, store and count nothing (MZY-515).
+      setState({
+        kind: fix.accuracyM <= MAX_ACCURACY_M ? 'ok' : 'weak',
+        accuracyM: fix.accuracyM,
+        distanceM,
+        speedMps: null,
+        fixTMs: distanceFixTMs,
+        kmCrossingsS: recording.splits.crossingsS(),
       });
       return;
     }
@@ -177,16 +208,38 @@ export function createGpsLink(deps: GpsLinkDeps): GpsLink {
 
     async startRecording(recordingId, startedAt) {
       if (!source.isAvailable()) return;
+      const pauses: PauseInterval[] = [];
       recording = {
         id: recordingId,
         track: createGpsTrack(startedAt),
-        splits: createSplitTracker(startedAt),
+        // Km splits run on active time: a pause doesn't lengthen a km.
+        splits: createSplitTracker(startedAt, (t) =>
+          activeMsAt(startedAt, recording?.pauses ?? pauses, t),
+        ),
+        startedAt,
+        paused: false,
+        resumedAt: startedAt,
+        pauses,
       };
       distanceM = 0;
       speedMps = null;
       distanceFixTMs = startedAt;
       recStop = await watch(true);
       await stopWarmUp();
+    },
+
+    pause(at) {
+      if (!recording || recording.paused) return;
+      recording.paused = true;
+      recording.pauses = withPause(recording.pauses, at);
+    },
+
+    resume(at) {
+      if (!recording || !recording.paused) return;
+      recording.paused = false;
+      recording.resumedAt = at;
+      recording.pauses = withResume(recording.pauses, at);
+      recording.track.breakSegment();
     },
 
     async stopRecording() {

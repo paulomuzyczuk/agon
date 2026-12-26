@@ -2,6 +2,7 @@ import { formatPace } from '@/lib/gpsTrack';
 import { formatDuration, summarizeLive } from '@/lib/liveSplits';
 import type { ActivityType } from '@/lib/liveRecordingDb';
 import type { GpsState } from './gpsLink';
+import { pausedMs, type PauseInterval } from '@/lib/recordingPauses';
 
 // The "glance while running" panel (shown only while recording): elapsed time,
 // average pace, the pace inside the km being run and the finished km splits.
@@ -14,9 +15,17 @@ interface Props {
   startedAt: number;
   nowMs: number;
   gps: GpsState;
+  /** Pause intervals (MZY-515): paused time is out of the clock and pace. */
+  pauses?: readonly PauseInterval[];
 }
 
-export function LiveSummary({ activityType, startedAt, nowMs, gps }: Props) {
+export function LiveSummary({
+  activityType,
+  startedAt,
+  nowMs,
+  gps,
+  pauses = [],
+}: Props) {
   const hasGps = gps.kind === 'ok' || gps.kind === 'weak';
   const s = summarizeLive({
     startedAtMs: startedAt,
@@ -24,6 +33,7 @@ export function LiveSummary({ activityType, startedAt, nowMs, gps }: Props) {
     distanceM: hasGps ? gps.distanceM : 0,
     fixTMs: hasGps ? gps.fixTMs : startedAt,
     crossingsS: hasGps ? gps.kmCrossingsS : [],
+    ...pauseOffsets(pauses, startedAt, nowMs, hasGps ? gps.fixTMs : startedAt),
   });
   const time = <Tile value={formatDuration(s.elapsedS)} label="time" />;
 
@@ -67,6 +77,19 @@ export function LiveSummary({ activityType, startedAt, nowMs, gps }: Props) {
       )}
     </>
   );
+}
+
+/** Paused ms up to now and up to the latest fix, for the clock and pace (MZY-515). */
+function pauseOffsets(
+  pauses: readonly PauseInterval[],
+  startedAt: number,
+  nowMs: number,
+  fixTMs: number,
+) {
+  return {
+    pausedMs: pausedMs(pauses, startedAt, nowMs),
+    pausedAtFixMs: pausedMs(pauses, startedAt, fixTMs),
+  };
 }
 
 function Tile({ value, label }: { value: string; label: string }) {
