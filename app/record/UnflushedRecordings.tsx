@@ -10,7 +10,6 @@ import {
   parseTypedKm,
   type ResolvedDistance,
 } from '@/lib/liveRecordingDistance';
-import { defaultActivityName } from '@/lib/activityName';
 import { flushRecording, previewDistance } from './flushRecording';
 import { useRunShoes } from './useRunShoes';
 
@@ -95,7 +94,7 @@ export function UnflushedRecordings({
         header,
         distanceKm,
         gearId || undefined,
-        nameByRecording[header.id] ?? defaultNameOf(header),
+        nameByRecording[header.id],
       );
       onFlushed(saved.activityType, saved.id);
     } catch (err) {
@@ -137,8 +136,8 @@ export function UnflushedRecordings({
               type="text"
               className="rec-shoe-select"
               maxLength={100}
-              placeholder={defaultNameOf(header)}
-              value={nameByRecording[header.id] ?? defaultNameOf(header)}
+              placeholder={NAME_PLACEHOLDER}
+              value={nameByRecording[header.id] ?? ''}
               onChange={(e) =>
                 setNameByRecording((prev) => ({
                   ...prev,
@@ -205,9 +204,11 @@ function distancePlaceholder(d: ResolvedDistance | null | undefined): string {
 const activityOf = (h: RecordingHeader): ActivityType =>
   h.activityType ?? 'run';
 
-/** "Morning Run" / "Lunch Ride" — the pre-filled title, from the start time. */
-const defaultNameOf = (h: RecordingHeader): string =>
-  defaultActivityName(activityOf(h), h.startedAt);
+/**
+ * Left empty, the server names the activity from its recorded effort
+ * ("Easy Friday Afternoon Ride"); anything typed is stored as typed.
+ */
+const NAME_PLACEHOLDER = 'auto, e.g. Easy Friday Afternoon Ride';
 
 /** "Shoes: [Brooks Ghost Max 2 ▾]" — registered shoes, last used first. */
 function ShoePicker({

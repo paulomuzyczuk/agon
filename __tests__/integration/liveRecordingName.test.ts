@@ -9,10 +9,11 @@ import { finishLiveRecording } from '@/services/liveRecording';
 
 const RIDE_ID = 'itest-name-ride';
 const RUN_ID = 'itest-name-run';
+const AUTO_ID = 'itest-name-auto';
 const STARTED_AT = Date.parse('2020-04-06T09:00:00Z');
 
-const rideInput = (name?: string) => ({
-  recordingId: RIDE_ID,
+const rideInput = (name?: string, recordingId = RIDE_ID) => ({
+  recordingId,
   startedAt: STARTED_AT,
   endedAt: STARTED_AT + 60_000,
   samples: {
@@ -32,8 +33,8 @@ beforeAll(() => loadEnv());
 
 afterAll(async () => {
   await query(
-    `DELETE FROM public.rides WHERE source = 'live_recording' AND external_id = $1`,
-    [RIDE_ID],
+    `DELETE FROM public.rides WHERE source = 'live_recording' AND external_id = ANY($1)`,
+    [[RIDE_ID, AUTO_ID]],
   );
   await query(
     `DELETE FROM public.runs WHERE source = 'live_recording' AND external_id = $1`,
@@ -51,6 +52,20 @@ const rideName = async (id: string) =>
   ).rows[0]!.name;
 
 describe('live recording title (MZY-507)', () => {
+  it('names a ride with its intensity when no title is typed', async () => {
+    const { rideId } = await finishLiveRecordingRide(
+      rideInput(undefined, AUTO_ID),
+    );
+    // 2020-04-06 was a Monday; 120 bpm is low in the reserve; 0.5 km is short.
+    // (The exact intensity word and part of day follow the local profile.)
+    expect(await rideName(rideId)).toMatch(
+      /^(Recovery|Easy|Low Tempo) Monday (Morning|Lunch) Quick Ride$/,
+    );
+    // A retried flush keeps it.
+    await finishLiveRecordingRide(rideInput(undefined, AUTO_ID));
+    expect(await rideName(rideId)).toMatch(/Monday/);
+  });
+
   it('stores a ride title, normalised', async () => {
     const { rideId } = await finishLiveRecordingRide(
       rideInput('  Easy   loop '),

@@ -1,6 +1,7 @@
 import { query } from './db';
 import { getAthleteProfile } from '../lib/athleteProfile';
 import {
+  previousTitleForms,
   suggestBackfillName,
   type BackfillCandidate,
   type BackfillRow,
@@ -74,7 +75,8 @@ interface Loaded {
 /** Rows (named or not) as name-suggestion candidates, with the shared context. */
 async function load(
   type: NamedActivityType,
-  nameFilter: 'IS NULL' | 'IS NOT NULL',
+  where: string,
+  params: unknown[] = [],
 ): Promise<{ items: Loaded[]; timeZone: string; intensity: IntensityContext }> {
   const { rows } = await query<Row>(
     `SELECT id::text, name, to_char(date, 'YYYY-MM-DD') AS date,
@@ -83,8 +85,9 @@ async function load(
             avg_hr, perceived_effort,
             distance_km::float8 / (duration_s / 3600.0) AS speed_kmh
        FROM public.${TABLE[type]}
-      WHERE name ${nameFilter}
+      WHERE ${where}
       ORDER BY date, started_at NULLS LAST, id`,
+    params,
   );
   const { timeZone, hrMax, hrRest } = getAthleteProfile();
   const intensity: IntensityContext = {
@@ -115,7 +118,7 @@ const roundKm = (km: number): number => Math.round(km * 10) / 10;
 export async function listUnnamed(
   type: NamedActivityType,
 ): Promise<BackfillRow[]> {
-  const { items, timeZone, intensity } = await load(type, 'IS NULL');
+  const { items, timeZone, intensity } = await load(type, 'name IS NULL');
   return items.map(({ cand }) => ({
     type,
     id: cand.id,
@@ -140,10 +143,12 @@ export interface RefreshItem {
 export async function listRefreshable(
   type: NamedActivityType,
 ): Promise<RefreshItem[]> {
-  const { items, timeZone, intensity } = await load(type, 'IS NOT NULL');
+  const { items, timeZone, intensity } = await load(type, 'name IS NOT NULL');
   const out: RefreshItem[] = [];
   for (const { cand, row } of items) {
-    if (row.name !== suggestBackfillName(cand, timeZone)) continue;
+    if (!previousTitleForms(cand, timeZone, intensity).includes(row.name!)) {
+      continue;
+    }
     out.push({
       type,
       id: cand.id,
@@ -182,4 +187,19 @@ export async function applyNames(
     changed += res.rows.length;
   }
   return changed;
+}
+
+/**
+ * The generated title for one saved activity ("Easy Friday Afternoon Ride"),
+ * from its recorded effort — what the Save form leaves to the server.
+ */
+export async function suggestNameFor(
+  type: NamedActivityType,
+  id: string,
+): Promise<string | null> {
+  const { items, timeZone, intensity } = await load(type, 'id = $1::uuid', [
+    id,
+  ]);
+  const one = items[0];
+  return one ? suggestBackfillName(one.cand, timeZone, intensity) : null;
 }

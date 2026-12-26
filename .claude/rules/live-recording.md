@@ -394,39 +394,40 @@ because on 2026-12-25 four Stops meant as pauses became four separate runs.
 - Finish bodies take `pauses` (`lib/recordingPausesSchema.ts`, default `[]` so
   older clients still validate).
 
-## Activity title (MZY-507)
+## Activity title (MZY-507, format MZY-517)
 
-The Save form (`app/record/UnflushedRecordings.tsx`) has a **Name** field
-pre-filled with a Strava-style default from the device-local start time
-(`lib/activityName.ts::defaultActivityName` — "Morning Run", "Lunch Ride", …).
-`flushRecording` sends it as `name` on both finish endpoints; the services store
-it in `runs.name` / `rides.name` AFTER the upsert (`upsertRun`/`upsertRide`
-never write it — it is the athlete's, not a source's). Rules:
+Titles read "Easy Friday Afternoon Ride": intensity, weekday, part of day
+(athlete-local), a size word for short/long outings ("Quick"/"Short" under
+3 km, "Long Run" from 15 km, "Half Marathon Run" ~21 km, "Long Ride" from
+30 km). **No distance** — the activity page already shows it. One generator,
+`lib/activityNameBackfill.ts::suggestBackfillName`, used by both the Save path
+and the backfill.
 
-- Trimmed, whitespace-collapsed, capped at 100 chars (`normalizeActivityName`);
-  blank/absent = untitled, shown as the date in lists and detail headings.
-- A retried flush with no (or a blank) name **keeps** the stored title; a new
-  non-blank one overwrites it.
-- `pnpm ride:add --name="…"` sets it for hand-logged rides. Strava/Google Health
-  activity names are not imported (follow-up).
-- Not editable after save yet (a `PATCH /api/rides|runs/:id` rename is a
-  follow-up).
+The Save form (`app/record/UnflushedRecordings.tsx`) has a **Name** field, left
+empty. `flushRecording` sends `name` only when something was typed; the
+services (`services/activityName.ts::saveActivityName`, AFTER the upsert —
+`upsertRun`/`upsertRide` never write it, the title is the athlete's) then:
 
-### Backfilling titles for older activities (MZY-509)
+- store a typed title as typed (trimmed, whitespace-collapsed, 100 chars max;
+  `normalizeActivityName`), overwriting a stored one;
+- with none typed, generate the title from the saved row's recorded effort,
+  **only while the row has no title**, so a retried flush never replaces one;
+- blank/absent = untitled in lists until generated, shown as the date.
 
-`pnpm names:backfill` proposes a title for every run/ride whose `name IS NULL`
-(`lib/activityNameBackfill.ts::suggestBackfillName`: weekday + part of day in
-`profile.timeZone` + type + distance, + an intensity, e.g. "Tuesday Evening Ride · Easy · 7.8 km";
-"Quick"/"Short" under 3 km, "Long Run" from 15 km, "Long Ride" from 30 km).
-The intensity (`lib/activityIntensity.ts`) is always present, from the best
-effort data available: avg HR as % of heart-rate reserve (`hrRest`/`hrMax` in
-the athlete profile; <50 Recovery, <65 Easy, <75 Low Tempo, <85 High Tempo,
-<92 Threshold, else Max Effort) → perceived effort (1–10) → an HR estimated
-from average speed with the athlete's own least-squares speed→HR line (per
-type, measured HRs only) → "Easy". The Save-form default title does not carry
-an intensity yet. `pnpm names:backfill --refresh [--write]` (MZY-516) rewrites
-titles that still equal the old generated form (no intensity) to the new one —
-a compare-and-set on the old title, so hand-edited titles are never touched.
+**Intensity** (`lib/activityIntensity.ts`) is always present, from the best
+effort data: avg HR as % of heart-rate reserve (`hrRest`/`hrMax` in the athlete
+profile; <50 Recovery, <65 Easy, <75 Low Tempo, <85 High Tempo, <92 Threshold,
+else Max Effort) → perceived effort (1–10) → an HR estimated from average speed
+with the athlete's own least-squares speed→HR line (per type, measured HRs
+only) → "Easy".
+
+`pnpm ride:add --name="…"` sets it for hand-logged rides. Strava/Google Health
+activity names are not imported (follow-up). Not editable after save yet
+(MZY-512).
+
+### Backfilling and refreshing titles (MZY-509, MZY-516, MZY-517)
+
+`pnpm names:backfill` proposes a title for every run/ride whose `name IS NULL`.
 **Dry run by default.** To review or hand-edit first:
 
 ```
@@ -436,5 +437,9 @@ pnpm names:backfill --apply-csv=names.csv --write
 ```
 
 `--write` only updates rows where `name` is still NULL, so a typed title is never
-overwritten and a re-run changes nothing. Strava's own activity titles are not
-stored today; importing them is a separate follow-up.
+overwritten and a re-run changes nothing.
+
+`pnpm names:backfill --refresh [--write]` moves titles to the current format. It
+recognises every earlier generated form (`previousTitleForms`: the Save form's
+"Afternoon Run", "Tuesday Evening Ride · 7.8 km", "… · Easy · 7.8 km") and is a
+compare-and-set on the stored title, so a hand-edited title is never touched.

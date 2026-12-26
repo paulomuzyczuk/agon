@@ -26,7 +26,7 @@ describe('suggestBackfillName with intensity', () => {
         TZ,
         ctx,
       ),
-    ).toBe('Tuesday Morning Ride · Easy · 8.9 km');
+    ).toBe('Easy Tuesday Morning Ride');
     expect(
       suggestBackfillName(
         cand({
@@ -37,21 +37,19 @@ describe('suggestBackfillName with intensity', () => {
         TZ,
         ctx,
       ),
-    ).toBe('Tuesday Long Run · High Tempo · 16.8 km');
+    ).toBe('High Tempo Tuesday Long Run');
   });
 
   it('still names an activity that has no effort data at all', () => {
     expect(suggestBackfillName(cand({}), TZ, ctx)).toBe(
-      'Tuesday Morning Ride · Easy · 8.9 km',
+      'Easy Tuesday Morning Ride',
     );
   });
 });
 
 describe('suggestBackfillName', () => {
   it('names weekday, part of day (athlete-local), type and distance', () => {
-    expect(suggestBackfillName(cand({}), TZ)).toBe(
-      'Tuesday Morning Ride · 8.9 km',
-    );
+    expect(suggestBackfillName(cand({}), TZ)).toBe('Tuesday Morning Ride');
     expect(
       suggestBackfillName(
         cand({
@@ -62,33 +60,33 @@ describe('suggestBackfillName', () => {
         }),
         TZ,
       ),
-    ).toBe('Monday Evening Run · 5.1 km');
+    ).toBe('Monday Evening Run');
   });
 
   it('flags short outings and long ones', () => {
     expect(suggestBackfillName(cand({ distanceKm: 1.6 }), TZ)).toBe(
-      'Tuesday Morning Quick Ride · 1.6 km',
+      'Tuesday Morning Quick Ride',
     );
     expect(
       suggestBackfillName(cand({ type: 'run', distanceKm: 2.8 }), TZ),
-    ).toBe('Tuesday Morning Short Run · 2.8 km');
+    ).toBe('Tuesday Morning Short Run');
     expect(
       suggestBackfillName(cand({ type: 'run', distanceKm: 16.8 }), TZ),
-    ).toBe('Tuesday Long Run · 16.8 km');
+    ).toBe('Tuesday Long Run');
     expect(
       suggestBackfillName(cand({ type: 'run', distanceKm: 21.1 }), TZ),
-    ).toBe('Tuesday Half Marathon Run · 21.1 km');
+    ).toBe('Tuesday Half Marathon Run');
     expect(
       suggestBackfillName(cand({ type: 'run', distanceKm: 24.4 }), TZ),
-    ).toBe('Tuesday Long Run · 24.4 km');
+    ).toBe('Tuesday Long Run');
     expect(suggestBackfillName(cand({ distanceKm: 34 }), TZ)).toBe(
-      'Tuesday Long Ride · 34.0 km',
+      'Tuesday Long Ride',
     );
   });
 
   it('falls back to the weekday when there is no start time', () => {
     expect(suggestBackfillName(cand({ startedAtMs: null }), TZ)).toBe(
-      'Tuesday Ride · 8.9 km',
+      'Tuesday Ride',
     );
   });
 });

@@ -49,7 +49,7 @@ describe('activity name backfill (MZY-509)', () => {
       [unnamed, named].includes(p.id),
     );
     expect(proposals.map((p) => p.id)).toEqual([unnamed]); // named row not proposed
-    expect(proposals[0]!.name).toBe('Tuesday Morning Ride · Easy · 6.5 km');
+    expect(proposals[0]!.name).toBe('Easy Tuesday Morning Ride');
 
     // Even if a stale list still contains the named row, it is left alone.
     const stale = [
@@ -57,7 +57,7 @@ describe('activity name backfill (MZY-509)', () => {
       { type: 'ride' as const, id: named, name: 'Overwrite attempt' },
     ];
     expect(await applyNames(stale)).toBe(1);
-    expect(await nameOf(unnamed)).toBe('Tuesday Morning Ride · Easy · 6.5 km');
+    expect(await nameOf(unnamed)).toBe('Easy Tuesday Morning Ride');
     expect(await nameOf(named)).toBe('My own title');
 
     expect(await applyNames(stale)).toBe(0); // second pass changes nothing
@@ -66,16 +66,22 @@ describe('activity name backfill (MZY-509)', () => {
   it('refresh adds the intensity only to untouched generated titles (MZY-516)', async () => {
     const generated = await insertRide('c', 'Tuesday Morning Ride · 6.5 km');
     const edited = await insertRide('d', 'Tuesday Morning Ride · my edit');
-    const already = await insertRide(
-      'e',
+    const withIntensity = await insertRide(
+      'f',
       'Tuesday Morning Ride · Easy · 6.5 km',
     );
+    const saveForm = await insertRide('g', 'Morning Ride');
+    const already = await insertRide('e', 'Easy Tuesday Morning Ride');
 
-    const items = (await listRefreshable('ride')).filter((i) =>
-      [generated, edited, already].includes(i.id),
+    const all = (await listRefreshable('ride')).filter((i) =>
+      [generated, edited, already, withIntensity, saveForm].includes(i.id),
     );
-    expect(items.map((i) => i.id)).toEqual([generated]);
-    expect(items[0]!.name).toBe('Tuesday Morning Ride · Easy · 6.5 km');
+    // every earlier generated form is recognised; edited and current ones are not
+    expect(all.map((i) => i.id).sort()).toEqual(
+      [generated, withIntensity, saveForm].sort(),
+    );
+    const items = all.filter((i) => i.id === generated);
+    expect(items[0]!.name).toBe('Easy Tuesday Morning Ride');
 
     // Compare-and-set: a title edited after the list was read is not clobbered.
     await query('UPDATE public.rides SET name = $2 WHERE id = $1::uuid', [
@@ -90,9 +96,7 @@ describe('activity name backfill (MZY-509)', () => {
       items[0]!.from,
     ]);
     expect(await applyRefreshes(items)).toBe(1);
-    expect(await nameOf(generated)).toBe(
-      'Tuesday Morning Ride · Easy · 6.5 km',
-    );
+    expect(await nameOf(generated)).toBe('Easy Tuesday Morning Ride');
     expect(await nameOf(edited)).toBe('Tuesday Morning Ride · my edit');
     expect(
       (await listRefreshable('ride')).filter((i) => i.id === generated),
