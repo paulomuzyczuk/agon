@@ -5,6 +5,7 @@ import {
   type BackfillRow,
 } from '../lib/activityNameBackfill';
 import type { NamedActivityType } from '../lib/activityName';
+import type { IntensityContext, SpeedHrFit } from '../lib/activityIntensity';
 
 // MZY-509 DB half of scripts/backfill-activity-names.ts: read the unnamed
 // runs/rides with a proposed name, and write names ONLY where still NULL.
@@ -19,6 +20,48 @@ interface Row {
   date: string;
   started_at_ms: string | null;
   distance_km: number;
+  avg_hr: number | null;
+  perceived_effort: number | null;
+  speed_kmh: number;
+}
+
+/** A real (not hand-estimated) avg HR, per table. */
+const REAL_HR: Record<NamedActivityType, string> = {
+  run: 'NOT avg_hr_estimated',
+  ride: "NOT ('avg_hr' = ANY(estimated_fields))",
+};
+
+/** Minimum activities with a real HR before a speed→HR line is trusted. */
+const MIN_FIT_ROWS = 8;
+
+/**
+ * Least-squares line avg HR ~ average speed over this type's activities that
+ * have a measured HR; the fallback for activities with no HR and no RPE.
+ */
+async function speedHrFit(type: NamedActivityType): Promise<SpeedHrFit | null> {
+  const { rows } = await query<{
+    n: string;
+    slope: number | null;
+    intercept: number | null;
+  }>(
+    `SELECT count(*)::text AS n,
+            regr_slope(avg_hr, speed)     AS slope,
+            regr_intercept(avg_hr, speed) AS intercept
+       FROM (SELECT avg_hr::float8 AS avg_hr,
+                    distance_km::float8 / (duration_s / 3600.0) AS speed
+               FROM public.${TABLE[type]}
+              WHERE avg_hr IS NOT NULL AND ${REAL_HR[type]}) t`,
+  );
+  const r = rows[0];
+  if (
+    !r ||
+    Number(r.n) < MIN_FIT_ROWS ||
+    r.slope == null ||
+    r.intercept == null
+  ) {
+    return null;
+  }
+  return { slope: r.slope, intercept: r.intercept };
 }
 
 export async function listUnnamed(
@@ -27,12 +70,19 @@ export async function listUnnamed(
   const { rows } = await query<Row>(
     `SELECT id::text, to_char(date, 'YYYY-MM-DD') AS date,
             (extract(epoch FROM started_at) * 1000)::bigint::text AS started_at_ms,
-            distance_km::float8 AS distance_km
+            distance_km::float8 AS distance_km,
+            avg_hr, perceived_effort,
+            distance_km::float8 / (duration_s / 3600.0) AS speed_kmh
        FROM public.${TABLE[type]}
       WHERE name IS NULL
       ORDER BY date, started_at NULLS LAST, id`,
   );
-  const { timeZone } = getAthleteProfile();
+  const { timeZone, hrMax, hrRest } = getAthleteProfile();
+  const intensity: IntensityContext = {
+    hrMax,
+    hrRest,
+    speedHrFit: await speedHrFit(type),
+  };
   return rows.map((r) => ({
     type,
     id: r.id,
@@ -45,8 +95,14 @@ export async function listUnnamed(
         date: r.date,
         startedAtMs: r.started_at_ms == null ? null : Number(r.started_at_ms),
         distanceKm: r.distance_km,
+        effort: {
+          avgHr: r.avg_hr,
+          perceivedEffort: r.perceived_effort,
+          speedKmh: r.speed_kmh,
+        },
       },
       timeZone,
+      intensity,
     ),
   }));
 }

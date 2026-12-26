@@ -44,7 +44,7 @@ describe('activity name backfill (MZY-509)', () => {
       [unnamed, named].includes(p.id),
     );
     expect(proposals.map((p) => p.id)).toEqual([unnamed]); // named row not proposed
-    expect(proposals[0]!.name).toBe('Tuesday Morning Ride · 6.5 km');
+    expect(proposals[0]!.name).toBe('Tuesday Morning Ride · Easy · 6.5 km');
 
     // Even if a stale list still contains the named row, it is left alone.
     const stale = [
@@ -52,7 +52,7 @@ describe('activity name backfill (MZY-509)', () => {
       { type: 'ride' as const, id: named, name: 'Overwrite attempt' },
     ];
     expect(await applyNames(stale)).toBe(1);
-    expect(await nameOf(unnamed)).toBe('Tuesday Morning Ride · 6.5 km');
+    expect(await nameOf(unnamed)).toBe('Tuesday Morning Ride · Easy · 6.5 km');
     expect(await nameOf(named)).toBe('My own title');
 
     expect(await applyNames(stale)).toBe(0); // second pass changes nothing

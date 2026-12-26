@@ -16,6 +16,37 @@ const cand = (over: Partial<BackfillCandidate>): BackfillCandidate => ({
   ...over,
 });
 
+describe('suggestBackfillName with intensity', () => {
+  const ctx = { hrRest: 60, hrMax: 190, speedHrFit: null };
+
+  it('adds the intensity from the recorded HR between type and distance', () => {
+    expect(
+      suggestBackfillName(
+        cand({ effort: { avgHr: 133, perceivedEffort: null, speedKmh: 16 } }),
+        TZ,
+        ctx,
+      ),
+    ).toBe('Tuesday Morning Ride · Easy · 8.9 km');
+    expect(
+      suggestBackfillName(
+        cand({
+          type: 'run',
+          distanceKm: 16.8,
+          effort: { avgHr: 165, perceivedEffort: null, speedKmh: 11 },
+        }),
+        TZ,
+        ctx,
+      ),
+    ).toBe('Tuesday Long Run · High Tempo · 16.8 km');
+  });
+
+  it('still names an activity that has no effort data at all', () => {
+    expect(suggestBackfillName(cand({}), TZ, ctx)).toBe(
+      'Tuesday Morning Ride · Easy · 8.9 km',
+    );
+  });
+});
+
 describe('suggestBackfillName', () => {
   it('names weekday, part of day (athlete-local), type and distance', () => {
     expect(suggestBackfillName(cand({}), TZ)).toBe(
