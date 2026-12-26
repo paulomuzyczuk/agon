@@ -129,6 +129,17 @@ pnpm tsx scripts/import-sheet-hr.ts --write    # apply, then re-derive
   provenance line. Relative effort, best efforts and training load are
   recomputed per fill (`recomputeDerivedForActivity`).
 - Earlier one-off: `scripts/import-manual-hr.ts` (June only, hard-coded rows).
+- **Pace-based estimate** (MZY-520, `scripts/estimate-run-hr.ts [--year=2026]
+  [--write]`): a run still without HR gets one from the athlete's own pace→HR
+  line (the least-squares fit relative effort already uses, fitted on runs with a
+  measured HR stream). Always `avg_hr_estimated = true` + a note, so it is never
+  fed back into the fit; only NULL rows. The fit is weak (R² ≈ 0.3), so estimates
+  cluster near the mean — placeholders, not measurements.
+- **Sheet-only runs** (`scripts/add-sheet-runs.ts --dates=… [--write]`): a run the
+  athlete confirms was real but no source recorded is added from its sheet row as
+  `manual` (`external_id sheet-<date>-<km>`), with the sheet's duration, HR and
+  temperature/humidity. The sheet has no start time, so `started_at` stays NULL
+  (no weather fetch, no streams); set it later through the PATCH correction.
 
 ## Logging a ride by hand (`pnpm ride:add`)
 

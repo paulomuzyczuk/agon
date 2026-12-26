@@ -12,6 +12,13 @@ export const SheetRowSchema = z.object({
   distanceKm: z.number().positive(),
   avgHr: z.number().int().positive().nullable(),
   comment: z.string().nullable().optional(),
+  /** Moving time as "hh:mm:ss". */
+  time: z
+    .string()
+    .regex(/^\d{1,2}:\d{2}:\d{2}$/)
+    .optional(),
+  tempC: z.number().nullable().optional(),
+  humidityPct: z.number().nullable().optional(),
 });
 export type SheetRow = z.infer<typeof SheetRowSchema>;
 
@@ -98,4 +105,49 @@ export function planSheetHr(
       estimated,
     };
   });
+}
+
+/** "00:53:11" → 3191 seconds. */
+export function sheetTimeToSeconds(time: string): number {
+  const [h, m, sec] = time.split(':').map(Number);
+  return h! * 3600 + m! * 60 + sec!;
+}
+
+/** What a sheet row becomes as a stored run (MZY-520). */
+export interface SheetRun {
+  date: string;
+  distanceKm: number;
+  durationS: number;
+  avgPaceSPerKm: number;
+  avgHr: number | null;
+  avgHrEstimated: boolean;
+  tempC: number | null;
+  humidityPct: number | null;
+  /** Idempotency key (with source 'manual'): re-running adds nothing. */
+  externalId: string;
+}
+
+/**
+ * A sheet row as a run, for one the athlete confirms was real but no source
+ * recorded. The sheet has no start time, so the run is dated, not timed.
+ * Throws when the row lacks its moving time.
+ */
+export function sheetRowToRun(row: SheetRow): SheetRun {
+  if (!row.time) {
+    throw new Error(
+      `sheetRowToRun: ${row.date} ${row.distanceKm} km has no moving time in the sheet`,
+    );
+  }
+  const durationS = sheetTimeToSeconds(row.time);
+  return {
+    date: row.date,
+    distanceKm: row.distanceKm,
+    durationS,
+    avgPaceSPerKm: Math.round((durationS / row.distanceKm) * 100) / 100,
+    avgHr: row.avgHr,
+    avgHrEstimated: isEstimatedComment(row.comment),
+    tempC: row.tempC ?? null,
+    humidityPct: row.humidityPct ?? null,
+    externalId: `sheet-${row.date}-${row.distanceKm.toFixed(2)}`,
+  };
 }
