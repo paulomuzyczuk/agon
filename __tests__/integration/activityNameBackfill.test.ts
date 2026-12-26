@@ -1,6 +1,11 @@
 import { loadEnv } from '@/scripts/loadEnv';
 import { query, closeDbPool } from '@/services/db';
-import { applyNames, listUnnamed } from '@/services/activityNameBackfill';
+import {
+  applyNames,
+  applyRefreshes,
+  listRefreshable,
+  listUnnamed,
+} from '@/services/activityNameBackfill';
 
 // Integration lane (agon_test). MZY-509: the backfill proposes names for rows
 // with name IS NULL, writes only where still NULL (never overwriting a title the
@@ -44,7 +49,7 @@ describe('activity name backfill (MZY-509)', () => {
       [unnamed, named].includes(p.id),
     );
     expect(proposals.map((p) => p.id)).toEqual([unnamed]); // named row not proposed
-    expect(proposals[0]!.name).toBe('Tuesday Morning Ride · 6.5 km');
+    expect(proposals[0]!.name).toBe('Tuesday Morning Ride · Easy · 6.5 km');
 
     // Even if a stale list still contains the named row, it is left alone.
     const stale = [
@@ -52,9 +57,45 @@ describe('activity name backfill (MZY-509)', () => {
       { type: 'ride' as const, id: named, name: 'Overwrite attempt' },
     ];
     expect(await applyNames(stale)).toBe(1);
-    expect(await nameOf(unnamed)).toBe('Tuesday Morning Ride · 6.5 km');
+    expect(await nameOf(unnamed)).toBe('Tuesday Morning Ride · Easy · 6.5 km');
     expect(await nameOf(named)).toBe('My own title');
 
     expect(await applyNames(stale)).toBe(0); // second pass changes nothing
+  });
+
+  it('refresh adds the intensity only to untouched generated titles (MZY-516)', async () => {
+    const generated = await insertRide('c', 'Tuesday Morning Ride · 6.5 km');
+    const edited = await insertRide('d', 'Tuesday Morning Ride · my edit');
+    const already = await insertRide(
+      'e',
+      'Tuesday Morning Ride · Easy · 6.5 km',
+    );
+
+    const items = (await listRefreshable('ride')).filter((i) =>
+      [generated, edited, already].includes(i.id),
+    );
+    expect(items.map((i) => i.id)).toEqual([generated]);
+    expect(items[0]!.name).toBe('Tuesday Morning Ride · Easy · 6.5 km');
+
+    // Compare-and-set: a title edited after the list was read is not clobbered.
+    await query('UPDATE public.rides SET name = $2 WHERE id = $1::uuid', [
+      generated,
+      'Edited in the meantime',
+    ]);
+    expect(await applyRefreshes(items)).toBe(0);
+    expect(await nameOf(generated)).toBe('Edited in the meantime');
+
+    await query('UPDATE public.rides SET name = $2 WHERE id = $1::uuid', [
+      generated,
+      items[0]!.from,
+    ]);
+    expect(await applyRefreshes(items)).toBe(1);
+    expect(await nameOf(generated)).toBe(
+      'Tuesday Morning Ride · Easy · 6.5 km',
+    );
+    expect(await nameOf(edited)).toBe('Tuesday Morning Ride · my edit');
+    expect(
+      (await listRefreshable('ride')).filter((i) => i.id === generated),
+    ).toEqual([]); // idempotent
   });
 });

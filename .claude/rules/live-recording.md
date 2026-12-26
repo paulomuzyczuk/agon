@@ -416,8 +416,17 @@ never write it — it is the athlete's, not a source's). Rules:
 
 `pnpm names:backfill` proposes a title for every run/ride whose `name IS NULL`
 (`lib/activityNameBackfill.ts::suggestBackfillName`: weekday + part of day in
-`profile.timeZone` + type + distance, e.g. "Tuesday Evening Ride · 7.8 km";
+`profile.timeZone` + type + distance, + an intensity, e.g. "Tuesday Evening Ride · Easy · 7.8 km";
 "Quick"/"Short" under 3 km, "Long Run" from 15 km, "Long Ride" from 30 km).
+The intensity (`lib/activityIntensity.ts`) is always present, from the best
+effort data available: avg HR as % of heart-rate reserve (`hrRest`/`hrMax` in
+the athlete profile; <50 Recovery, <65 Easy, <75 Low Tempo, <85 High Tempo,
+<92 Threshold, else Max Effort) → perceived effort (1–10) → an HR estimated
+from average speed with the athlete's own least-squares speed→HR line (per
+type, measured HRs only) → "Easy". The Save-form default title does not carry
+an intensity yet. `pnpm names:backfill --refresh [--write]` (MZY-516) rewrites
+titles that still equal the old generated form (no intensity) to the new one —
+a compare-and-set on the old title, so hand-edited titles are never touched.
 **Dry run by default.** To review or hand-edit first:
 
 ```

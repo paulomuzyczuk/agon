@@ -1,5 +1,10 @@
 import { defaultActivityName, normalizeActivityName } from './activityName';
 import type { NamedActivityType } from './activityName';
+import {
+  suggestIntensity,
+  type EffortData,
+  type IntensityContext,
+} from './activityIntensity';
 
 // MZY-509: names for the runs and rides saved before MZY-507 added `name`.
 // Pure half of scripts/backfill-activity-names.ts (unit-tested): the name
@@ -23,6 +28,8 @@ export interface BackfillCandidate {
   /** Epoch ms of the start; null when the row has none (weekday only). */
   startedAtMs: number | null;
   distanceKm: number;
+  /** Recorded effort the intensity label is derived from. */
+  effort?: EffortData;
 }
 
 /** Weekday of a YYYY-MM-DD date (calendar arithmetic, no time zone). */
@@ -54,15 +61,27 @@ function core(c: BackfillCandidate, pod: string): string {
 }
 
 /**
- * "Tuesday Evening Ride · 7.8 km" — weekday, part of day (athlete-local),
- * a size word for short/long outings, and the distance. Deterministic.
+ * "Tuesday Evening Ride · Easy · 7.8 km" — weekday, part of day
+ * (athlete-local), a size word for short/long outings, the intensity (from the
+ * recorded effort, when `intensity` is given) and the distance. Deterministic.
  */
 export function suggestBackfillName(
   c: BackfillCandidate,
   timeZone: string,
+  intensity?: IntensityContext,
 ): string {
   const pod = partOfDay(c, timeZone);
-  return `${weekdayOf(c.date)} ${core(c, pod)} · ${c.distanceKm.toFixed(1)} km`;
+  const parts = [`${weekdayOf(c.date)} ${core(c, pod)}`];
+  if (intensity) {
+    parts.push(
+      suggestIntensity(
+        c.effort ?? { avgHr: null, perceivedEffort: null, speedKmh: null },
+        intensity,
+      ),
+    );
+  }
+  parts.push(`${c.distanceKm.toFixed(1)} km`);
+  return parts.join(' · ');
 }
 
 // ---- review CSV ----------------------------------------------------------
@@ -142,23 +161,33 @@ export interface BackfillArgs {
   csvOut?: string;
   /** Apply names from this (reviewed/edited) CSV instead of generating. */
   applyCsv?: string;
+  /** Rewrite generated titles that lack an intensity (MZY-516). */
+  refresh: boolean;
 }
 
-const FLAG_KEYS = new Set(['write', 'csv', 'apply-csv']);
+const FLAG_KEYS = new Set(['write', 'csv', 'apply-csv', 'refresh']);
 
 export function parseBackfillArgs(argv: string[]): BackfillArgs {
-  const args: BackfillArgs = { write: false };
+  const args: BackfillArgs = { write: false, refresh: false };
   for (const arg of argv) {
     const [key, value] = arg.replace(/^--/, '').split(/=(.*)/s);
     if (!arg.startsWith('--') || !FLAG_KEYS.has(key!)) {
       throw new Error(`unknown argument '${arg}'`);
     }
     if (key === 'write') args.write = true;
+    if (key === 'refresh') args.refresh = true;
     if (key === 'csv') args.csvOut = value;
     if (key === 'apply-csv') args.applyCsv = value;
+  }
+  checkBackfillArgs(args);
+  return args;
+}
+
+function checkBackfillArgs(args: BackfillArgs): void {
+  if (args.refresh && (args.csvOut || args.applyCsv)) {
+    throw new Error('--refresh cannot be combined with --csv/--apply-csv');
   }
   if (args.csvOut === '' || args.applyCsv === '') {
     throw new Error('--csv/--apply-csv need a file path');
   }
-  return args;
 }

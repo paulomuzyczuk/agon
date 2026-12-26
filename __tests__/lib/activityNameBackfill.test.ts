@@ -16,6 +16,37 @@ const cand = (over: Partial<BackfillCandidate>): BackfillCandidate => ({
   ...over,
 });
 
+describe('suggestBackfillName with intensity', () => {
+  const ctx = { hrRest: 60, hrMax: 190, speedHrFit: null };
+
+  it('adds the intensity from the recorded HR between type and distance', () => {
+    expect(
+      suggestBackfillName(
+        cand({ effort: { avgHr: 133, perceivedEffort: null, speedKmh: 16 } }),
+        TZ,
+        ctx,
+      ),
+    ).toBe('Tuesday Morning Ride · Easy · 8.9 km');
+    expect(
+      suggestBackfillName(
+        cand({
+          type: 'run',
+          distanceKm: 16.8,
+          effort: { avgHr: 165, perceivedEffort: null, speedKmh: 11 },
+        }),
+        TZ,
+        ctx,
+      ),
+    ).toBe('Tuesday Long Run · High Tempo · 16.8 km');
+  });
+
+  it('still names an activity that has no effort data at all', () => {
+    expect(suggestBackfillName(cand({}), TZ, ctx)).toBe(
+      'Tuesday Morning Ride · Easy · 8.9 km',
+    );
+  });
+});
+
 describe('suggestBackfillName', () => {
   it('names weekday, part of day (athlete-local), type and distance', () => {
     expect(suggestBackfillName(cand({}), TZ)).toBe(
@@ -98,12 +129,26 @@ describe('review CSV', () => {
 
 describe('parseBackfillArgs', () => {
   it('is a dry run by default', () => {
-    expect(parseBackfillArgs([])).toEqual({ write: false });
+    expect(parseBackfillArgs([])).toEqual({ write: false, refresh: false });
   });
   it('reads --write, --csv and --apply-csv', () => {
     expect(
       parseBackfillArgs(['--write', '--csv=a.csv', '--apply-csv=b.csv']),
-    ).toEqual({ write: true, csvOut: 'a.csv', applyCsv: 'b.csv' });
+    ).toEqual({
+      write: true,
+      refresh: false,
+      csvOut: 'a.csv',
+      applyCsv: 'b.csv',
+    });
+  });
+  it('reads --refresh but not together with the CSV modes', () => {
+    expect(parseBackfillArgs(['--refresh', '--write'])).toEqual({
+      write: true,
+      refresh: true,
+    });
+    expect(() => parseBackfillArgs(['--refresh', '--csv=a.csv'])).toThrow(
+      /cannot be combined/,
+    );
   });
   it('rejects unknown or empty options', () => {
     expect(() => parseBackfillArgs(['--force'])).toThrow(/unknown/);
