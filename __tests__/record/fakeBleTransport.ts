@@ -17,6 +17,10 @@ export interface FakeBleTransport extends BleTransport {
   /** An unrequested link drop (strap out of range). */
   drop(deviceId: string): void;
   failConnect(deviceId: string, message: string): void;
+  /** The next `times` connect() calls fail, then it connects normally. */
+  failConnectTimes(deviceId: string, message: string, times: number): void;
+  /** How many connect() calls `deviceId` has received. */
+  connectCalls(deviceId: string): number;
   connected(deviceId: string): boolean;
   subscriberCount(deviceId: string): number;
   requested: BleServiceKey[];
@@ -27,7 +31,8 @@ export function createFakeBleTransport(available = true): FakeBleTransport {
   const onDrop = new Map<string, () => void>();
   const subs = new Map<string, Set<(v: DataView) => void>>();
   const links = new Set<string>();
-  const connectFailures = new Map<string, string>();
+  const connectFailures = new Map<string, { message: string; left: number }>();
+  const calls = new Map<string, number>();
   const requested: BleServiceKey[] = [];
 
   return {
@@ -43,8 +48,12 @@ export function createFakeBleTransport(available = true): FakeBleTransport {
         : Promise.reject(new BleCancelledError());
     },
     async connect(device, onDisconnected) {
+      calls.set(device.id, (calls.get(device.id) ?? 0) + 1);
       const failure = connectFailures.get(device.id);
-      if (failure) throw new Error(failure);
+      if (failure && failure.left > 0) {
+        failure.left -= 1;
+        throw new Error(failure.message);
+      }
       links.add(device.id);
       onDrop.set(device.id, onDisconnected);
     },
@@ -68,7 +77,11 @@ export function createFakeBleTransport(available = true): FakeBleTransport {
       links.delete(deviceId);
       onDrop.get(deviceId)?.();
     },
-    failConnect: (deviceId, message) => connectFailures.set(deviceId, message),
+    failConnect: (deviceId, message) =>
+      connectFailures.set(deviceId, { message, left: Infinity }),
+    failConnectTimes: (deviceId, message, times) =>
+      connectFailures.set(deviceId, { message, left: times }),
+    connectCalls: (deviceId) => calls.get(deviceId) ?? 0,
     connected: (deviceId) => links.has(deviceId),
     subscriberCount: (deviceId) => subs.get(deviceId)?.size ?? 0,
   };

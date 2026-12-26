@@ -17,3 +17,5 @@ export function getBleTransport(): BleTransport {
 }
 
 export * from './transport';
+export * from './diagnostics';
+export * from './connectRetry';

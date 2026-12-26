@@ -208,6 +208,25 @@ device).
   the activity's recording device, not which sensor produced each point.
 - Ride/run detail show a "Sensors:" line from `source_devices`.
 
+## Sensor connection diagnostics and retry (MZY-518)
+
+Cycling sensors often fail the first connection in the Android app ("Connection
+timeout." from the native plugin) and the page used to keep only the last error.
+Now:
+
+- **Retry** (`lib/ble/connectRetry.ts::connectWithRetry`, used by
+  `cyclingSensorHub`): 3 tries, 1.5 s then 3 s apart; the half-open link is
+  closed before each retry. A dismissed picker or a denied permission is not
+  retried. The sensor row reads "Connecting (try 2 of 3)…", and the final error
+  ends "(after 3 tries)". Not covered: reconnecting after a drop (MZY-506), and
+  the heart-rate strap (`heartRateLink.ts`), which still connects once.
+- **Log** (`lib/ble/diagnostics.ts`): ring buffer of 200 entries in
+  `localStorage` (`agon.ble-log.v1`) — pick, each connect attempt with its
+  duration and error, subscribe, connected, role identification, unrequested
+  drops, give-up. `app/record/BleLogPanel.tsx` ("Sensor log", collapsed, with
+  Copy and Clear) shows it on `/record`. Nothing is sent to the server. For the
+  native side (why the plugin timed out) `adb logcat` is still the source.
+
 ## BLE transport seam (MZY-275)
 
 `app/record` never calls a Bluetooth API directly. Everything goes through

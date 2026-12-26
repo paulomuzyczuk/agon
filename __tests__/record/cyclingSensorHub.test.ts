@@ -2,6 +2,7 @@ import {
   createCyclingSensorHub,
   type CyclingSensorState,
 } from '@/app/record/cyclingSensorHub';
+import type { BleLogInput } from '@/lib/ble';
 import { createFakeBleTransport, flush, stateCell } from './fakeBleTransport';
 
 // The recorder's cycling sensors over a fake BleTransport (MZY-275): pairing,
@@ -49,8 +50,11 @@ function setup() {
   const errors: string[] = [];
   let recordingId: string | null = null;
   let t = 1_000;
+  const log: BleLogInput[] = [];
   const hub = createCyclingSensorHub({
     transport,
+    log: (e) => log.push(e),
+    retry: { delaysMs: [0], sleep: async () => {} },
     setSensors: sensors.set,
     getRecordingId: () => recordingId,
     onError: (m) => errors.push(m),
@@ -75,11 +79,63 @@ function setup() {
     hub,
     written,
     errors,
+    log,
     pair,
     sensor,
     record: (id: string | null) => (recordingId = id),
   };
 }
+
+describe('cyclingSensorHub connection retry and diagnostics (MZY-518)', () => {
+  it('retries a timed-out connect and ends up connected', async () => {
+    const { transport, pair, sensor, log } = setup();
+    transport.failConnectTimes(SPEED.id, 'Connection timeout.', 2);
+    await pair(SPEED);
+    expect(transport.connectCalls(SPEED.id)).toBe(3);
+    expect(sensor(SPEED.id)).toMatchObject({ status: 'connected' });
+    expect(sensor(SPEED.id)?.tries).toBeUndefined();
+    expect(log.map((e) => [e.step, e.ok, e.attempt])).toEqual([
+      ['pick', true, undefined],
+      ['connect', false, 1],
+      ['connect', false, 2],
+      ['connect', true, 3],
+      ['connected', true, undefined],
+    ]);
+    expect(log[1]).toMatchObject({
+      sensor: 'Speed Sensor 2',
+      detail: 'Connection timeout.',
+    });
+  });
+
+  it('gives up after three tries and says so', async () => {
+    const { transport, pair, sensor, log } = setup();
+    transport.failConnect(SPEED.id, 'Connection timeout.');
+    await pair(SPEED);
+    expect(transport.connectCalls(SPEED.id)).toBe(3);
+    expect(sensor(SPEED.id)).toMatchObject({
+      status: 'error',
+      errorMessage: 'Connection timeout. (after 3 tries)',
+    });
+    expect(log.at(-1)).toMatchObject({ step: 'give_up', ok: false });
+  });
+
+  it('logs the first frame that identifies the role, and a link drop', async () => {
+    const { transport, pair, log } = setup();
+    await pair(CAD);
+    transport.frame(CAD.id, crank(10, 1024));
+    transport.frame(CAD.id, crank(11, 2048)); // already identified: no 2nd entry
+    transport.drop(CAD.id);
+    expect(log.filter((e) => e.step === 'identify')).toEqual([
+      {
+        sensor: 'Cadence Sensor 2',
+        step: 'identify',
+        ok: true,
+        detail: 'cadence',
+      },
+    ]);
+    expect(log.at(-1)).toMatchObject({ step: 'drop', ok: false });
+  });
+});
 
 describe('cyclingSensorHub', () => {
   it('pairs a sensor over the transport and marks it connected', async () => {
@@ -168,7 +224,7 @@ describe('cyclingSensorHub', () => {
     await pair(SPEED);
     expect(sensor(SPEED.id)).toMatchObject({
       status: 'error',
-      errorMessage: 'GATT operation failed',
+      errorMessage: 'GATT operation failed (after 3 tries)',
     });
   });
 
