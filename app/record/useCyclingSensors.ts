@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { getBleTransport } from '@/lib/ble';
+import { getBleLog, getBleTransport } from '@/lib/ble';
 import {
   appendSpeedSample,
   appendCadenceSample,
@@ -53,6 +53,7 @@ export function useCyclingSensors(
       setSensors,
       getRecordingId: () => recordingIdRef.current,
       onError,
+      log: (e) => getBleLog().add(e),
       append: {
         speed: appendSpeedSample,
         cadence: appendCadenceSample,
@@ -82,7 +83,11 @@ const ROLE_LABEL = {
 const ROLE_UNIT = { speed: 'km/h', cadence: 'rpm', power: 'W' };
 
 export function cyclingSensorLabel(s: CyclingSensorState): string {
-  if (s.status === 'connecting') return 'Identifying sensor…';
+  if (s.status === 'connecting') {
+    return s.tries
+      ? `Connecting (try ${s.tries.attempt} of ${s.tries.of})…`
+      : 'Identifying sensor…';
+  }
   if (s.role === 'identifying')
     return 'Cycling sensor (waiting for first reading)';
   const reading =

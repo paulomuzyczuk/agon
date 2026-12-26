@@ -26,6 +26,7 @@ import {
 } from './useCyclingSensors';
 import { UnflushedRecordings } from './UnflushedRecordings';
 import { DeviceConflictAlert } from './DeviceConflictAlert';
+import { BleLogPanel } from './BleLogPanel';
 import { HeartRatePanel } from './HeartRatePanel';
 import type { HeartRateState } from './heartRate';
 import { createHeartRateLink, type HeartRateLink } from './heartRateLink';
@@ -396,6 +397,7 @@ export default function RecordPage() {
               )}
             </p>
           ))}
+          <BleLogPanel />
         </div>
       )}
 

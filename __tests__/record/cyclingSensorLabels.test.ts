@@ -18,6 +18,23 @@ const sensor = (p: Partial<CyclingSensorState>): CyclingSensorState => ({
   ...p,
 });
 
+describe('cyclingSensorLabel while retrying (MZY-518)', () => {
+  it('shows which try the connection is on', () => {
+    expect(
+      cyclingSensorLabel(
+        sensor({
+          status: 'connecting',
+          role: 'identifying',
+          tries: { attempt: 2, of: 3 },
+        }),
+      ),
+    ).toBe('Connecting (try 2 of 3)…');
+    expect(
+      cyclingSensorLabel(sensor({ status: 'connecting', role: 'identifying' })),
+    ).toBe('Identifying sensor…');
+  });
+});
+
 describe('cyclingSensorLabel', () => {
   it('labels a power meter with watts and its crank cadence', () => {
     expect(

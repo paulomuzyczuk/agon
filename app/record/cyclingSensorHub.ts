@@ -17,9 +17,12 @@ import {
   type StreamMetric,
 } from '@/lib/sourceDevices';
 import {
+  connectWithRetry,
   errorMessage,
   isCancelledPicker,
   type BleDeviceRef,
+  type BleLogInput,
+  type RetryOptions,
   type BleServiceKey,
   type BleTransport,
 } from '@/lib/ble';
@@ -62,6 +65,8 @@ export interface CyclingSensorState {
   cadence?: number | null;
   lastUpdatedAt: number | null;
   errorMessage?: string;
+  /** While connecting after a failed try: which try this is (MZY-518). */
+  tries?: { attempt: number; of: number };
 }
 
 export type CyclingSensorKind = 'csc' | 'power';
@@ -138,6 +143,10 @@ export interface CyclingSensorHubDeps {
     power: (s: PowerSampleRecord) => Promise<void>;
   };
   now?: () => number;
+  /** Connection diagnostics sink (MZY-518); the page passes the on-device log. */
+  log?: (entry: BleLogInput) => void;
+  /** Retry tuning — tests shorten the waits. */
+  retry?: Pick<RetryOptions, 'attempts' | 'delaysMs' | 'sleep'>;
 }
 
 export interface CyclingSensorHub {
@@ -154,6 +163,7 @@ export function createCyclingSensorHub(
   const { transport, setSensors, getRecordingId, append } = deps;
   const now = deps.now ?? Date.now;
   const conns = new Map<string, CyclingSensorConn>();
+  const log = deps.log ?? (() => {});
 
   function patch(id: string, p: Partial<CyclingSensorState>) {
     setSensors((prev) => prev.map((s) => (s.id === id ? { ...s, ...p } : s)));
@@ -211,6 +221,17 @@ export function createCyclingSensorHub(
     );
   }
 
+  /** Logs the first frame that tells a CSC sensor's role (speed vs cadence). */
+  function noteIdentified(conn: CyclingSensorConn, role: CyclingSensorRole) {
+    if (conn.role !== 'identifying') return;
+    log({
+      sensor: conn.device.name ?? conn.device.id,
+      step: 'identify',
+      ok: true,
+      detail: role,
+    });
+  }
+
   function onCscFrame(conn: CyclingSensorConn, value: DataView) {
     const id = conn.device.id;
     const reading = parseCscMeasurement(value);
@@ -228,6 +249,7 @@ export function createCyclingSensorHub(
       };
       const prev = conn.prevWheel;
       conn.prevWheel = curr;
+      noteIdentified(conn, 'speed');
       conn.role = 'speed';
       const wheelCircumferenceMm = MERIDA_SILEX_400.wheelCircumferenceMm;
       const moving =
@@ -260,6 +282,7 @@ export function createCyclingSensorHub(
       reading.cumulativeCrankRevs !== null &&
       reading.lastCrankEventTime1024 !== null
     ) {
+      noteIdentified(conn, 'cadence');
       conn.role = 'cadence';
       const rpm = crankRpm(
         conn,
@@ -341,11 +364,24 @@ export function createCyclingSensorHub(
       lastWheelEventAt: null,
       lastCrankEventAt: null,
     };
+    const sensor = device.name ?? id;
     try {
-      await transport.connect(device, () => {
-        conn.connected = false;
-        patch(id, { status: 'disconnected' });
-      });
+      await connectWithRetry(
+        transport,
+        device,
+        () => {
+          conn.connected = false;
+          patch(id, { status: 'disconnected' });
+          log({ sensor, step: 'drop', ok: false });
+        },
+        {
+          ...deps.retry,
+          now,
+          log,
+          onAttempt: (attempt, of) =>
+            patch(id, { tries: attempt > 1 ? { attempt, of } : undefined }),
+        },
+      );
       const onFrame = kind === 'power' ? onPowerFrame : onCscFrame;
       conn.unsubscribe = await transport.subscribe(
         device,
@@ -356,10 +392,16 @@ export function createCyclingSensorHub(
       patch(id, {
         status: 'connected',
         deviceName: device.name ?? KIND[kind].fallbackName,
+        tries: undefined,
       });
+      log({ sensor, step: 'connected', ok: true });
     } catch (err) {
       transport.disconnect(device);
-      patch(id, { status: 'error', errorMessage: errorMessage(err) });
+      patch(id, {
+        status: 'error',
+        errorMessage: errorMessage(err),
+        tries: undefined,
+      });
     }
   }
 
@@ -374,6 +416,7 @@ export function createCyclingSensorHub(
         .then((device) => {
           const id = device.id;
           const pairedAt = now();
+          log({ sensor: device.name ?? id, step: 'pick', ok: true });
           setSensors((prev) => [
             ...prev.filter((s) => s.id !== id),
             {
