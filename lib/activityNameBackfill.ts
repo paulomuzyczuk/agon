@@ -60,28 +60,48 @@ function core(c: BackfillCandidate, pod: string): string {
   return `${pod} ${size}${label}`.trim();
 }
 
+const NO_EFFORT: EffortData = {
+  avgHr: null,
+  perceivedEffort: null,
+  speedKmh: null,
+};
+
 /**
- * "Tuesday Evening Ride · Easy · 7.8 km" — weekday, part of day
- * (athlete-local), a size word for short/long outings, the intensity (from the
- * recorded effort, when `intensity` is given) and the distance. Deterministic.
+ * "Easy Tuesday Evening Ride" — intensity (from the recorded effort, when
+ * `intensity` is given), weekday, part of day (athlete-local) and a size word
+ * for short/long outings. No distance: the activity page already shows it.
+ * Deterministic.
  */
 export function suggestBackfillName(
   c: BackfillCandidate,
   timeZone: string,
   intensity?: IntensityContext,
 ): string {
+  const label = intensity
+    ? suggestIntensity(c.effort ?? NO_EFFORT, intensity)
+    : '';
   const pod = partOfDay(c, timeZone);
-  const parts = [`${weekdayOf(c.date)} ${core(c, pod)}`];
-  if (intensity) {
-    parts.push(
-      suggestIntensity(
-        c.effort ?? { avgHr: null, perceivedEffort: null, speedKmh: null },
-        intensity,
-      ),
-    );
+  return [label, weekdayOf(c.date), core(c, pod)].filter(Boolean).join(' ');
+}
+
+/**
+ * Every earlier generated form of a title for this activity, so a refresh can
+ * recognise a title nobody edited: the Save form's "Afternoon Run", and the
+ * backfill's "Tuesday Evening Ride · 7.8 km" / "… · Easy · 7.8 km".
+ */
+export function previousTitleForms(
+  c: BackfillCandidate,
+  timeZone: string,
+  intensity: IntensityContext,
+): string[] {
+  const km = `${c.distanceKm.toFixed(1)} km`;
+  const base = `${weekdayOf(c.date)} ${core(c, partOfDay(c, timeZone))}`;
+  const label = suggestIntensity(c.effort ?? NO_EFFORT, intensity);
+  const forms = [`${base} · ${km}`, `${base} · ${label} · ${km}`];
+  if (c.startedAtMs != null) {
+    forms.push(defaultActivityName(c.type, c.startedAtMs, timeZone));
   }
-  parts.push(`${c.distanceKm.toFixed(1)} km`);
-  return parts.join(' · ');
+  return forms;
 }
 
 // ---- review CSV ----------------------------------------------------------
