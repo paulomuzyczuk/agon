@@ -2,6 +2,7 @@ import { query } from './db';
 import { getAthleteProfile } from '../lib/athleteProfile';
 import {
   suggestBackfillName,
+  type BackfillCandidate,
   type BackfillRow,
 } from '../lib/activityNameBackfill';
 import type { NamedActivityType } from '../lib/activityName';
@@ -17,6 +18,7 @@ const TABLE: Record<NamedActivityType, 'runs' | 'rides'> = {
 
 interface Row {
   id: string;
+  name: string | null;
   date: string;
   started_at_ms: string | null;
   distance_km: number;
@@ -64,17 +66,24 @@ async function speedHrFit(type: NamedActivityType): Promise<SpeedHrFit | null> {
   return { slope: r.slope, intercept: r.intercept };
 }
 
-export async function listUnnamed(
+interface Loaded {
+  cand: BackfillCandidate;
+  row: Row;
+}
+
+/** Rows (named or not) as name-suggestion candidates, with the shared context. */
+async function load(
   type: NamedActivityType,
-): Promise<BackfillRow[]> {
+  nameFilter: 'IS NULL' | 'IS NOT NULL',
+): Promise<{ items: Loaded[]; timeZone: string; intensity: IntensityContext }> {
   const { rows } = await query<Row>(
-    `SELECT id::text, to_char(date, 'YYYY-MM-DD') AS date,
+    `SELECT id::text, name, to_char(date, 'YYYY-MM-DD') AS date,
             (extract(epoch FROM started_at) * 1000)::bigint::text AS started_at_ms,
             distance_km::float8 AS distance_km,
             avg_hr, perceived_effort,
             distance_km::float8 / (duration_s / 3600.0) AS speed_kmh
        FROM public.${TABLE[type]}
-      WHERE name IS NULL
+      WHERE name ${nameFilter}
       ORDER BY date, started_at NULLS LAST, id`,
   );
   const { timeZone, hrMax, hrRest } = getAthleteProfile();
@@ -83,28 +92,80 @@ export async function listUnnamed(
     hrRest,
     speedHrFit: await speedHrFit(type),
   };
-  return rows.map((r) => ({
-    type,
-    id: r.id,
-    date: r.date,
-    km: Math.round(r.distance_km * 10) / 10,
-    name: suggestBackfillName(
-      {
-        type,
-        id: r.id,
-        date: r.date,
-        startedAtMs: r.started_at_ms == null ? null : Number(r.started_at_ms),
-        distanceKm: r.distance_km,
-        effort: {
-          avgHr: r.avg_hr,
-          perceivedEffort: r.perceived_effort,
-          speedKmh: r.speed_kmh,
-        },
+  const items = rows.map((row) => ({
+    row,
+    cand: {
+      type,
+      id: row.id,
+      date: row.date,
+      startedAtMs: row.started_at_ms == null ? null : Number(row.started_at_ms),
+      distanceKm: row.distance_km,
+      effort: {
+        avgHr: row.avg_hr,
+        perceivedEffort: row.perceived_effort,
+        speedKmh: row.speed_kmh,
       },
-      timeZone,
-      intensity,
-    ),
+    },
   }));
+  return { items, timeZone, intensity };
+}
+
+const roundKm = (km: number): number => Math.round(km * 10) / 10;
+
+export async function listUnnamed(
+  type: NamedActivityType,
+): Promise<BackfillRow[]> {
+  const { items, timeZone, intensity } = await load(type, 'IS NULL');
+  return items.map(({ cand }) => ({
+    type,
+    id: cand.id,
+    date: cand.date,
+    km: roundKm(cand.distanceKm),
+    name: suggestBackfillName(cand, timeZone, intensity),
+  }));
+}
+
+export interface RefreshItem {
+  type: NamedActivityType;
+  id: string;
+  /** The stored, generated (intensity-less) title this row still has. */
+  from: string;
+  name: string;
+}
+
+/**
+ * Rows whose stored title is exactly the old generated form (no intensity):
+ * a hand-edited or already-refreshed title does not match and is skipped.
+ */
+export async function listRefreshable(
+  type: NamedActivityType,
+): Promise<RefreshItem[]> {
+  const { items, timeZone, intensity } = await load(type, 'IS NOT NULL');
+  const out: RefreshItem[] = [];
+  for (const { cand, row } of items) {
+    if (row.name !== suggestBackfillName(cand, timeZone)) continue;
+    out.push({
+      type,
+      id: cand.id,
+      from: row.name!,
+      name: suggestBackfillName(cand, timeZone, intensity),
+    });
+  }
+  return out;
+}
+
+/** Compare-and-set: only rows still holding the generated title change. */
+export async function applyRefreshes(items: RefreshItem[]): Promise<number> {
+  let changed = 0;
+  for (const it of items) {
+    const res = await query(
+      `UPDATE public.${TABLE[it.type]} SET name = $2
+        WHERE id = $1::uuid AND name = $3 RETURNING id`,
+      [it.id, it.name, it.from],
+    );
+    changed += res.rows.length;
+  }
+  return changed;
 }
 
 /** Names only where still NULL; returns how many rows changed. */

@@ -424,7 +424,9 @@ the athlete profile; <50 Recovery, <65 Easy, <75 Low Tempo, <85 High Tempo,
 <92 Threshold, else Max Effort) → perceived effort (1–10) → an HR estimated
 from average speed with the athlete's own least-squares speed→HR line (per
 type, measured HRs only) → "Easy". The Save-form default title does not carry
-an intensity yet.
+an intensity yet. `pnpm names:backfill --refresh [--write]` (MZY-516) rewrites
+titles that still equal the old generated form (no intensity) to the new one —
+a compare-and-set on the old title, so hand-edited titles are never touched.
 **Dry run by default.** To review or hand-edit first:
 
 ```

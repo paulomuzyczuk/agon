@@ -129,12 +129,26 @@ describe('review CSV', () => {
 
 describe('parseBackfillArgs', () => {
   it('is a dry run by default', () => {
-    expect(parseBackfillArgs([])).toEqual({ write: false });
+    expect(parseBackfillArgs([])).toEqual({ write: false, refresh: false });
   });
   it('reads --write, --csv and --apply-csv', () => {
     expect(
       parseBackfillArgs(['--write', '--csv=a.csv', '--apply-csv=b.csv']),
-    ).toEqual({ write: true, csvOut: 'a.csv', applyCsv: 'b.csv' });
+    ).toEqual({
+      write: true,
+      refresh: false,
+      csvOut: 'a.csv',
+      applyCsv: 'b.csv',
+    });
+  });
+  it('reads --refresh but not together with the CSV modes', () => {
+    expect(parseBackfillArgs(['--refresh', '--write'])).toEqual({
+      write: true,
+      refresh: true,
+    });
+    expect(() => parseBackfillArgs(['--refresh', '--csv=a.csv'])).toThrow(
+      /cannot be combined/,
+    );
   });
   it('rejects unknown or empty options', () => {
     expect(() => parseBackfillArgs(['--force'])).toThrow(/unknown/);

@@ -161,23 +161,33 @@ export interface BackfillArgs {
   csvOut?: string;
   /** Apply names from this (reviewed/edited) CSV instead of generating. */
   applyCsv?: string;
+  /** Rewrite generated titles that lack an intensity (MZY-516). */
+  refresh: boolean;
 }
 
-const FLAG_KEYS = new Set(['write', 'csv', 'apply-csv']);
+const FLAG_KEYS = new Set(['write', 'csv', 'apply-csv', 'refresh']);
 
 export function parseBackfillArgs(argv: string[]): BackfillArgs {
-  const args: BackfillArgs = { write: false };
+  const args: BackfillArgs = { write: false, refresh: false };
   for (const arg of argv) {
     const [key, value] = arg.replace(/^--/, '').split(/=(.*)/s);
     if (!arg.startsWith('--') || !FLAG_KEYS.has(key!)) {
       throw new Error(`unknown argument '${arg}'`);
     }
     if (key === 'write') args.write = true;
+    if (key === 'refresh') args.refresh = true;
     if (key === 'csv') args.csvOut = value;
     if (key === 'apply-csv') args.applyCsv = value;
+  }
+  checkBackfillArgs(args);
+  return args;
+}
+
+function checkBackfillArgs(args: BackfillArgs): void {
+  if (args.refresh && (args.csvOut || args.applyCsv)) {
+    throw new Error('--refresh cannot be combined with --csv/--apply-csv');
   }
   if (args.csvOut === '' || args.applyCsv === '') {
     throw new Error('--csv/--apply-csv need a file path');
   }
-  return args;
 }
