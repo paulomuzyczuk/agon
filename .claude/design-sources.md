@@ -13,21 +13,25 @@ tokens, secrets or personal data here.
 | Brand design system | `design_system/v.1/` (**local, gitignored**): `readme.md` (voice, visual foundations, iconography, components), `tokens/*.css`, `guidelines/*.html`, `components/`, `ui_kits/mobile/` (has a Lifting screen), `SKILL.md` (agon-design). | "Organic + Agon". |
 | Code today | `app/globals.css` (tokens), `app/lift/lift.css`, `components/lift/` | |
 
-## Known conflict — decision needed
+## Resolved conflict — the app follows the brand design system
 
-The **Figma frames and `app/globals.css`** use a neutral black ground
-(`#0a0a0a`, surface `#14171c`) with a **blue accent `#4f9cf9`**, system sans, 12 px-ish
-radii and rectangular buttons. The **brand design system** specifies a warm
-near-black ground (`#14120f`), **terracotta accent `#c67139`** + sage `#7a8a5e`,
-**Caprasimo** (display) / **Figtree** (UI) / **IBM Plex Mono** (terminal things only),
-**pill controls (999 px) and 32 px card radii**, a 4.4 px spacing base, status
-never by colour alone, and a "harshly direct, uplifting underneath" voice (no
-emoji, units small beside the number, signed deltas). The lift screens follow
-the Figma frames/globals, i.e. they currently do **not** follow the brand
-system. Report it, with both options and costs, and let the owner decide which
-governs before suggesting restyles. (Also: the system's own README says the
-product has no component library yet, so its components were built from a spec,
-not from the app.)
+The first-draft Figma frames used a neutral black ground with a blue accent
+(`#4f9cf9`). The owner decided the app follows the **brand design system** (dark
+ground) instead: warm near-black `#14120f` with surface `#1c1916` and raised
+`#2a251e`, text `#f3e8d6`, terracotta accent `#c67139` (`#f6a06b` for text and
+strokes on the dark ground), sage for good, clay red for alert, **Caprasimo**
+(display and the one hero number per card) + **Figtree** (UI), pill controls,
+22 px cards (the mobile kit's value; the desktop token is 32 px), the brand ring
+as the timer. Implemented in `app/globals.css` (tokens), `app/layout.tsx`
+(vendored fonts), `app/lift/lift.css` and `components/BottomNav.tsx`; chart
+palettes use the brand series colours. The brand-voice rules (direct, no
+cheerleading, no emoji) apply to copy. Decimals stay dots (the app's language),
+not the system's comma. The brand screens exist as HTML source in
+`~/Documents/agon-brand-screens/` and as a (flat) capture in the Figma file; the
+original draft frames are kept for reference only and are superseded for colour.
+
+Still open: Android launcher/app icons and the status-bar colour of the native
+shell (needs an APK rebuild) are not yet in the brand; there is no light theme.
 
 ## Screen ↔ route
 
@@ -43,5 +47,5 @@ not from the app.)
 ## Intentional deviations (do not re-report)
 
 - Summary is `/lift/summary?id=` instead of `/lift/summary/[id]` (offline precache).
-- No bottom tab bar (illustrative in the frames).
+- The bottom menu (Home · Lift · Run · Health) is shown everywhere except the live workout, its summary, the recorder and the login.
 - Physio has no separate "Daily" section (one Mon/Wed/Fri list).
