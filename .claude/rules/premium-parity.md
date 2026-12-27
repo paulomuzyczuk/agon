@@ -64,6 +64,13 @@ on Agon's own data. Full build/verification narrative: tracked in Linear.
    Telegram voice note; `lib/liftProgression.ts` (pure, unit-tested)
    computes e1RM (Epley/Brzycki) + volume-load — the mart/view are deferred
    until `lifting_sets` has real data (see Linear, MZY-32).
+   Gym companion (MZY-522/523): routine prescriptions live in
+   `lift_routines` / `lift_routine_exercises`, loaded from a gitignored file by
+   `pnpm seed:lift-routines <file> [--write]` (idempotent on routine code +
+   position; never touches logged sets). Pure logic in `lib/lifting/`:
+   `restTimer` (wall-clock rest, three-blink display), `progression` (double
+   progression hints), `hintAdherence`, `workoutState` (reducer; a set's
+   `rest_s` = measured seconds from its completion to the next set's start).
 5. **Fueling & hydration model (runs + rides)** — `lib/fuelingModel.ts`
    (pure, unit-tested), shared by both activities (MZY-64). Intake = items
    (`run_fueling_items` / sibling `ride_fueling_items`) resolved against the
