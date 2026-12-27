@@ -231,4 +231,34 @@ describe('discardRows', () => {
       },
     ]);
   });
+
+  it('writes both sides of a per-side hold (MZY-619)', () => {
+    let s = state0();
+    s = workoutReducer(s, { type: 'startSet', exercise: 0, now: T0 });
+    s = workoutReducer(s, {
+      type: 'finishSide',
+      exercise: 0,
+      now: T0 + 45_000,
+      durationS: 40,
+    });
+    // nothing to queue until the set completes (the first side lives in the saved state)
+    expect(changedRows(state0(), s)).toEqual([]);
+    const done = workoutReducer(s, {
+      type: 'logSet',
+      exercise: 0,
+      now: T0 + 95_000,
+      reps: null,
+      weightKg: null,
+      rpe: null,
+      durationS: 40,
+      durationOtherSideS: 38,
+    });
+    expect(
+      setRow(done.exercises[0]!.id, done.exercises[0]!.sets[0]!).values,
+    ).toMatchObject({
+      reps: null,
+      duration_s: 40,
+      duration_other_side_s: 38,
+    });
+  });
 });

@@ -21,6 +21,10 @@ export interface SetState {
   rpe: number | null;
   /** Timed sets: seconds actually held/jumped (reps stays null). */
   durationS: number | null;
+  /** Per-side timed sets: when the first side's hold ended (the second side's get-ready starts here). */
+  sideOneDoneAt: number | null;
+  /** Per-side timed sets: seconds held on the second side (durationS is the first). */
+  durationOtherSideS: number | null;
   restS: number | null;
   targetReps: number | null;
   targetWeightKg: number | null;
@@ -65,7 +69,9 @@ export type WorkoutAction =
       weightKg: number | null;
       rpe: number | null;
       durationS?: number | null;
+      durationOtherSideS?: number | null;
     }
+  | { type: 'finishSide'; exercise: number; now: number; durationS: number }
   | { type: 'startRest'; now: number; durationS: number }
   | { type: 'skipRest' }
   | { type: 'adjustRest'; deltaMs: number }
@@ -95,6 +101,8 @@ export function newSet(
     weightKg: null,
     rpe: null,
     durationS: null,
+    sideOneDoneAt: null,
+    durationOtherSideS: null,
     restS: null,
     ...plan,
   };
@@ -202,6 +210,7 @@ function logSet(
             weightKg: a.weightKg,
             rpe: a.rpe,
             durationS: a.durationS ?? null,
+            durationOtherSideS: a.durationOtherSideS ?? null,
           }
         : x,
     );
@@ -221,9 +230,28 @@ function addSet(
   }));
 }
 
+/** First side of a per-side timed set done: keep its hold and start the second side's get-ready. */
+function finishSide(
+  s: WorkoutState,
+  a: Extract<WorkoutAction, { type: 'finishSide' }>,
+): WorkoutState {
+  return mapExercise(s, a.exercise, (e) => {
+    const i = e.sets.findIndex(
+      (x) => x.startedAt != null && x.completedAt == null,
+    );
+    if (i < 0 || e.sets[i]!.sideOneDoneAt != null) return e; // repeat tap: keep the first
+    return {
+      ...e,
+      sets: e.sets.map((x, j) =>
+        j === i ? { ...x, durationS: a.durationS, sideOneDoneAt: a.now } : x,
+      ),
+    };
+  });
+}
+
 type ExerciseAction = Extract<
   WorkoutAction,
-  { type: 'swapExercise' | 'skipExercise' | 'addSet' }
+  { type: 'swapExercise' | 'skipExercise' | 'addSet' | 'finishSide' }
 >;
 
 /** Edits to the exercise list (kept apart so the reducer stays simple). */
@@ -239,6 +267,8 @@ function exerciseAction(s: WorkoutState, a: ExerciseAction): WorkoutState {
       return mapExercise(s, a.exercise, (e) => ({ ...e, skipped: true }));
     case 'addSet':
       return addSet(s, a.exercise, a.id, a.plan);
+    case 'finishSide':
+      return finishSide(s, a);
   }
 }
 
@@ -282,4 +312,29 @@ function lastCompleted(s: WorkoutState): number {
     }),
   );
   return best;
+}
+
+export interface TimedHold {
+  /** First side (or the only hold), seconds. */
+  durationS: number;
+  /** Second side of a per-side set, seconds; null otherwise. */
+  durationOtherSideS: number | null;
+}
+
+/** The logSet action that completes a timed set (no reps, no weight). */
+export function timedLog(
+  exercise: number,
+  now: number,
+  hold: TimedHold,
+): Extract<WorkoutAction, { type: 'logSet' }> {
+  return {
+    type: 'logSet',
+    exercise,
+    now,
+    reps: null,
+    weightKg: null,
+    rpe: null,
+    durationS: hold.durationS,
+    durationOtherSideS: hold.durationOtherSideS,
+  };
 }

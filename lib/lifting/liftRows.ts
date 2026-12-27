@@ -81,6 +81,7 @@ export function setRow(exerciseId: string, s: SetState): SyncRow {
       started_at: iso(s.startedAt),
       completed_at: iso(s.completedAt),
       duration_s: s.durationS,
+      duration_other_side_s: s.durationOtherSideS,
       target_reps: s.targetReps,
       target_weight_kg: s.targetWeightKg,
       hint_weight_kg: s.hintWeightKg,

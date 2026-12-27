@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { ActiveSession } from '@/lib/lifting/activeSession';
 import { setsRemaining, type Cursor } from '@/lib/lifting/cursor';
 import { clock } from '@/lib/lifting/localDate';
-import type { WorkoutAction } from '@/lib/lifting/workoutState';
+import { timedLog, type WorkoutAction } from '@/lib/lifting/workoutState';
 import { ExerciseHeader } from './ExerciseHeader';
 import { HintCard } from './HintCard';
 import { SetLogger } from './SetLogger';
@@ -64,24 +64,22 @@ export function ExercisePanel({ active, cursor, now, dispatch }: Props) {
         return timed ? (
           <TimedSetTimer
             key={s.id}
-            startedAt={s.startedAt}
+            set={s}
             seconds={meta.seconds ?? 30}
             now={now}
             perSide={meta.perSide}
             onStart={() =>
               dispatch({ type: 'startSet', exercise: idx, now: Date.now() })
             }
-            onDone={(durationS) =>
-              finish({
-                type: 'logSet',
+            onSideDone={(durationS) =>
+              dispatch({
+                type: 'finishSide',
                 exercise: idx,
                 now: Date.now(),
-                reps: null,
-                weightKg: null,
-                rpe: null,
                 durationS,
               })
             }
+            onDone={(hold) => finish(timedLog(idx, Date.now(), hold))}
           />
         ) : (
           <SetLogger

@@ -3,7 +3,7 @@
 import { prescriptionText } from './ExerciseHeader';
 import { TimedSetTimer } from './TimedSetTimer';
 import type { ExerciseMeta } from '@/lib/lifting/sessionSetup';
-import type { SetState } from '@/lib/lifting/workoutState';
+import type { SetState, TimedHold } from '@/lib/lifting/workoutState';
 
 // One row of the home-physio checklist (design 07): a checkbox that fills when
 // every set is done, the prescription, a dot per set, and either a tap-to-log
@@ -20,7 +20,8 @@ interface Props {
   now: number;
   onLogRep: () => void;
   onStartTimed: () => void;
-  onDoneTimed: (durationS: number) => void;
+  onSideDoneTimed: (durationS: number) => void;
+  onDoneTimed: (hold: TimedHold) => void;
 }
 
 function Dots({ total, done }: { total: number; done: number }) {
@@ -70,11 +71,12 @@ export function PhysioItem(p: Props) {
       </div>
       {!complete && p.running && (
         <TimedSetTimer
-          startedAt={p.running.startedAt}
+          set={p.running}
           seconds={p.meta.seconds ?? 30}
           now={p.now}
           perSide={p.meta.perSide}
           onStart={p.onStartTimed}
+          onSideDone={p.onSideDoneTimed}
           onDone={p.onDoneTimed}
         />
       )}
