@@ -26,17 +26,19 @@ docker logs agon-db-1 --since 24h 2>&1 | grep -c 'mcp_reader@.*statement:'
   WHERE clause). Keep the logs on the machine; do not paste them into issues.
 - Docker keeps at most 5 files of 10 MB for the db container, so old lines disappear.
   Copy them elsewhere first if you need a longer record.
-- It only helps if the MCP server really connects as `mcp_reader`. That role ships
-  **without a password**, and a connection from the host arrives through Docker's port
-  forwarding (not as loopback), so Postgres demands a password and refuses it. To use
-  it, give the role a password and put the login in `.env.local` (never commit it):
+- It only helps if the MCP server and Ask Agon really connect as `mcp_reader`. That
+  role ships **without a password**, and a connection from the host arrives through
+  Docker's port forwarding (not as loopback), so Postgres demands a password. Set one
+  and put it in `.env.local` (never commit it); the app derives the login from
+  `DATABASE_URL`, so the host is right both on the host and inside the container:
 
   ```bash
-  docker compose --env-file .env.local exec -T db psql -U agon -d agon \
-    -c "ALTER ROLE mcp_reader WITH PASSWORD '<a new password>'"
-  # .env.local
-  MCP_DATABASE_URL=postgresql://mcp_reader:<a new password>@127.0.0.1:5432/agon
+  P=$(openssl rand -hex 24)
+  docker compose --env-file .env.local exec -T db psql -U agon -d agon <<SQL
+  ALTER ROLE mcp_reader WITH PASSWORD '$P';
+  SQL
+  echo "MCP_READER_PASSWORD=$P" >> .env.local   # then restart the app and the MCP server
   ```
 
-  If `MCP_DATABASE_URL` is blank the server falls back to `DATABASE_URL` (the owner
-  role) and nothing is logged.
+  If `MCP_READER_PASSWORD` and `MCP_DATABASE_URL` are both blank the server falls back
+  to `DATABASE_URL` (the owner role) and nothing is logged.
