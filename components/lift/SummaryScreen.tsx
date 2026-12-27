@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { clearActive, type ActiveSession } from '@/lib/lifting/activeSession';
+import { discardWorkout } from '@/lib/lifting/discardWorkout';
 import { bestE1RMBefore } from '@/lib/lifting/history';
 import { finishRows, type FinishInfo } from '@/lib/lifting/liftRows';
 import { clock } from '@/lib/lifting/localDate';
@@ -34,26 +35,28 @@ function Stats({ s }: { s: WorkoutSummary }) {
       ? ''
       : ` (prescribed ${clock(s.prescribedRestS)})`;
   return (
-    <div className="lift-card stats">
-      <Stat value={`${s.durationMin} min`} label="duration" />
-      <Stat
-        value={`${s.volumeKg.toLocaleString()} kg`}
-        label={`volume · ${s.setsLogged} sets`}
-      />
-      <Stat
-        value={s.avgRestS == null ? '–' : clock(s.avgRestS)}
-        label={`avg rest${rest}`}
-      />
-      <Stat
-        value={s.avgRpe == null ? '–' : s.avgRpe.toFixed(1)}
-        label="avg RPE"
-      />
-      <Stat
-        value={`${s.hintsFollowed}/${s.hintsShown}`}
-        label="hints followed"
-      />
-      <Stat value={String(s.newBests.length)} label="new e1RM bests" />
-    </div>
+    <>
+      <div className="hero">
+        {s.volumeKg.toLocaleString()} <span className="unit">kg volume</span>
+      </div>
+      <p className="small">{s.setsLogged} working sets</p>
+      <div className="lift-card stats">
+        <Stat value={`${s.durationMin} min`} label="duration" />
+        <Stat
+          value={s.avgRestS == null ? '–' : clock(s.avgRestS)}
+          label={`avg rest${rest}`}
+        />
+        <Stat
+          value={s.avgRpe == null ? '–' : s.avgRpe.toFixed(1)}
+          label="avg RPE"
+        />
+        <Stat
+          value={`${s.hintsFollowed}/${s.hintsShown}`}
+          label="hints followed"
+        />
+        <Stat value={String(s.newBests.length)} label="new e1RM bests" />
+      </div>
+    </>
   );
 }
 
@@ -66,7 +69,7 @@ function KneeCheck({
 }) {
   return (
     <div className="lift-card">
-      <h2>How did the knee feel?</h2>
+      <div className="eyebrow">How did the knee feel?</div>
       <div className="knee">
         {KNEE.map((k) => (
           <button
@@ -131,6 +134,13 @@ export function SummaryScreen() {
     );
   if (!summary) return <Gate>Loading…</Gate>;
 
+  const discard = async () => {
+    if (!window.confirm('Discard this workout and everything logged in it?'))
+      return;
+    await discardWorkout(active);
+    router.push('/lift');
+  };
+
   const save = async () => {
     setSaving(true);
     try {
@@ -167,6 +177,9 @@ export function SummaryScreen() {
       <KneeCheck value={knee} onChange={setKnee} />
       <button className="btn" disabled={saving} onClick={save}>
         {saving ? 'Saving…' : 'Save'}
+      </button>
+      <button className="link-btn" disabled={saving} onClick={discard}>
+        Discard
       </button>
     </>
   );

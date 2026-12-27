@@ -6,7 +6,7 @@ import type { GearMileageItem } from '@/lib/rideMarts';
 // rides (services/marts/gear.ts). First gear-facing page in the app; no
 // direct prior art to mirror.
 
-const AXIS = '#6b7280';
+const AXIS = '#82796a';
 
 const CATEGORY_LABEL: Record<string, string> = {
   shoe: 'Shoe',
@@ -42,7 +42,7 @@ export function GearList({ gear }: { gear: GearMileageItem[] }) {
             key={g.gearId}
             style={{
               opacity: g.retired ? 0.55 : 1,
-              borderTop: '1px solid #232830',
+              borderTop: '1px solid #2a251e',
             }}
           >
             <td style={{ padding: '0.5rem 0.5rem 0.5rem 0' }}>

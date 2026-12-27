@@ -8,19 +8,19 @@ import type { FormZone, TrainingLoadPoint } from '@/lib/marts';
 // to any phone width. Presentational only: it receives an ascending series.
 
 const COLORS = {
-  ctl: '#4f9cf9', // Fitness — blue
-  atl: '#f97362', // Fatigue — red
-  load: '#2f3540', // daily load bars — faint
-  grid: '#20252e',
-  axis: '#6b7280',
+  ctl: '#aebf92', // Fitness — sage (brand series-fitness)
+  atl: '#c67139', // Fatigue — terracotta (brand series-load)
+  load: '#3a342b', // daily load bars — faint
+  grid: '#241f19',
+  axis: '#82796a',
 };
 
 const ZONE_COLOR: Record<FormZone, string> = {
-  'high fatigue': '#f97362',
-  'optimal training': '#4ade80',
-  'grey zone': '#9ca3af',
-  fresh: '#4f9cf9',
-  transition: '#c084fc',
+  'high fatigue': '#d2604e',
+  'optimal training': '#aebf92',
+  'grey zone': '#a19786',
+  fresh: '#5f7f8c',
+  transition: '#9b6a7d',
 };
 
 const W = 340;

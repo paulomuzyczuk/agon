@@ -25,9 +25,7 @@ export function SetLogger({ set, previous, restLabel, onDone }: Props) {
 
   return (
     <div className="lift-card current">
-      <div className="small" style={{ color: 'var(--accent)' }}>
-        Set {set.setNumber}
-      </div>
+      <div className="eyebrow accent">Set {set.setNumber}</div>
       <div className="steppers">
         <Stepper
           label="WEIGHT"

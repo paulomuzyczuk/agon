@@ -33,9 +33,9 @@ function ExerciseCard({
 }) {
   return (
     <div className="lift-card">
-      <h2>
+      <div className="name">
         {n}. {name}
-      </h2>
+      </div>
       <div className="chips">
         <span className="chip">{prescriptionText(sets, m)}</span>
         {m.optional && <span className="chip">optional</span>}

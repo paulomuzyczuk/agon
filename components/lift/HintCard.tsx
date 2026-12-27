@@ -15,7 +15,7 @@ export function HintCard({ meta }: { meta: ExerciseMeta }) {
         className="small"
         style={{ display: 'flex', justifyContent: 'space-between' }}
       >
-        <span style={{ color: 'var(--accent)' }}>Progress hint</span>
+        <span className="eyebrow accent">Progress hint</span>
         {meta.last && <span>last: {meta.last}</span>}
       </div>
       {meta.hint && (

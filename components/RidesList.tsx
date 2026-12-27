@@ -8,7 +8,7 @@ import { CorrectedBadge } from '@/components/ActivityCorrectionPanel';
 // Recent-rides list — distance/speed/HR/weather per ride, each row linking to
 // its detail page. Mirrors RunsList's compact grid-row idiom.
 
-const AXIS = '#6b7280';
+const AXIS = '#82796a';
 
 function fmtDate(iso: string): string {
   const [, m, d] = iso.split('-');

@@ -7,7 +7,7 @@
 const ROUTE_W = 320;
 const ROUTE_H = 320;
 const PAD = 12;
-const ACCENT = '#4f9cf9';
+const ACCENT = '#c67139';
 
 export function RunRoute({
   lat,
@@ -77,8 +77,8 @@ export function RunRoute({
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <circle cx={startX} cy={startY} r={4} fill="#4ade80" />
-      <circle cx={endX} cy={endY} r={4} fill="#f97362" />
+      <circle cx={startX} cy={startY} r={4} fill="#aebf92" />
+      <circle cx={endX} cy={endY} r={4} fill="#d2604e" />
     </svg>
   );
 }

@@ -73,3 +73,12 @@ nothing borrowed yet; update to **Shipped** with the commit/PR when the borrow l
   surrounding project's license; credit the reference implementation.
 
 _When a borrow ships, add its commit/PR and flip the row to **Shipped**._
+
+## Fonts (vendored)
+
+| Font | Use | License | Where |
+| --- | --- | --- | --- |
+| [Caprasimo](https://fonts.google.com/specimen/Caprasimo) | Display type and the hero number of a card | SIL Open Font License 1.1 | `app/fonts/Caprasimo-latin.woff2` |
+| [Figtree](https://fonts.google.com/specimen/Figtree) | Interface type (variable, 300–900) | SIL Open Font License 1.1 | `app/fonts/Figtree-latin.woff2` |
+
+Latin subsets from Google Fonts, self-hosted through `next/font/local` so the PWA works offline and never calls a font CDN. The pairing comes from the Agon design system ("Organic + Agon").

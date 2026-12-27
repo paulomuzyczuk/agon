@@ -6,10 +6,10 @@ import { fmtDurationS } from '@/lib/activityCorrection';
 // Only ever fed zones computed from a power meter's MEASURED stream and an FTP.
 
 const ZONE_COLORS = [
-  '#6b7280',
+  '#82796a',
   '#4f9d69',
   '#a3b84a',
-  '#f5b942',
+  '#d9a441',
   '#e8833a',
   '#d9534f',
   '#a64ca6',
@@ -38,7 +38,7 @@ export function PowerZones({ zones }: { zones: PowerZoneRow[] }) {
           </span>
           <span
             role="cell"
-            style={{ background: '#232830', borderRadius: 3, height: 10 }}
+            style={{ background: '#2a251e', borderRadius: 3, height: 10 }}
           >
             <span
               style={{

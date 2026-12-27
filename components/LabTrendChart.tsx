@@ -14,18 +14,18 @@ import { buildLabTrends, latestLabReadings, type LabTrendSeries } from '@/lib/la
 // (components/WellnessChart.tsx) rather than sihha's generic+specific
 // two-component split — Agon has no charting dependency by design.
 
-const AXIS = '#6b7280';
-const GRID = '#232830';
+const AXIS = '#82796a';
+const GRID = '#2a251e';
 const BAND = 'rgba(79, 156, 249, 0.08)'; // shades the 0-100 "within reference range" strip
 
-const LINE_COLORS = ['#4f9cf9', '#4ade80', '#f97362', '#c084fc', '#f5b74a', '#2dd4bf'];
+const LINE_COLORS = ['#c67139', '#aebf92', '#5f7f8c', '#d9a441', '#9b6a7d', '#d2604e'];
 const lineColor = (i: number) => LINE_COLORS[i % LINE_COLORS.length]!;
 
 const FLAG_COLOR: Record<string, string> = {
-  low: '#f5b74a',
-  high: '#f97362',
-  abnormal: '#f97362',
-  normal: '#8a919c',
+  low: '#d9a441',
+  high: '#d2604e',
+  abnormal: '#d2604e',
+  normal: '#a19786',
 };
 
 const W = 720;
@@ -93,7 +93,7 @@ export function LabTrendChart({ results }: { results: LabResultTrendRow[] }) {
             key={group}
             type="button"
             className="nt-btn-ghost"
-            style={hidden.has(group) ? undefined : { borderColor: '#4f9cf9', color: '#e7e9ec' }}
+            style={hidden.has(group) ? undefined : { borderColor: '#c67139', color: '#f3e8d6' }}
             onClick={() => toggleGroup(group)}
           >
             {group}
@@ -172,8 +172,8 @@ export function LabTrendChart({ results }: { results: LabResultTrendRow[] }) {
               position: 'absolute',
               top: 4,
               right: 4,
-              background: '#14171c',
-              border: '1px solid #232830',
+              background: '#1c1916',
+              border: '1px solid #2a251e',
               borderRadius: 8,
               padding: '0.5rem 0.6rem',
               maxWidth: 220,
@@ -209,7 +209,7 @@ export function LabTrendChart({ results }: { results: LabResultTrendRow[] }) {
                 {reading.unit ? ` ${reading.unit}` : ''}
                 {reading.flag && reading.flag !== 'normal' ? ` (${reading.flag})` : ''}
                 {reading.needsReview && (
-                  <span style={{ color: '#f5b74a' }}> · needs review</span>
+                  <span style={{ color: '#d9a441' }}> · needs review</span>
                 )}
               </span>
             </div>
