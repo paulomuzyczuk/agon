@@ -10,7 +10,11 @@ import { localDateISO } from '@/lib/lifting/localDate';
 import { planWorkout, routineExercises } from '@/lib/lifting/sessionSetup';
 import { useActiveWorkout } from '@/lib/lifting/useActiveWorkout';
 import { useNow } from '@/lib/lifting/useNow';
-import { workoutReducer, type WorkoutAction } from '@/lib/lifting/workoutState';
+import {
+  timedLog,
+  workoutReducer,
+  type WorkoutAction,
+} from '@/lib/lifting/workoutState';
 import { submitRows } from '@/lib/sync/client';
 import { PhysioItem } from './PhysioItem';
 import { useLiftData } from './useLiftData';
@@ -119,17 +123,15 @@ export function PhysioScreen() {
             onStartTimed={() =>
               act({ type: 'startSet', exercise: i, now: Date.now() })
             }
-            onDoneTimed={(durationS) =>
+            onSideDoneTimed={(durationS) =>
               act({
-                type: 'logSet',
+                type: 'finishSide',
                 exercise: i,
                 now: Date.now(),
-                reps: null,
-                weightKg: null,
-                rpe: null,
                 durationS,
               })
             }
+            onDoneTimed={(hold) => act(timedLog(i, Date.now(), hold))}
           />
         ))}
       </div>

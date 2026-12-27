@@ -4,6 +4,7 @@ import type { ActiveSession } from '@/lib/lifting/activeSession';
 import type { Cursor } from '@/lib/lifting/cursor';
 import type { WorkoutAction } from '@/lib/lifting/workoutState';
 import { RestTimerRing } from './RestTimerRing';
+import { holdText } from './SetRows';
 
 interface Props {
   active: ActiveSession;
@@ -19,9 +20,7 @@ function lastLogged(a: ActiveSession, exercise: number): string {
   const last = sets.at(-1);
   if (!last) return '';
   const what =
-    last.reps == null
-      ? `${last.durationS ?? 0} s`
-      : `${last.weightKg} kg × ${last.reps}`;
+    last.reps == null ? holdText(last) : `${last.weightKg} kg × ${last.reps}`;
   return `Set ${last.setNumber} logged · ${what}${last.rpe != null ? ` · RPE ${last.rpe}` : ''}`;
 }
 

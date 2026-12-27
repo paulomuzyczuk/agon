@@ -1,4 +1,5 @@
 import {
+  timedLog,
   restSeconds,
   startWorkout,
   workoutReducer,
@@ -222,6 +223,62 @@ describe('workout reducer', () => {
       fresh(),
       { type: 'startSet', exercise: 0, now: T0 },
       log(0, T0 + 1_000),
+    );
+    expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+  });
+
+  it('runs a per-side timed set: first side kept, second side logged with it (MZY-619)', () => {
+    let s = run(fresh(), { type: 'startSet', exercise: 0, now: T0 });
+    s = workoutReducer(s, {
+      type: 'finishSide',
+      exercise: 0,
+      now: T0 + 45_000,
+      durationS: 40,
+    });
+    expect(s.exercises[0]!.sets[0]).toMatchObject({
+      durationS: 40,
+      sideOneDoneAt: T0 + 45_000,
+      completedAt: null,
+    });
+    // a repeated tap on "Done · switch side" must not overwrite the first hold
+    const again = workoutReducer(s, {
+      type: 'finishSide',
+      exercise: 0,
+      now: T0 + 50_000,
+      durationS: 12,
+    });
+    expect(again).toEqual(s);
+    s = workoutReducer(
+      s,
+      timedLog(0, T0 + 90_000, { durationS: 40, durationOtherSideS: 38 }),
+    );
+    expect(s.exercises[0]!.sets[0]).toMatchObject({
+      reps: null,
+      weightKg: null,
+      durationS: 40,
+      durationOtherSideS: 38,
+      completedAt: T0 + 90_000,
+    });
+  });
+
+  it('a set that is not per-side keeps a single hold and no second side', () => {
+    const s = run(
+      fresh(),
+      { type: 'startSet', exercise: 0, now: T0 },
+      timedLog(0, T0 + 42_000, { durationS: 37, durationOtherSideS: null }),
+    );
+    expect(s.exercises[0]!.sets[0]).toMatchObject({
+      durationS: 37,
+      durationOtherSideS: null,
+      sideOneDoneAt: null,
+    });
+  });
+
+  it('survives persistence mid-set (state is plain JSON)', () => {
+    const s = run(
+      fresh(),
+      { type: 'startSet', exercise: 0, now: T0 },
+      { type: 'finishSide', exercise: 0, now: T0 + 45_000, durationS: 40 },
     );
     expect(JSON.parse(JSON.stringify(s))).toEqual(s);
   });

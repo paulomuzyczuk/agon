@@ -359,6 +359,7 @@ export const SYNC_TABLES = {
       started_at: instant.nullable(),
       completed_at: instant.nullable(),
       duration_s: z.number().int().min(0).nullable(),
+      duration_other_side_s: z.number().int().min(0).nullable(),
       target_reps: z.number().int().min(0).nullable(),
       target_weight_kg: z.number().min(0).nullable(),
       hint_weight_kg: z.number().min(0).nullable(),

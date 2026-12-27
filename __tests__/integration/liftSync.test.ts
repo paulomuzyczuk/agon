@@ -196,6 +196,7 @@ describe('lifting tables replicate', () => {
           set_number: 1,
           reps: null,
           duration_s: 40,
+          duration_other_side_s: 38,
           deleted_at: null,
         },
         4,
