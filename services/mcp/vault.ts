@@ -71,13 +71,24 @@ export interface VaultMatch {
   text: string;
 }
 
-/** Case-insensitive substring search across all pages; capped result set. */
+/**
+ * Case-insensitive substring search across all pages; capped result set. With
+ * `subdir` (e.g. 'wiki') only that folder is searched, still confined to the
+ * vault root; a missing or escaping subdir searches nothing.
+ */
 export async function searchVault(
   query: string,
   maxMatches = 40,
+  subdir?: string,
 ): Promise<VaultMatch[]> {
   const root = vaultRoot();
-  const pages = await walk(root, root);
+  let start = root;
+  if (subdir) {
+    start = path.resolve(root, subdir);
+    const rel = path.relative(root, start);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) return [];
+  }
+  const pages = await walk(start, root).catch(() => [] as string[]);
   const q = query.toLowerCase();
   const out: VaultMatch[] = [];
   for (const page of pages) {
