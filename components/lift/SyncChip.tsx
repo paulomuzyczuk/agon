@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { subscribeOutbox } from '@/lib/outbox';
+import { queuedActions } from '@/lib/syncDot';
 
 // "offline · 3 queued" / "3 queued" / "synced" — the workout's view of the same
 // outbox OutboxStatus shows globally.
@@ -15,7 +16,9 @@ export function SyncChip() {
     const down = () => setOnline(false);
     window.addEventListener('online', up);
     window.addEventListener('offline', down);
-    const unsub = subscribeOutbox((snap) => setQueued(snap.entries.length));
+    const unsub = subscribeOutbox((snap) =>
+      setQueued(queuedActions(snap.entries)),
+    );
     return () => {
       window.removeEventListener('online', up);
       window.removeEventListener('offline', down);

@@ -95,9 +95,15 @@ function StartBar({
         </p>
       )}
       {show && (
-        <button className="btn" disabled={starting || !ready} onClick={onStart}>
-          {starting ? 'Starting…' : 'Start workout'}
-        </button>
+        <div className="lift-dock">
+          <button
+            className="btn"
+            disabled={starting || !ready}
+            onClick={onStart}
+          >
+            {starting ? 'Starting…' : 'Start workout'}
+          </button>
+        </div>
       )}
     </>
   );

@@ -4,7 +4,8 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ActiveSession } from '@/lib/lifting/activeSession';
-import { currentCursor, segments } from '@/lib/lifting/cursor';
+import { currentCursor, segments, setsRemaining } from '@/lib/lifting/cursor';
+import { useConfirm } from './ConfirmDialog';
 import { clock } from '@/lib/lifting/localDate';
 import { useActiveWorkout } from '@/lib/lifting/useActiveWorkout';
 import { useNow } from '@/lib/lifting/useNow';
@@ -58,6 +59,7 @@ interface BodyProps {
 }
 
 function Body({ active, now, dispatch, onFinish }: BodyProps) {
+  const { confirm, dialog } = useConfirm();
   const cursor = currentCursor(active.state);
   if (!cursor)
     return (
@@ -68,9 +70,10 @@ function Body({ active, now, dispatch, onFinish }: BodyProps) {
         </button>
       </div>
     );
-  const early = () => {
-    if (window.confirm('Sets are still to do. Finish the workout anyway?'))
-      onFinish();
+  const early = async () => {
+    const left = setsRemaining(active.state);
+    const msg = `${left} set${left === 1 ? ' is' : 's are'} still to do. Finish the workout anyway?`;
+    if (await confirm(msg, 'Finish workout')) onFinish();
   };
   return (
     <>
@@ -89,9 +92,13 @@ function Body({ active, now, dispatch, onFinish }: BodyProps) {
           dispatch={dispatch}
         />
       )}
-      <button className="link-btn" onClick={early}>
-        Finish workout early
-      </button>
+      {/* Resting is transient and its screen is full; finishing early is offered with the next set. */}
+      {!active.state.rest && (
+        <button className="link-btn" onClick={early}>
+          Finish workout early
+        </button>
+      )}
+      {dialog}
     </>
   );
 }

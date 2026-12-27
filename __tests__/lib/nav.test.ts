@@ -1,5 +1,5 @@
 import { CATEGORIES, categoryHref, navState, rememberSub } from '@/lib/nav';
-import { syncDot } from '@/lib/syncDot';
+import { queuedActions, syncDot } from '@/lib/syncDot';
 
 const cat = (k: string) => CATEGORIES.find((c) => c.key === k)!;
 
@@ -147,5 +147,36 @@ describe('sync dot', () => {
     expect(syncDot([{ status: 'pending' }, { status: 'failed' }])).toBe(
       'failed',
     );
+  });
+});
+
+describe('queuedActions (MZY-622)', () => {
+  const m = (id: string, group: string) => ({
+    kind: 'mutation' as const,
+    id,
+    seq: Number(id.slice(1)),
+    capturedAt: '2031-01-01T00:00:00Z',
+    label: 'Lift C',
+    attempts: 0,
+    status: 'pending' as const,
+    lastError: null,
+    group,
+    mutation: {
+      table: 'lifting_sets',
+      id: 'x',
+      field: 'reps',
+      value: 1,
+      hlc: 'h',
+      origin: 'human' as const,
+    },
+  });
+  it('counts athlete actions, not the field writes of each one', () => {
+    // 17 field mutations from 2 actions read as "2", like the sync bar.
+    const entries = [
+      ...Array.from({ length: 10 }, (_, i) => m(`a${i}`, 'g1')),
+      ...Array.from({ length: 7 }, (_, i) => m(`b${i + 10}`, 'g2')),
+    ];
+    expect(queuedActions(entries)).toBe(2);
+    expect(queuedActions([])).toBe(0);
   });
 });

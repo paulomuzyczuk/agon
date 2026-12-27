@@ -31,10 +31,12 @@ function TonightCard({
   routine,
   plan,
   startTime,
+  canStart,
 }: {
   routine: ReplicaRow;
   plan: WorkoutPlan | null;
   startTime: string | null;
+  canStart: boolean;
 }) {
   const names = plan?.planned.map((p) => p.exercise) ?? [];
   return (
@@ -51,9 +53,11 @@ function TonightCard({
         {names.slice(0, 4).join(' · ')}
         {names.length > 4 ? ` · +${names.length - 4} more` : ''}
       </p>
-      <Link className="btn" href={`/lift/${String(routine.code)}`}>
-        Start workout
-      </Link>
+      {canStart && (
+        <Link className="btn" href={`/lift/${String(routine.code)}`}>
+          Start workout
+        </Link>
+      )}
     </div>
   );
 }
@@ -154,6 +158,7 @@ export function TodayScreen() {
           routine={tonight}
           plan={plan}
           startTime={planned[0]?.startTime ?? null}
+          canStart={!(checked && active)}
         />
       ) : (
         <div className="lift-card">

@@ -103,4 +103,40 @@ describe('week strip', () => {
     );
     expect(weekStrip(logged, '2031-01-16')[1]!.state).toBe('done');
   });
+
+  it('ticks only finished app workouts: one still in progress does not count as a done day (MZY-623)', () => {
+    const t = replicaWith([], {
+      lift_routines: routines,
+      lifting_sessions: [
+        {
+          id: 's1',
+          date: '2031-01-14',
+          source: 'app',
+          ended_at: null,
+          created_at: '2031-01-14T20:00:00Z',
+          deleted_at: null,
+        },
+        {
+          id: 's2',
+          date: '2031-01-15',
+          source: 'app',
+          ended_at: '2031-01-15T21:00:00Z',
+          created_at: '2031-01-15T20:00:00Z',
+          deleted_at: null,
+        },
+        {
+          id: 's3',
+          date: '2031-01-13',
+          source: 'telegram',
+          ended_at: null,
+          created_at: '2031-01-13T20:00:00Z',
+          deleted_at: null,
+        },
+      ],
+    });
+    const strip = weekStrip(t, '2031-01-16');
+    expect(strip.find((d) => d.date === '2031-01-14')!.state).not.toBe('done'); // in progress
+    expect(strip.find((d) => d.date === '2031-01-15')!.state).toBe('done'); // finished
+    expect(strip.find((d) => d.date === '2031-01-13')!.state).toBe('done'); // Telegram logs have no end time
+  });
 });
