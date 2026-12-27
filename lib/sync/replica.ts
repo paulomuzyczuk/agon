@@ -22,7 +22,8 @@ import { SYNC_TABLE_NAMES } from './schema';
 // state transitions are pure and unit-tested in replicaState.ts.
 
 const DB_NAME = 'agon-replica';
-const DB_VERSION = 1;
+// Bump when SYNC_TABLES gains a table: onupgradeneeded creates its store.
+const DB_VERSION = 2;
 const META = 'meta';
 const PULL_LIMIT = 1000;
 
