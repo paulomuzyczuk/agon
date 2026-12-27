@@ -55,8 +55,8 @@ decision history (the Strava→Google-Health pivot, self-hosting packaging,
 dbt/analytics decisions): tracked in Linear (`agon` project). Deploy detail:
 `docs/self-hosting/` (fresh install), `deploy/SETUP.md` (hardware
 migration), `.claude/rules/self-hosting.md` / `.claude/rules/analytics.md`
-(code-level design). Not yet stood up on the actual tower — see Linear
-issue MZY-24.
+(code-level design). Running on the tower since the Mac cut-over of 2026-10-29
+(MZY-24, done); backups off the Docker disk are still open (MZY-212).
 
 ---
 

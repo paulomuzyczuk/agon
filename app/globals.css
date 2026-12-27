@@ -1192,3 +1192,88 @@ a {
 .bn-dot.failed {
   background: #d2604e;
 }
+
+/* Ask Agon (MZY-635): pill input with the accent send button, answer card. */
+.ask {
+  margin-top: 1rem;
+}
+.ask-form {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.4rem 0.4rem 0.4rem 1rem;
+}
+.ask-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+.ask-input::placeholder {
+  color: var(--muted);
+}
+.ask-send {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-on);
+  font-size: 1.25rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ask-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ask-answer {
+  margin-top: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 1rem 1.1rem;
+}
+.ask-answer p {
+  margin: 0 0 0.6rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.ask-note {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.ask-answer .ask-note {
+  margin-bottom: 0;
+}
+.ask-error {
+  color: var(--alert-hi);
+}
+.ask-sources {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.ask-sources li {
+  background: var(--raised);
+  color: var(--sage-hi);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

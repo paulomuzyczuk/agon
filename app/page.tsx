@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { RecordTile } from '@/components/RecordTile';
 import { OpenStopSuggestions } from '@/components/OpenStopSuggestions';
+import { AskAgon } from '@/components/AskAgon';
 
 // Dashboard index. Read-mostly (CLAUDE.md build order): the write path is
 // Telegram + ingestion scripts; these tiles are visualization over the dbt
@@ -14,12 +15,17 @@ export default function Home() {
         <p className="sub">Your body, logged. Your progress, earned.</p>
       </header>
 
+      <AskAgon />
+
       <nav className="tiles">
         <OpenStopSuggestions />
         <RecordTile />
         <Link href="/lift" className="tile">
           <h2>Lift →</h2>
-          <p>Today&apos;s workout: log sets, time your rest, follow progress hints</p>
+          <p>
+            Today&apos;s workout: log sets, time your rest, follow progress
+            hints
+          </p>
         </Link>
         <Link href="/training-load" className="tile">
           <h2>Training load →</h2>
