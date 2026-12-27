@@ -1,9 +1,11 @@
 import { query } from './db';
-import { getLinkedSessions } from './plannedSessions';
+import { getLinkedSessions, setSessionStatus } from './plannedSessions';
 import { upsertAdjustment } from './sessionAdjustments';
 import {
+  matchLifts,
   matchRealized,
   type Activity,
+  type LiftLog,
   type SessionToMatch,
 } from '../lib/calendarRealized';
 import { sameOutcome, type SessionOutcome } from '../lib/sessionOutcome';
@@ -22,7 +24,7 @@ export interface RealizedChange {
 }
 
 export interface RealizedSummary {
-  /** Run/bike sessions in the window that were checked against the data. */
+  /** Run, bike and lift sessions in the window that were checked against the data. */
   examined: number;
   done: number;
   notDone: number;
@@ -67,6 +69,46 @@ export async function loadActivities(
   }));
 }
 
+/** Lifting sessions logged in [fromISO, toISO] (physio excluded), with local start and duration. */
+export async function loadLiftLogs(
+  fromISO: string,
+  toISO: string,
+  timeZone: string,
+): Promise<LiftLog[]> {
+  const { rows } = await query<{
+    id: string;
+    d: string;
+    start_local: string | null;
+    duration_min: number | null;
+    source: string;
+    planned_session_id: string | null;
+  }>(
+    `SELECT id::text, date::text AS d,
+            to_char(started_at AT TIME ZONE $3, 'HH24:MI') AS start_local,
+            duration_min, source, planned_session_id::text
+       FROM public.lifting_sessions
+      WHERE date BETWEEN $1 AND $2 AND deleted_at IS NULL AND session_type <> 'physio'`,
+    [fromISO, toISO, timeZone],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    date: r.d,
+    startLocal: r.start_local,
+    durationMin: r.duration_min,
+    source: r.source,
+    plannedSessionId: r.planned_session_id,
+  }));
+}
+
+/** The first day a lift was recorded in the app, or null: lifts before it are not judged (see matchLifts). */
+export async function liftTrackingFrom(): Promise<string | null> {
+  const { rows } = await query<{ d: string | null }>(
+    `SELECT min(date)::text AS d FROM public.lifting_sessions
+      WHERE source = 'app' AND deleted_at IS NULL AND session_type <> 'physio'`,
+  );
+  return rows[0]?.d ?? null;
+}
+
 /** Lay one done outcome over its session: realized distance and start time. */
 async function applyDone(id: string, o: SessionOutcome): Promise<void> {
   if (o.actualKm !== undefined) {
@@ -95,7 +137,7 @@ export async function reconcileRealized(opts: {
   dryRun?: boolean;
 }): Promise<RealizedSummary> {
   const linked = (await getLinkedSessions(opts.fromISO)).filter(
-    (s) => s.date <= opts.toISO && s.sessionKind !== 'lift',
+    (s) => s.date <= opts.toISO,
   );
   const activities = await loadActivities(
     opts.fromISO,
@@ -114,7 +156,16 @@ export async function reconcileRealized(opts: {
     targetSessionType: s.targetSessionType,
     targetDistanceKm: planned.get(s.id) ?? null,
   }));
-  const matched = matchRealized(toMatch, activities, nextDay(opts.toISO));
+  const today = nextDay(opts.toISO);
+  const matched = [
+    ...matchRealized(toMatch, activities, today),
+    ...matchLifts(
+      toMatch,
+      await loadLiftLogs(opts.fromISO, opts.toISO, opts.timeZone),
+      today,
+      await liftTrackingFrom(),
+    ),
+  ];
 
   const changes: RealizedChange[] = [];
   for (const m of matched) {
@@ -128,6 +179,9 @@ export async function reconcileRealized(opts: {
     });
     if (opts.dryRun) continue;
     if (m.outcome.status === 'done') await applyDone(m.sessionId, m.outcome);
+    // A lift that was logged is completed (re-seeding the plan never retires it).
+    if (m.outcome.status === 'done' && session.sessionKind === 'lift')
+      await setSessionStatus(m.sessionId, 'completed');
     await query(
       `UPDATE public.planned_sessions SET outcome = $2::jsonb WHERE id = $1`,
       [m.sessionId, JSON.stringify(m.outcome)],

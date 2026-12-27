@@ -11,7 +11,9 @@ import {
   type ExerciseMeta,
 } from '@/lib/lifting/sessionSetup';
 import type { ReplicaRow, ReplicaTables } from '@/lib/sync/replicaState';
+import { plannedFor } from '@/lib/lifting/planned';
 import { prescriptionText } from './ExerciseHeader';
+import { usePlanned } from './usePlanned';
 import { ResumeCard } from './ResumeCard';
 import { useLiftData } from './useLiftData';
 
@@ -52,6 +54,7 @@ function useStart(
   routine: ReplicaRow | undefined,
   tables: ReplicaTables | null,
   today: string,
+  plannedSessionId: string | null,
 ) {
   const router = useRouter();
   const [starting, setStarting] = useState(false);
@@ -61,7 +64,7 @@ function useStart(
     setStarting(true);
     setError(null);
     try {
-      await beginWorkout(routine, tables, today, null);
+      await beginWorkout(routine, tables, today, plannedSessionId);
       router.push('/lift/session');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -69,6 +72,44 @@ function useStart(
     }
   };
   return { starting, start, error };
+}
+
+function StartBar({
+  error,
+  show,
+  starting,
+  ready,
+  onStart,
+}: {
+  error: string | null;
+  show: boolean;
+  starting: boolean;
+  ready: boolean;
+  onStart: () => void;
+}) {
+  return (
+    <>
+      {error && (
+        <p className="small" role="alert">
+          Could not start the workout: {error}
+        </p>
+      )}
+      {show && (
+        <button className="btn" disabled={starting || !ready} onClick={onStart}>
+          {starting ? 'Starting…' : 'Start workout'}
+        </button>
+      )}
+    </>
+  );
+}
+
+function NotFound({ code, hydrated }: { code: string; hydrated: boolean }) {
+  return (
+    <>
+      <p>{hydrated ? `No routine "${code}".` : 'Loading…'}</p>
+      <Link href="/lift">‹ Lift</Link>
+    </>
+  );
 }
 
 export function OverviewScreen({ code }: { code: string }) {
@@ -82,16 +123,16 @@ export function OverviewScreen({ code }: { code: string }) {
         : null,
     [tables, routine, today],
   );
-  const { starting, start, error } = useStart(routine, tables, today);
+  const planned = usePlanned(today);
+  const link = routine ? plannedFor(String(routine.code), planned) : null;
+  const { starting, start, error } = useStart(
+    routine,
+    tables,
+    today,
+    link?.id ?? null,
+  );
 
-  if (!routine)
-    return (
-      <>
-        <p>{hydrated ? `No routine "${code}".` : 'Loading…'}</p>
-        <Link href="/lift">‹ Lift</Link>
-      </>
-    );
-
+  if (!routine) return <NotFound code={code} hydrated={hydrated} />;
   return (
     <>
       <div className="lift-top">
@@ -110,16 +151,13 @@ export function OverviewScreen({ code }: { code: string }) {
           m={plan.meta[i]!}
         />
       ))}
-      {error && (
-        <p className="small" role="alert">
-          Could not start the workout: {error}
-        </p>
-      )}
-      {checked && !active && (
-        <button className="btn" disabled={starting || !plan} onClick={start}>
-          {starting ? 'Starting…' : 'Start workout'}
-        </button>
-      )}
+      <StartBar
+        error={error}
+        show={checked && !active}
+        starting={starting}
+        ready={!!plan}
+        onStart={start}
+      />
     </>
   );
 }

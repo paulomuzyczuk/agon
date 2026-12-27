@@ -107,9 +107,8 @@ function claimByDistance(
 }
 
 /**
- * Outcome for every run/bike session dated before `today`. Lifts are skipped
- * (no lift data is recorded yet, so "nothing found" would be a guess, not a
- * miss), and so is anything today or later.
+ * Outcome for every run/bike session dated before `today`. Lifts are judged by
+ * matchLifts() and anything today or later is skipped.
  */
 export function matchRealized(
   sessions: SessionToMatch[],
@@ -140,6 +139,70 @@ export function matchRealized(
             },
       );
     }
+  }
+  return out;
+}
+
+/** A logged lifting session (lifting_sessions), physio excluded. */
+export interface LiftLog {
+  id: string;
+  /** Local calendar day, YYYY-MM-DD. */
+  date: string;
+  startLocal: string | null;
+  durationMin: number | null;
+  source: string;
+  /** The planned session it was started from (the app links it), if any. */
+  plannedSessionId: string | null;
+}
+
+/**
+ * Outcome for every lift session dated before `today` (MZY-529). A planned lift
+ * is done when a lifting session was logged on its calendar day — the one linked
+ * to it (planned_session_id) first, else any unclaimed one that day. Nothing
+ * logged = not done, but only from `trackingFrom` on (the first day a lift was
+ * recorded in the app): before that no lift data existed, so "nothing found"
+ * would be a guess, not a miss. Null `trackingFrom` judges no lift at all.
+ */
+export function matchLifts(
+  sessions: SessionToMatch[],
+  logs: LiftLog[],
+  today: string,
+  trackingFrom: string | null,
+): Matched[] {
+  if (trackingFrom === null) return [];
+  const out: Matched[] = [];
+  const taken = new Set<string>();
+  const lifts = sessions
+    .filter(
+      (s) =>
+        s.sessionKind === 'lift' && s.date < today && s.date >= trackingFrom,
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
+  for (const s of lifts) {
+    const day = logs.filter((l) => l.date === s.date && !taken.has(l.id));
+    const log = day.find((l) => l.plannedSessionId === s.id) ?? day[0];
+    if (log) taken.add(log.id);
+    out.push(
+      log
+        ? {
+            sessionId: s.id,
+            activityId: log.id,
+            outcome: {
+              status: 'done',
+              plannedKm: null,
+              ...(log.startLocal ? { actualStart: log.startLocal } : {}),
+              ...(log.durationMin
+                ? { actualDurationMin: log.durationMin }
+                : {}),
+              source: log.source,
+            },
+          }
+        : {
+            sessionId: s.id,
+            activityId: null,
+            outcome: { status: 'not_done', plannedKm: null },
+          },
+    );
   }
   return out;
 }

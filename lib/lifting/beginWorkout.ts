@@ -1,6 +1,10 @@
 import type { ReplicaRow, ReplicaTables } from '../sync/replicaState';
 import { submitRows } from '../sync/client';
-import { saveActive, type ActiveSession } from './activeSession';
+import {
+  saveActive,
+  type ActiveKey,
+  type ActiveSession,
+} from './activeSession';
 import { startRows } from './liftRows';
 import { planWorkout, routineExercises } from './sessionSetup';
 import { startWorkout } from './workoutState';
@@ -15,6 +19,7 @@ export async function beginWorkout(
   tables: ReplicaTables,
   dateISO: string,
   plannedSessionId: string | null,
+  key: ActiveKey = 'current',
 ): Promise<ActiveSession> {
   const { planned, meta } = planWorkout(
     routineExercises(tables, routine.id),
@@ -34,7 +39,7 @@ export async function beginWorkout(
     state,
     meta,
   };
-  await saveActive(active);
+  await saveActive(active, key);
   await submitRows({
     label: `Lift ${active.routineCode} started`,
     rows: startRows(state, {
