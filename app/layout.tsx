@@ -40,8 +40,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${caprasimo.variable} ${figtree.variable}`}>
       <body>
-        <OutboxStatus />
-        {children}
+        <div className="app-shell">
+          {children}
+          <OutboxStatus />
+        </div>
         <BottomNav />
       </body>
     </html>

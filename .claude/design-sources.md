@@ -47,5 +47,5 @@ shell (needs an APK rebuild) are not yet in the brand; there is no light theme.
 ## Intentional deviations (do not re-report)
 
 - Summary is `/lift/summary?id=` instead of `/lift/summary/[id]` (offline precache).
-- The bottom menu (Home · Lift · Run · Health) is shown everywhere except the live workout, its summary, the recorder and the login.
+- The bottom menu is Home · Sports · Body · Insights, with a chip row of sub-categories above it (Sports: Lift, Run, Ride, Record, Gear · Body: Health, Nutrition, Wellness, Body comp · Insights: Training load, Race predictions, Relative effort, Run compliance). It is hidden in the live workout, its summary, the recorder and the login. The sync status ("Synced … Sync now · Export") is a footer at the end of each page, above the menu, with a dot on Home when something is queued (accent) or failed (clay red).
 - Physio has no separate "Daily" section (one Mon/Wed/Fri list).

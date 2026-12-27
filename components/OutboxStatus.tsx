@@ -9,13 +9,15 @@ import {
   type OutboxSnapshot,
 } from '@/lib/outbox';
 import { groupEntries } from '@/lib/outboxQueue';
+import { navState } from '@/lib/nav';
 import { startSync, syncNow } from '@/lib/sync/client';
 import { exportReplica } from '@/lib/sync/replica';
 import { useReplica } from '@/lib/sync/useReplica';
 
 // Writes waiting on this device (MZY-205) — the outbox's equivalent of
-// app/record's "unfinished recordings" list. Mounted once in the root layout
-// so it's visible from every page; renders nothing while the queue is empty.
+// app/record's "unfinished recordings" list. Mounted once in the root layout as
+// the sync footer: the last thing in every page, just above the bottom menu
+// (hidden where the menu is hidden: the live workout has its own sync chip).
 // Pending entries flush on their own (reconnect / app start / every 30 s);
 // failed ones were rejected by the server and wait for Retry or Discard.
 // One line per athlete action, however many field mutations it made.
@@ -33,15 +35,33 @@ export function OutboxStatus() {
     entries: [],
     authRequired: false,
   });
-  const [open, setOpen] = useState(false);
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '/';
 
   useEffect(() => {
     startSync();
     return subscribeOutbox(setSnap);
   }, []);
 
-  if (snap.entries.length === 0) return <SyncLine />;
+  if (!navState(pathname).visible) return null;
+  return (
+    <footer className="sync-footer">
+      {snap.entries.length === 0 ? (
+        <SyncLine />
+      ) : (
+        <QueueBar snap={snap} pathname={pathname} />
+      )}
+    </footer>
+  );
+}
+
+function QueueBar({
+  snap,
+  pathname,
+}: {
+  snap: OutboxSnapshot;
+  pathname: string;
+}) {
+  const [open, setOpen] = useState(false);
   const groups = groupEntries(snap.entries);
   const pending = groups.filter((g) => g.status === 'pending').length;
   const failed = groups.length - pending;
@@ -71,7 +91,7 @@ export function OutboxStatus() {
       {snap.authRequired && (
         <p className="small ob-auth">
           Session expired — saved on this device.{' '}
-          <a href={`/login?next=${encodeURIComponent(pathname ?? '/')}`}>
+          <a href={`/login?next=${encodeURIComponent(pathname)}`}>
             Sign in to sync
           </a>
         </p>
@@ -126,8 +146,6 @@ export function OutboxStatus() {
  */
 function SyncLine() {
   const { status } = useReplica();
-  const pathname = usePathname();
-  if (pathname === '/login') return null;
 
   async function download() {
     const data = await exportReplica();

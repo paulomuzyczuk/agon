@@ -23,6 +23,7 @@
     sans-serif;
   --radius-card: 22px;
   --nav-h: 64px;
+  --sub-h: 50px;
 }
 
 * {
@@ -47,8 +48,22 @@ h2 {
   font-weight: 400;
 }
 
-body {
-  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+/* The page leaves room for the fixed bottom menu (and its chip row when shown),
+   and the sync footer sits at the end of the content, just above the menu. */
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(
+    var(--nav-h) + var(--sub-h-active, 0px) + 2px +
+      env(safe-area-inset-bottom, 0px)
+  );
+}
+.app-shell > * {
+  width: 100%;
+}
+body[data-subnav='1'] {
+  --sub-h-active: var(--sub-h);
 }
 
 a {
@@ -987,9 +1002,8 @@ a {
   display: flex;
   gap: 0.75rem;
   align-items: center;
-  justify-content: flex-end;
-  padding: 0.3rem 1rem;
-  border-bottom: 1px solid var(--border);
+  justify-content: center;
+  padding: 0.3rem 0;
 }
 
 .ob-link {
@@ -1097,22 +1111,57 @@ a {
   font: inherit;
 }
 
-/* Bottom menu (Home · Lift · Run · Health). */
+/* Bottom menu: category tabs, with a chip row of sub-categories above them. */
 .bottom-nav {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 40;
-  display: flex;
-  justify-content: space-around;
-  height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
-  padding: 8px 8px env(safe-area-inset-bottom, 0px);
   background: var(--bg);
   border-top: 1px solid var(--border);
 }
 
+.sub-nav {
+  display: flex;
+  gap: 8px;
+  height: var(--sub-h);
+  padding: 9px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+}
+.sub-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.sn-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sn-chip.on {
+  background: var(--accent);
+  color: var(--accent-on);
+  font-weight: 700;
+}
+
+.bn-tabs {
+  display: flex;
+  justify-content: space-around;
+  height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+  padding: 8px 8px env(safe-area-inset-bottom, 0px);
+}
+
 .bn-item {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -1128,4 +1177,18 @@ a {
 
 .bn-item.on {
   color: var(--accent-hi);
+}
+
+.bn-dot {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  background: var(--accent-hi);
+}
+.bn-dot.failed {
+  background: #d2604e;
 }
