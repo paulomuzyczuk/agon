@@ -106,28 +106,50 @@ models:
   - name: fct_wellness_daily
     description: >
       Daily wellness / recovery — resting HR, HRV (RMSSD), sleep (duration,
-      efficiency, stage split) and active minutes on one row per calendar day over
-      a continuous spine. LEFT JOIN of daily_activity + hrv_daily + sleep_sessions
-      so the sparse, non-overlapping signals share a date axis and can be read
-      against training load. Missing metrics are NULL (rendered as gaps, never 0).
+      efficiency, stage split) and active minutes on one row per calendar
+      day over a continuous spine. LEFT JOIN of daily_activity + hrv_daily +
+      sleep_sessions so the sparse, non-overlapping signals share a date axis and
+      can be read against training load. Missing metrics are NULL (rendered as
+      gaps, never 0). The `meta` label and unit of each column are the single
+      source for how Ask Agon and the MCP tools name and unit these numbers
+      (`pnpm semantic:generate` copies them into lib/semanticCatalog.generated.ts).
     columns:
       - name: date
         description: Calendar day (athlete-local).
+        meta: {label: date, unit: ''}
         tests:
           - not_null
           - unique
       - name: resting_hr
         description: Resting heart rate (bpm); null on days with no reading.
+        meta: {label: resting heart rate, unit: bpm}
       - name: active_minutes
         description: All-day active minutes; null on days with no reading.
+        meta: {label: active minutes, unit: min}
       - name: daily_rmssd
         description: HRV — whole-night RMSSD (ms); null on days with no reading.
+        meta: {label: overnight HRV (RMSSD), unit: ms}
       - name: deep_rmssd
         description: HRV — deep-sleep RMSSD (ms).
+        meta: {label: deep-sleep HRV (RMSSD), unit: ms}
       - name: minutes_asleep
         description: Total minutes asleep, summed over the day's sleep sessions.
+        meta: {label: time asleep, unit: min}
       - name: sleep_efficiency
         description: Asleep ÷ in-bed, derived from summed minutes (%).
+        meta: {label: sleep efficiency, unit: '%'}
+      - name: deep_min
+        description: Minutes of deep sleep, summed over the day's sessions.
+        meta: {label: deep sleep, unit: min}
+      - name: light_min
+        description: Minutes of light sleep, summed over the day's sessions.
+        meta: {label: light sleep, unit: min}
+      - name: rem_min
+        description: Minutes of REM sleep, summed over the day's sessions.
+        meta: {label: REM sleep, unit: min}
+      - name: wake_min
+        description: Minutes awake during the night, summed over the day's sessions.
+        meta: {label: awake in bed, unit: min}
 
   - name: fct_relative_effort
     description: >

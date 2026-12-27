@@ -1,7 +1,8 @@
 import { loadEnv } from '@/scripts/loadEnv';
 import { query, closeDbPool } from '@/services/db';
 import { closeReadPool } from '@/services/mcp/readonlyDb';
-import { wellnessSummary } from '@/services/mcp/curated';
+import { wellnessRows, wellnessSummary } from '@/services/mcp/curatedWellness';
+import { SEMANTIC_CATALOG } from '@/lib/semanticCatalog.generated';
 
 // MZY-638: Google Health sleep rows have is_main_sleep = NULL. The wellness
 // summary joined on `is_main_sleep`, so sleep never showed up at all. Day-level
@@ -36,4 +37,13 @@ it('shows summed sleep for a day whose sessions have no main-sleep flag', async 
   expect(row).toContain('4321');
   expect(row).toContain('| 450 |'); // 420 + 30 minutes asleep
   expect(row).toContain('| 90 |'); // 100 * 450 / 500
+});
+
+it('returns exactly the columns the dbt catalog describes (plus steps), so labels and units cannot drift', async () => {
+  const [row] = await wellnessRows(DAY, 1);
+  const expected = [
+    ...Object.keys(SEMANTIC_CATALOG.fct_wellness_daily.columns),
+    'steps',
+  ].sort();
+  expect(Object.keys(row!).sort()).toEqual(expected);
 });

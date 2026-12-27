@@ -72,3 +72,61 @@ describe('freshnessNotes', () => {
     ).toMatch(/^All tables/);
   });
 });
+
+import { catalogLines } from '@/lib/askContext';
+import { SEMANTIC_CATALOG } from '@/lib/semanticCatalog.generated';
+
+describe('semantic catalog (generated from the dbt YAML)', () => {
+  it('labels every wellness column and gives units where the number has one', () => {
+    const cols = SEMANTIC_CATALOG.fct_wellness_daily.columns;
+    for (const [name, c] of Object.entries(cols)) {
+      expect(c.label.length).toBeGreaterThan(0);
+      if (name !== 'date') expect(c.description.length).toBeGreaterThan(0);
+    }
+    expect(cols.resting_hr.unit).toBe('bpm');
+    expect(cols.minutes_asleep.unit).toBe('min');
+    expect(cols.sleep_efficiency.unit).toBe('%');
+  });
+});
+
+describe('catalogLines', () => {
+  const row = {
+    date: '2031-02-01',
+    resting_hr: 58,
+    steps: 9120,
+    active_minutes: null,
+    daily_rmssd: '70.40',
+    deep_rmssd: null,
+    minutes_asleep: 455,
+    sleep_efficiency: '88',
+    deep_min: null,
+    light_min: null,
+    rem_min: null,
+    wake_min: null,
+  };
+  it('names every number with the dbt label and unit and states gaps; steps are not in the mart so not shown', () => {
+    const out = catalogLines('fct_wellness_daily', [row]);
+    expect(out).toContain('- 2031-02-01: resting heart rate 58 bpm;');
+    expect(out).toContain('overnight HRV (RMSSD) 70.4 ms');
+    expect(out).toContain('time asleep 455 min');
+    expect(out).toContain('sleep efficiency 88 %');
+    expect(out).toContain('active minutes not logged');
+    expect(out).not.toContain('9120');
+  });
+  it('lists days with nothing logged once, apart from the real rows, and caps the rows', () => {
+    const empty = { date: '2031-02-02' };
+    expect(catalogLines('fct_wellness_daily', [empty])).toBe(
+      'No data at all on: 2031-02-02.',
+    );
+    const mixed = catalogLines('fct_wellness_daily', [
+      empty,
+      row,
+      { date: '2031-01-31' },
+    ]).split('\n');
+    expect(mixed[0]).toMatch(/^- 2031-02-01:/);
+    expect(mixed[1]).toBe('No data at all on: 2031-02-02, 2031-01-31.');
+    expect(
+      catalogLines('fct_wellness_daily', Array(30).fill(row), 5).split('\n'),
+    ).toHaveLength(5);
+  });
+});

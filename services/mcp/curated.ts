@@ -253,56 +253,6 @@ export async function bodyTrend(fromISO?: string): Promise<string> {
 }
 
 /** Recent wellness — resting HR + steps, HRV, and sleep (default last 30 days). */
-export async function wellnessSummary(fromISO?: string): Promise<string> {
-  const from = fromISO ?? '1900-01-01';
-  const rows = await readQuery<{
-    date: string;
-    resting_hr: number | null;
-    steps: number | null;
-    daily_rmssd: string | null;
-    minutes_asleep: number | null;
-    efficiency: number | null;
-  }>(
-    `SELECT to_char(d.date,'YYYY-MM-DD') AS date,
-            d.resting_hr, d.steps, h.daily_rmssd,
-            s.minutes_asleep, s.efficiency
-       FROM public.daily_activity d
-       LEFT JOIN public.hrv_daily h ON h.date = d.date
-       LEFT JOIN (
-             -- Day-level sleep = the SUM of that day's sessions. is_main_sleep is
-             -- NULL for every Google Health row, so filtering on it hid all sleep
-             -- (MZY-638). Same rule as analytics/models/staging/stg_sleep_daily.sql.
-             SELECT date,
-                    SUM(minutes_asleep) AS minutes_asleep,
-                    CASE WHEN SUM(time_in_bed) > 0
-                         THEN ROUND(100.0 * SUM(minutes_asleep) / SUM(time_in_bed))
-                    END AS efficiency
-               FROM public.sleep_sessions GROUP BY date
-            ) s ON s.date = d.date
-      WHERE d.date >= $1
-      ORDER BY d.date DESC LIMIT 30`,
-    [from],
-  );
-  return mdTable(
-    [
-      'date',
-      'resting HR',
-      'steps',
-      'HRV (rmssd)',
-      'sleep (min)',
-      'sleep eff %',
-    ],
-    rows.map((r) => [
-      r.date,
-      r.resting_hr,
-      r.steps,
-      r.daily_rmssd,
-      r.minutes_asleep,
-      r.efficiency,
-    ]),
-  );
-}
-
 /** Freshest row per key table — a data-pipeline health check (dead-man's switch). */
 export async function dataFreshness(): Promise<string> {
   const rows = await readQuery<{

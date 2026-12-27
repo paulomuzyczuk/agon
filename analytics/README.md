@@ -84,3 +84,13 @@ migration `20261228010000_analytics_access.sql` makes `dbt_writer` the owner of 
 marts), gives it SELECT on exactly the raw tables the sources name, and lets the
 read-only `mcp_reader` read the marts. Check the freshness with
 `SELECT max(date) FROM analytics.fct_wellness_daily`.
+
+## The semantic layer: labels and units (MZY-639)
+
+A mart column that Ask Agon or the MCP tools show to a person carries
+`meta: {label, unit}` in `analytics/models/marts/_marts.yml`. `pnpm semantic:generate`
+runs `dbt parse`, reads dbt's `manifest.json` and rewrites the committed
+`lib/semanticCatalog.generated.ts`; the app never reads the YAML at run time. Change a
+label or unit in the YAML, regenerate, commit both. Ask Agon reads the **raw** tables
+(so a night logged a minute ago is already there) but names every number through this
+catalog; an integration test fails if the query's columns drift from the catalog's.
