@@ -59,7 +59,10 @@ export function nextHlc(nowMs: number = Date.now()): string {
 /** Fold in a stamp seen from another device (pulled), so later edits order after it. */
 export function observeHlc(remote: string, nowMs: number = Date.now()): void {
   try {
-    write(LAST_KEY, formatHlc(receiveHlc(last(), parseHlc(remote), nowMs, deviceNodeId())));
+    write(
+      LAST_KEY,
+      formatHlc(receiveHlc(last(), parseHlc(remote), nowMs, deviceNodeId())),
+    );
   } catch {
     // A malformed remote stamp is ignored; the local clock stays valid.
   }

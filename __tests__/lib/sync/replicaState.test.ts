@@ -102,14 +102,13 @@ describe('applyLocal', () => {
 });
 
 describe('resetCursorAfterUpgrade (MZY-525)', () => {
-  it('re-pulls from zero when an upgrade adds stores to an existing replica', () => {
-    // v1 -> v2 added the lifting tables: their rows are behind the old cursor.
-    expect(resetCursorAfterUpgrade(1, 5)).toBe(true);
-  });
-  it('keeps the cursor when nothing was created', () => {
-    expect(resetCursorAfterUpgrade(2, 0)).toBe(false);
+  it('re-pulls from zero on every upgrade of an existing replica', () => {
+    expect(resetCursorAfterUpgrade(1)).toBe(true); // v1 -> v2 added the lifting stores
+    // A phone that upgraded to v2 on a build without the reset still has the
+    // routines behind its cursor: the v2 -> v3 bump must reset it too.
+    expect(resetCursorAfterUpgrade(2)).toBe(true);
   });
   it('a brand-new database already starts at zero', () => {
-    expect(resetCursorAfterUpgrade(0, 20)).toBe(false);
+    expect(resetCursorAfterUpgrade(0)).toBe(false);
   });
 });

@@ -8,7 +8,11 @@ const human = (msAfter: number, node = 'phone', counter = 0): FieldStamp => ({
   hlc: hlc(msAfter, node, counter),
   origin: 'human',
 });
-const machine = (msAfter: number, node = 'server', counter = 0): FieldStamp => ({
+const machine = (
+  msAfter: number,
+  node = 'server',
+  counter = 0,
+): FieldStamp => ({
   hlc: hlc(msAfter, node, counter),
   origin: 'machine',
 });
@@ -55,12 +59,23 @@ describe('mergeField', () => {
 
 describe('mergeRow — concurrent devices', () => {
   it('different fields edited on two devices both survive, in either arrival order', () => {
-    const fromPhone = { field: 'meal_slot', value: 'lunch', stamp: human(10, 'phone') };
-    const fromLaptop = { field: 'notes', value: 'extra honey', stamp: human(5, 'laptop') };
+    const fromPhone = {
+      field: 'meal_slot',
+      value: 'lunch',
+      stamp: human(10, 'phone'),
+    };
+    const fromLaptop = {
+      field: 'notes',
+      value: 'extra honey',
+      stamp: human(5, 'laptop'),
+    };
 
     const phoneFirst = mergeRow({}, [fromPhone, fromLaptop]);
     const laptopFirst = mergeRow({}, [fromLaptop, fromPhone]);
-    expect(phoneFirst.apply).toEqual({ meal_slot: 'lunch', notes: 'extra honey' });
+    expect(phoneFirst.apply).toEqual({
+      meal_slot: 'lunch',
+      notes: 'extra honey',
+    });
     expect(laptopFirst.apply).toEqual(phoneFirst.apply);
     expect(laptopFirst.stamps).toEqual(phoneFirst.stamps);
   });
@@ -82,7 +97,11 @@ describe('mergeRow — concurrent devices', () => {
     // Documented LWW trade-off: HLC fixes causality it has seen, not raw skew
     // between devices that never exchanged stamps. (A fast clock is clamped
     // server-side — see clampHlc.)
-    const laggingButLater = { field: 'notes', value: 'b', stamp: human(-3_600_000, 'slow') };
+    const laggingButLater = {
+      field: 'notes',
+      value: 'b',
+      stamp: human(-3_600_000, 'slow'),
+    };
     const current = { notes: human(0, 'fast') };
     expect(mergeRow(current, [laggingButLater]).apply).toEqual({});
   });
@@ -130,25 +149,42 @@ describe('mergeRow — delete vs edit', () => {
   });
 
   it('a delete and a concurrent edit of another field both apply (row stays deleted)', () => {
-    const r = mergeRow({}, [del(10, 'phone'), { field: 'notes', value: 'edit', stamp: human(20, 'laptop') }]);
+    const r = mergeRow({}, [
+      del(10, 'phone'),
+      { field: 'notes', value: 'edit', stamp: human(20, 'laptop') },
+    ]);
     expect(Object.keys(r.apply).sort()).toEqual(['deleted_at', 'notes']);
   });
 
   it('an older restore does not undo a newer delete', () => {
     const afterDelete = mergeRow({}, [del(10)]).stamps;
-    const staleRestore = { field: 'deleted_at', value: null, stamp: human(5, 'laptop') };
+    const staleRestore = {
+      field: 'deleted_at',
+      value: null,
+      stamp: human(5, 'laptop'),
+    };
     expect(mergeRow(afterDelete, [staleRestore]).apply).toEqual({});
   });
 
   it('a newer explicit restore brings the row back', () => {
     const afterDelete = mergeRow({}, [del(10)]).stamps;
-    const restore = { field: 'deleted_at', value: null, stamp: human(15, 'laptop') };
-    expect(mergeRow(afterDelete, [restore]).apply).toEqual({ deleted_at: null });
+    const restore = {
+      field: 'deleted_at',
+      value: null,
+      stamp: human(15, 'laptop'),
+    };
+    expect(mergeRow(afterDelete, [restore]).apply).toEqual({
+      deleted_at: null,
+    });
   });
 
   it('a machine write can never resurrect a row the athlete deleted', () => {
     const afterDelete = mergeRow({}, [del(10)]).stamps;
-    const reimport = { field: 'deleted_at', value: null, stamp: machine(1_000_000) };
+    const reimport = {
+      field: 'deleted_at',
+      value: null,
+      stamp: machine(1_000_000),
+    };
     expect(mergeRow(afterDelete, [reimport]).apply).toEqual({});
   });
 });

@@ -86,15 +86,14 @@ export function live(tables: ReplicaTables, name: string): ReplicaRow[] {
 }
 
 /**
- * After an IndexedDB upgrade: must the next pull start from zero? Yes when the
- * upgrade created stores in a database that already existed — an older client
- * skipped pulled rows of tables it had no store for yet but still advanced its
- * cursor, so those rows (e.g. the lift routines, MZY-525) are behind the cursor
- * and would never arrive. A brand-new database (oldVersion 0) already starts at 0.
+ * After an IndexedDB upgrade: must the next pull start from zero? Always, for an
+ * existing replica. The version is only bumped when the replicated tables or
+ * the stored shape change, and rows of a table an older client had no store for
+ * were skipped while its cursor still advanced (MZY-525) — so they sit behind
+ * the cursor. A brand-new database (oldVersion 0) already starts at 0. Not
+ * conditioned on "stores created": a phone that already upgraded without a
+ * reset (v2) must be reset by the next bump too.
  */
-export function resetCursorAfterUpgrade(
-  oldVersion: number,
-  storesCreated: number,
-): boolean {
-  return oldVersion > 0 && storesCreated > 0;
+export function resetCursorAfterUpgrade(oldVersion: number): boolean {
+  return oldVersion > 0;
 }

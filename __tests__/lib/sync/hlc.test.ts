@@ -23,8 +23,12 @@ describe('format / parse', () => {
 
   it('rejects malformed stamps and nodes', () => {
     expect(() => parseHlc('1790000000000:7:a')).toThrow(HlcError);
-    expect(() => formatHlc({ wall: T, counter: 0, node: 'has space' })).toThrow(HlcError);
-    expect(() => formatHlc({ wall: T, counter: 1_000_000, node: 'a' })).toThrow(HlcError);
+    expect(() => formatHlc({ wall: T, counter: 0, node: 'has space' })).toThrow(
+      HlcError,
+    );
+    expect(() => formatHlc({ wall: T, counter: 1_000_000, node: 'a' })).toThrow(
+      HlcError,
+    );
     expect(isHlc(42)).toBe(false);
   });
 
@@ -86,13 +90,23 @@ describe('receiveHlc', () => {
 
   it('uses physical time when it is ahead of both', () => {
     expect(
-      receiveHlc({ wall: T, counter: 9, node: 'a' }, { wall: T, counter: 9, node: 'b' }, T + 1, 'a'),
+      receiveHlc(
+        { wall: T, counter: 9, node: 'a' },
+        { wall: T, counter: 9, node: 'b' },
+        T + 1,
+        'a',
+      ),
     ).toEqual({ wall: T + 1, counter: 0, node: 'a' });
   });
 
   it('bumps past both counters on an exact wall tie', () => {
     expect(
-      receiveHlc({ wall: T, counter: 2, node: 'a' }, { wall: T, counter: 7, node: 'b' }, T, 'a'),
+      receiveHlc(
+        { wall: T, counter: 2, node: 'a' },
+        { wall: T, counter: 7, node: 'b' },
+        T,
+        'a',
+      ),
     ).toEqual({ wall: T, counter: 8, node: 'a' });
   });
 });
@@ -106,6 +120,10 @@ describe('clampHlc (server guard against a future-set device clock)', () => {
 
   it('pulls a far-future stamp back to server time, keeping counter + node', () => {
     const s = formatHlc({ wall: T + 5 * hour, counter: 3, node: 'a' });
-    expect(parseHlc(clampHlc(s, T, 10 * 60_000))).toEqual({ wall: T, counter: 3, node: 'a' });
+    expect(parseHlc(clampHlc(s, T, 10 * 60_000))).toEqual({
+      wall: T,
+      counter: 3,
+      node: 'a',
+    });
   });
 });
