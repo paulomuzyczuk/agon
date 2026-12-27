@@ -119,16 +119,27 @@ Break-it extras:
 - Pause twice quickly; stop while paused; resume after a long pause.
 - Offline stop → flushes when online.
 
-## Bottom menu and brand restyle
+## Bottom menu, sub-categories and the sync footer
 
-- Tabs Home / Lift / Run / Health on every page except `/lift/session`,
-  `/lift/summary`, `/record` and `/login`; the current section is highlighted
-  (`aria-current="page"`); each tab ≥ 48 px high; the bar clears the Android
-  gesture bar (safe area) and never covers a page's last button.
+- Menu: Home · Sports · Body · Insights. Inside a category a chip row above the
+  tabs lists its sub-categories (Sports: Lift, Run, Ride, Record, Gear; Body:
+  Health, Nutrition, Wellness, Body comp; Insights: Training load, Race
+  predictions, Relative effort, Run compliance); the current one is filled.
+- A tap on a category opens the sub-category last used there (remembered per
+  device), else its first; unknown remembered keys fall back to the default.
+- Hidden on `/lift/session`, `/lift/summary`, `/record` and `/login` (chip row too).
+- Sync footer: the last thing in every page, above the menu, never covering
+  content (scroll to the end of a long page; short pages keep it just above the
+  menu). Dot on Home: accent = queued, clay red = failed; the footer shows the
+  full line, expandable with Retry / Discard. Seed a failed entry in the
+  `agon-outbox` IndexedDB store to test it.
+- 320 px wide: the chip row scrolls sideways, the page does not.
+- Each tab ≥ 48 px high; clears the Android gesture bar; works one-handed.
 - Fonts load offline (airplane mode, cold start): headings Caprasimo, UI Figtree.
-- Rest over zero: ring turns sage and full, digits `+0:12`, no blink after 2.4 s.
+- Rest over zero: ring turns sage and full, digits `+0:12`.
 - Summary: Save and Discard (Discard tombstones the session; Today shows no
   unsaved card afterwards).
-- Rendered text is matched case-sensitively by the CDP helper: eyebrow labels are
-  uppercase through CSS (`SET 1`, `RESTING`), so wait for what the user sees.
-- Run the design-parity-review skill on the real phone for contrast and tap targets.
+- Rendered text is matched by what the user sees: eyebrow labels are uppercase
+  through CSS (`SET 1`, `RESTING`). On a real phone, uiautomator's text tree lags
+  the screen by a render or two: verify with screenshots.
+- Run design-parity-review on the real phone for contrast and tap targets.
