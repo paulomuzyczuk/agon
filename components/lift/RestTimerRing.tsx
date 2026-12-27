@@ -88,7 +88,12 @@ export function RestTimerRing(p: Props) {
         </>
       )}
       <div className="eyebrow center">Resting</div>
-      <Ring rest={p.rest} now={p.now} />
+      <div className="rest-ring-wrap">
+        <Ring rest={p.rest} now={p.now} />
+        <button className="chip-btn fs" onClick={toggleFull}>
+          {full ? 'Exit full screen' : 'Full screen'}
+        </button>
+      </div>
       <p className="muted">of {clock(p.prescribedS)} prescribed</p>
       <div className="rest-adjust">
         <button
@@ -113,9 +118,6 @@ export function RestTimerRing(p: Props) {
       </div>
       <button className="btn" onClick={p.onStart}>
         {p.startLabel}
-      </button>
-      <button className="link-btn" onClick={toggleFull}>
-        {full ? 'Exit full screen' : 'Full screen'}
       </button>
     </section>
   );

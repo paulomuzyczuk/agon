@@ -123,8 +123,11 @@ export function weekStrip(tables: ReplicaTables, todayISO: string): WeekDay[] {
   const lifts = live(tables, 'lift_routines').filter(
     (r) => r.kind === 'lift' && r.active !== false,
   );
+  // An app workout still being done (no end yet) is not a finished day.
   const logged = new Set(
-    live(tables, 'lifting_sessions').map((s) => String(s.date)),
+    live(tables, 'lifting_sessions')
+      .filter((s) => s.source !== 'app' || s.ended_at != null)
+      .map((s) => String(s.date)),
   );
   return INITIALS.map((initial, i) => {
     const date = addDays(monday, i);

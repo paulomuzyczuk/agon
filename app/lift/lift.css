@@ -558,3 +558,84 @@
   padding: 9px 18px;
   font-size: 0.875rem;
 }
+
+/* The overview's Start button is docked above the bottom menu (and its chip
+   row), so it is never an end-of-list scroll away. */
+.lift-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(
+    var(--nav-h) + var(--sub-h-active, 0px) + 2px +
+      env(safe-area-inset-bottom, 0px)
+  );
+  z-index: 30;
+  padding: 10px 16px;
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+}
+.lift:has(.lift-dock) {
+  padding-bottom: 96px;
+}
+
+/* No dead space under the last row of chips in a card. */
+.lift-card .chips:last-child {
+  margin-bottom: 0;
+}
+
+/* Rest screen: Full screen sits beside the ring instead of below the fold. */
+.rest-ring-wrap {
+  position: relative;
+}
+.chip-btn {
+  border: 0;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--accent-hi);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 6px 12px;
+}
+.rest-ring-wrap .chip-btn.fs {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.rest.full .rest-ring-wrap .chip-btn.fs {
+  top: auto;
+  bottom: -8px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+.rest-ring {
+  margin: 14px auto 8px;
+}
+
+/* In-app confirmation dialog. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 8, 6, 0.72);
+}
+.dialog {
+  width: 100%;
+  max-width: 360px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dialog p {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  line-height: 1.4;
+}

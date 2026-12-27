@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { clearActive, type ActiveSession } from '@/lib/lifting/activeSession';
 import { discardWorkout } from '@/lib/lifting/discardWorkout';
+import { useConfirm } from './ConfirmDialog';
 import { bestE1RMBefore } from '@/lib/lifting/history';
 import { finishRows, type FinishInfo } from '@/lib/lifting/liftRows';
 import { clock } from '@/lib/lifting/localDate';
@@ -112,6 +113,7 @@ export function SummaryScreen() {
   const id = useSearchParams().get('id');
   const { tables, active, checked } = useLiftData();
   const router = useRouter();
+  const { confirm, dialog } = useConfirm();
   const [knee, setKnee] = useState<Knee>(null);
   const [saving, setSaving] = useState(false);
   const summary = useMemo(() => summaryOf(active, tables), [active, tables]);
@@ -135,7 +137,12 @@ export function SummaryScreen() {
   if (!summary) return <Gate>Loading…</Gate>;
 
   const discard = async () => {
-    if (!window.confirm('Discard this workout and everything logged in it?'))
+    if (
+      !(await confirm(
+        'Discard this workout and everything logged in it?',
+        'Discard',
+      ))
+    )
       return;
     await discardWorkout(active);
     router.push('/lift');
@@ -181,6 +188,7 @@ export function SummaryScreen() {
       <button className="link-btn" disabled={saving} onClick={discard}>
         Discard
       </button>
+      {dialog}
     </>
   );
 }
