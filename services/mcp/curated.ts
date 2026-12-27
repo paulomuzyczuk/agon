@@ -211,7 +211,7 @@ export async function trainingSummary(
         (SELECT round(coalesce(sum(distance_km),0),1) FROM public.runs WHERE date BETWEEN $1 AND $2) AS run_km,
         (SELECT count(*) FROM public.rides WHERE date BETWEEN $1 AND $2) AS rides,
         (SELECT round(coalesce(sum(distance_km),0),1) FROM public.rides WHERE date BETWEEN $1 AND $2) AS ride_km,
-        (SELECT count(*) FROM public.lifting_sessions WHERE date BETWEEN $1 AND $2) AS lifts`,
+        (SELECT count(*) FROM public.lifting_sessions WHERE date BETWEEN $1 AND $2 AND deleted_at IS NULL) AS lifts`,
     [fromISO, to],
   );
   const perWeek = await readQuery<{
@@ -301,7 +301,7 @@ export async function dataFreshness(): Promise<string> {
   }>(
     `SELECT 'runs' AS source, to_char(max(date),'YYYY-MM-DD') AS latest, count(*)::text AS n FROM public.runs
      UNION ALL SELECT 'rides', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.rides
-     UNION ALL SELECT 'lifting_sessions', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.lifting_sessions
+     UNION ALL SELECT 'lifting_sessions', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.lifting_sessions WHERE deleted_at IS NULL
      UNION ALL SELECT 'body_metrics', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.body_metrics
      UNION ALL SELECT 'daily_activity', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.daily_activity
      UNION ALL SELECT 'sleep_sessions', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.sleep_sessions

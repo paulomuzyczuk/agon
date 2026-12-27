@@ -83,7 +83,7 @@ async function weekSummary(today: string): Promise<string> {
        (SELECT count(*) FROM public.runs
           WHERE date BETWEEN $1 AND $2) AS runs,
        (SELECT count(*) FROM public.lifting_sessions
-          WHERE date BETWEEN $1 AND $2) AS lifts`,
+          WHERE date BETWEEN $1 AND $2 AND deleted_at IS NULL) AS lifts`,
     [range.start, range.end],
   );
   const runs = rows[0]?.runs ?? '0';

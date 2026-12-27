@@ -39,6 +39,11 @@ export const RESTORE_ORDER: SyncTableName[] = [
   'routine_logs',
   'health_conditions',
   'session_adjustments',
+  'lift_routines',
+  'lift_routine_exercises',
+  'lifting_sessions',
+  'lifting_exercises',
+  'lifting_sets',
 ];
 
 export interface DeviceExport {
