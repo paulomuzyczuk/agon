@@ -118,3 +118,17 @@ Break-it extras:
 - Screen off 5 min while recording → samples keep flowing (native wake lock).
 - Pause twice quickly; stop while paused; resume after a long pause.
 - Offline stop → flushes when online.
+
+## Bottom menu and brand restyle
+
+- Tabs Home / Lift / Run / Health on every page except `/lift/session`,
+  `/lift/summary`, `/record` and `/login`; the current section is highlighted
+  (`aria-current="page"`); each tab ≥ 48 px high; the bar clears the Android
+  gesture bar (safe area) and never covers a page's last button.
+- Fonts load offline (airplane mode, cold start): headings Caprasimo, UI Figtree.
+- Rest over zero: ring turns sage and full, digits `+0:12`, no blink after 2.4 s.
+- Summary: Save and Discard (Discard tombstones the session; Today shows no
+  unsaved card afterwards).
+- Rendered text is matched case-sensitively by the CDP helper: eyebrow labels are
+  uppercase through CSS (`SET 1`, `RESTING`), so wait for what the user sees.
+- Run the design-parity-review skill on the real phone for contrast and tap targets.
