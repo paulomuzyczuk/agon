@@ -84,3 +84,17 @@ export function live(tables: ReplicaTables, name: string): ReplicaRow[] {
     (r) => r.deleted_at == null,
   );
 }
+
+/**
+ * After an IndexedDB upgrade: must the next pull start from zero? Yes when the
+ * upgrade created stores in a database that already existed — an older client
+ * skipped pulled rows of tables it had no store for yet but still advanced its
+ * cursor, so those rows (e.g. the lift routines, MZY-525) are behind the cursor
+ * and would never arrive. A brand-new database (oldVersion 0) already starts at 0.
+ */
+export function resetCursorAfterUpgrade(
+  oldVersion: number,
+  storesCreated: number,
+): boolean {
+  return oldVersion > 0 && storesCreated > 0;
+}
