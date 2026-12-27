@@ -11,10 +11,15 @@ const STATEMENT_TIMEOUT_MS = 15_000;
 
 let pool: Pool | null = null;
 
-function connectionString(): string {
-  // Prefer a dedicated read-only URL (point it at the mcp_reader role in prod);
-  // fall back to DATABASE_URL for local dev where the READ ONLY txn is the guard.
-  const url = process.env.MCP_DATABASE_URL ?? process.env.DATABASE_URL;
+/**
+ * The read-only connection string. An EMPTY MCP_DATABASE_URL (the shipped
+ * .env.example and .env.local leave it blank) counts as unset: `??` would have
+ * kept the empty string and failed every query (MZY-635).
+ */
+export function readConnectionString(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const url = env.MCP_DATABASE_URL?.trim() || env.DATABASE_URL?.trim();
   if (!url) {
     throw new Error(
       'mcp: MCP_DATABASE_URL or DATABASE_URL must be set for the consulting layer',
@@ -25,7 +30,7 @@ function connectionString(): string {
 
 function getPool(): Pool {
   if (pool) return pool;
-  const url = connectionString();
+  const url = readConnectionString();
   pool = new Pool({
     connectionString: url,
     ssl: connectionNeedsSsl(url) ? { rejectUnauthorized: false } : undefined,
