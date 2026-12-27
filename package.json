@@ -77,6 +77,7 @@
     "rp:backfill": "tsx scripts/backfill-race-predictions.ts",
     "fueling:backfill": "tsx scripts/backfill-fueling-balance.ts",
     "dbt": "bash analytics/dbt.sh",
+    "semantic:generate": "bash analytics/dbt.sh parse && tsx scripts/generate-semantic-catalog.ts && prettier --write lib/semanticCatalog.generated.ts",
     "dbt:freshness": "bash analytics/dbt.sh source freshness",
     "data:freshness": "tsx scripts/check-data-freshness.ts",
     "gear:check-maintenance": "tsx scripts/check-gear-maintenance.ts",

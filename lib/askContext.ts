@@ -1,3 +1,5 @@
+import { SEMANTIC_CATALOG } from '@/lib/semanticCatalog.generated';
+
 // Plain-language rendering of the context for Ask Agon (MZY-638).
 //
 // The curated queries return markdown tables, which suit a human reader but not a
@@ -88,4 +90,49 @@ export function freshnessNotes(freshnessMd: string, today: string): string {
   return notes.length
     ? notes.join('\n')
     : 'All tables have entries from the last 2 days.';
+}
+
+type CatalogModel = keyof typeof SEMANTIC_CATALOG;
+
+function fmtValue(v: unknown, unit: string): string {
+  const n =
+    typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v))
+      ? Number(v)
+      : v;
+  const text =
+    typeof n === 'number' ? String(Math.round(n * 10) / 10) : String(v);
+  return unit ? `${text} ${unit}` : text;
+}
+
+/**
+ * Rows of a dbt mart as labelled lines, with every label and unit taken from the
+ * dbt YAML through the generated catalog (MZY-639), so Ask and the MCP tools name
+ * a number exactly as the semantic layer does. The first catalog column leads the
+ * line (the date); `null` is "not logged"; a day with nothing at all is one short
+ * line. Rows are expected newest first.
+ */
+export function catalogLines(
+  model: CatalogModel,
+  rows: readonly object[],
+  maxRows = 14,
+): string {
+  const cols = Object.entries(SEMANTIC_CATALOG[model].columns);
+  const [leadKey] = cols[0]!;
+  const shown = rows.slice(0, maxRows).map((r) => r as Record<string, unknown>);
+  const isEmpty = (row: Record<string, unknown>) =>
+    cols.slice(1).every(([key]) => row[key] === null || row[key] === undefined);
+  // Days with nothing in them are listed once, apart: a small model that sees an
+  // empty line between two real ones tends to attach a value to the wrong day.
+  const lines = shown
+    .filter((row) => !isEmpty(row))
+    .map((row) => {
+      const parts = cols.slice(1).map(([key, c]) => {
+        const v = row[key];
+        return `${c.label} ${v === null || v === undefined ? NO_DATA : fmtValue(v, c.unit)}`;
+      });
+      return `- ${String(row[leadKey])}: ${parts.join('; ')}`;
+    });
+  const none = shown.filter(isEmpty).map((row) => String(row[leadKey]));
+  if (none.length) lines.push(`No data at all on: ${none.join(', ')}.`);
+  return lines.join('\n');
 }

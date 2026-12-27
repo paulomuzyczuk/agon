@@ -1,4 +1,4 @@
-import { freshnessNotes, tablesToLines } from '@/lib/askContext';
+import { catalogLines, freshnessNotes, tablesToLines } from '@/lib/askContext';
 import {
   askAnswerSchema,
   buildAskInput,
@@ -19,8 +19,8 @@ import {
   recentRuns,
   trainingSummary,
   weeklyPlan,
-  wellnessSummary,
 } from '@/services/mcp/curated';
+import { wellnessRows } from '@/services/mcp/curatedWellness';
 import { searchVault } from '@/services/mcp/vault';
 
 // "Ask Agon" (MZY-635). One question in, one grounded answer out, from a LOCAL
@@ -82,9 +82,8 @@ export const defaultLoaders: AskLoaders = {
         'weekly plan',
         lines(() => weeklyPlan(date)),
       ),
-      tryBlock(
-        'wellness by day (newest first)',
-        lines(() => wellnessSummary()),
+      tryBlock('wellness by day (newest first)', async () =>
+        catalogLines('fct_wellness_daily', await wellnessRows(undefined, 14)),
       ),
       tryBlock(
         'training summary (last 28 days)',

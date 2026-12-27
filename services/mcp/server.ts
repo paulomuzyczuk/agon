@@ -8,11 +8,11 @@ import {
   weeklyPlan,
   trainingSummary,
   bodyTrend,
-  wellnessSummary,
   dataFreshness,
   healthSummary,
 } from './curated';
 import { nutritionSummary } from './curatedNutrition';
+import { wellnessSummary } from './curatedWellness';
 import { recentRides, gearSummary } from './curatedRides';
 import { listVaultPages, searchVault, readVaultPage } from './vault';
 import { suggestRoutesText } from './routes';
