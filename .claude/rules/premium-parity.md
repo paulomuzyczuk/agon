@@ -53,6 +53,12 @@ on Agon's own data. Full build/verification narrative: tracked in Linear.
    (`services/googleCalendar/`): event title = session type, description =
    targets + per-exercise sets×reps (`lib/training/sessionDetails.ts`) + weather
    forecast when in range. `gcal_event_id` makes sync idempotent.
+   A plan kept outside the repo (gitignored `data/*.local.json`, MZY-521) is
+   loaded with `pnpm seed:plan-file <file> [--write] [--retire-from=…] [--block=N]`
+   (`lib/training/planFile.ts`): idempotent on `plan_key`, never touches `status` or
+   `gcal_event_id`, can pin a start time (a race start), and `--retire-from` marks
+   rows the file dropped as skipped so the next `gcal:sync` removes their events.
+   `gcal:sync --no-routes` skips the route links (slow on ORS for a whole year).
 4. **Thorough weightlifting logging** — set-level granularity
    (`lifting_sessions` → `lifting_exercises` → `lifting_sets`). Captured via
    Telegram voice note; `lib/liftProgression.ts` (pure, unit-tested)

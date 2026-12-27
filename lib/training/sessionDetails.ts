@@ -80,6 +80,31 @@ const LIFT_SESSIONS: Record<string, LiftExercise[]> = {
     { exercise: 'Standing calf raise', scheme: '4×15' },
     { exercise: 'Hanging leg raise', scheme: '3×15' },
   ],
+  // 2027 plan (MZY-521) — glute emphasis after the 2026 ITBS; three lifts a week.
+  lowerGlute: [
+    { exercise: 'Hip thrust', scheme: '4×8' },
+    { exercise: 'Bulgarian split squat', scheme: '3×8/side' },
+    { exercise: 'Romanian deadlift', scheme: '3×8' },
+    { exercise: 'Lateral step-up', scheme: '3×10' },
+    { exercise: 'Banded hip abduction', scheme: '3×15' },
+    { exercise: 'Standing calf raise', scheme: '3×12' },
+  ],
+  upperStab: [
+    { exercise: 'Bench press', scheme: '3×6–8' },
+    { exercise: 'Barbell row', scheme: '3×8' },
+    { exercise: 'Pull-up', scheme: '3×AMRAP' },
+    { exercise: 'Overhead press', scheme: '3×8' },
+    { exercise: 'Copenhagen plank', scheme: '3×20s/side' },
+    { exercise: 'Pallof press', scheme: '3×12' },
+  ],
+  postChain: [
+    { exercise: 'Trap-bar deadlift', scheme: '3×5' },
+    { exercise: 'Single-leg RDL', scheme: '3×8/side' },
+    { exercise: 'Single-leg hip thrust', scheme: '3×10' },
+    { exercise: 'Lateral band walk', scheme: '3×15 steps' },
+    { exercise: 'Hanging leg raise', scheme: '3×12' },
+    { exercise: 'Plank', scheme: '3×45s' },
+  ],
 };
 
 // Quality-run structure lines (warm-up / main set / cool-down). Easy & long runs
@@ -104,6 +129,17 @@ const QUALITY_RUNS: Record<string, string[]> = {
     'Main: 5×1000 m @ 5K pace, 400 m jog recovery',
     'Cool-down: 2 km easy',
   ],
+  tempo: [
+    'Warm-up: 2 km easy',
+    'Main: tempo blocks @ threshold (10K–15K pace), 400 m jog between blocks (see the title)',
+    'Cool-down: 2 km easy',
+  ],
+  marathon_pace: [
+    'Warm-up: 2 km easy',
+    'Main: the blocks in the title @ goal marathon pace, 1 km easy jog between',
+    'Cool-down: 2 km easy',
+  ],
+  race: ['Race day: even pacing, fluids and gels as rehearsed'],
   time_trial: [
     // Monthly time trials (lib/training/timeTrials.ts) — the route is the trial
     // distance and nothing else, so no warm-up / cool-down lines (they read as
