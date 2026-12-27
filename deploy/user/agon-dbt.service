@@ -1,0 +1,26 @@
+# Rebuild the dbt marts after the daily sync as a USER unit (MZY-639). Without it
+# nothing refreshes `analytics.*`: the wellness mart sat three months behind the
+# raw tables. Runs `pnpm dbt build` (seeds, models, tests) in the pinned dbt
+# container as the least-privilege dbt_writer role. .env.local supplies
+# DBT_WRITER_PASSWORD and DBT_DOCKER_NETWORK=host (see agon-freshness.service for
+# the one-time role setup); analytics/dbt.sh does not read it by itself, so the
+# unit sources it.
+#
+# Install (as your normal user):
+#   cp deploy/user/agon-dbt.service deploy/user/agon-dbt.timer ~/.config/systemd/user/
+#   # Edit WorkingDirectory and PATH in the copy if they differ on your machine.
+#   systemd-analyze --user verify ~/.config/systemd/user/agon-dbt.service
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now agon-dbt.timer
+#   systemctl --user start agon-dbt.service     # run once, now
+#   journalctl --user -u agon-dbt -n 40
+
+[Unit]
+Description=Agon dbt marts rebuild (after the daily sync)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/repos/agon
+Environment=PATH=%h/.nvm/versions/node/v24.17.0/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/bin/bash -c 'set -euo pipefail; set -a; . ./.env.local; set +a; exec pnpm dbt build'
+TimeoutStartSec=1800

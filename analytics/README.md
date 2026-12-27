@@ -73,3 +73,14 @@ Verified with a full containerized `dbt build` (15/15 PASS).
 CLAUDE.md (`fct_training_load_daily`, `fct_lift_progression`,
 `fct_run_compliance_weekly`, `fct_nutrition_vs_targets`, `fct_body_comp_trend`,
 `fct_race_predictions`, `fct_run_fueling` — built, with sibling `fct_ride_fueling`). Mirror the sihha `analytics/` layout.
+
+## Keeping the marts fresh (MZY-639)
+
+`deploy/user/agon-dbt.service` + `.timer` run `pnpm dbt build` every day at 05:45,
+30 minutes after `agon-sync.timer`, so `analytics.*` follows the raw tables. The
+service sources `.env.local` itself because `analytics/dbt.sh` does not. The
+migration `20261228010000_analytics_access.sql` makes `dbt_writer` the owner of the
+`analytics` schema (a machine where another role created it could not rebuild the
+marts), gives it SELECT on exactly the raw tables the sources name, and lets the
+read-only `mcp_reader` read the marts. Check the freshness with
+`SELECT max(date) FROM analytics.fct_wellness_daily`.
