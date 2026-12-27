@@ -49,7 +49,13 @@ export type SessionType =
   | 'legs'
   | 'commute_to_work'
   | 'commute_home'
-  | 'time_trial';
+  | 'time_trial'
+  // 2027 plan (MZY-521): marathon-pace work, a goal race, and the glute-focused lifts.
+  | 'marathon_pace'
+  | 'race'
+  | 'lowerGlute'
+  | 'upperStab'
+  | 'postChain';
 
 /** One session in a block's weekly template. A day may hold a run and a lift. */
 interface TemplateSlot {
