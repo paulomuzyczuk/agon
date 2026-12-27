@@ -48,6 +48,23 @@ services:
       POSTGRES_DB: agon
     ports:
       - '127.0.0.1:5432:5432'
+    # Audit trail (MZY-641): connections are logged with the role name, and the
+    # migration 20261228030000 logs every statement of the read-only mcp_reader role
+    # (only that role: server-wide logging would put health values in the logs).
+    # Docker keeps container logs forever by default, so cap them.
+    command:
+      - postgres
+      - -c
+      - log_connections=on
+      - -c
+      - log_disconnections=on
+      - -c
+      - 'log_line_prefix=%m [%p] %u@%d '
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
     volumes:
       - agon_pgdata:/var/lib/postgresql/data
     healthcheck:
