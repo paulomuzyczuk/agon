@@ -1,9 +1,15 @@
 import {
+  matchLifts,
   matchRealized,
   type Activity,
+  type LiftLog,
   type SessionToMatch,
 } from '@/lib/calendarRealized';
-import { outcomeNote, outcomeTitlePrefix } from '@/lib/sessionOutcome';
+import {
+  outcomeNote,
+  outcomeTitlePrefix,
+  sameOutcome,
+} from '@/lib/sessionOutcome';
 
 // MZY-417: realized data is attributed to a session by its CALENDAR date, never
 // by comparing clock times. Cases below are the ones the 2026-10-27 audit found.
@@ -152,5 +158,107 @@ describe('outcome rendering', () => {
     );
     expect(outcomeTitlePrefix(null)).toBe('');
     expect(outcomeNote(null)).toBeNull();
+  });
+});
+
+describe('matchLifts (MZY-529)', () => {
+  const lift = (over: Partial<SessionToMatch>): SessionToMatch => ({
+    id: 'L',
+    date: '2027-01-05',
+    sessionKind: 'lift',
+    targetSessionType: 'gymA',
+    targetDistanceKm: null,
+    ...over,
+  });
+  const log = (over: Partial<LiftLog>): LiftLog => ({
+    id: 'g1',
+    date: '2027-01-05',
+    startLocal: '22:40',
+    durationMin: 68,
+    source: 'app',
+    plannedSessionId: null,
+    ...over,
+  });
+  const TODAY_L = '2027-01-08';
+
+  it('ticks a lift when a session was logged that day, with its time and duration', () => {
+    const [m] = matchLifts([lift({})], [log({})], TODAY_L, '2027-01-01');
+    expect(m).toMatchObject({
+      sessionId: 'L',
+      activityId: 'g1',
+      outcome: {
+        status: 'done',
+        actualStart: '22:40',
+        actualDurationMin: 68,
+        source: 'app',
+      },
+    });
+    expect(outcomeTitlePrefix(m!.outcome)).toBe('✅ ');
+    expect(outcomeNote(m!.outcome)).toBe('✅ Done — 68 min · app');
+  });
+
+  it('marks a lift not done when nothing was logged that day', () => {
+    const [m] = matchLifts(
+      [lift({})],
+      [log({ date: '2027-01-06' })],
+      TODAY_L,
+      '2027-01-01',
+    );
+    expect(m).toMatchObject({
+      activityId: null,
+      outcome: { status: 'not_done' },
+    });
+  });
+
+  it('prefers the session linked to the planned lift when two were logged', () => {
+    const logs = [
+      log({ id: 'x' }),
+      log({ id: 'linked', plannedSessionId: 'L' }),
+    ];
+    expect(
+      matchLifts([lift({})], logs, TODAY_L, '2027-01-01')[0]!.activityId,
+    ).toBe('linked');
+  });
+
+  it('does not judge lifts before the first recorded lift, today or later, or with no lift data at all', () => {
+    expect(
+      matchLifts([lift({ date: '2026-12-20' })], [], TODAY_L, '2027-01-01'),
+    ).toEqual([]);
+    expect(
+      matchLifts([lift({ date: TODAY_L })], [], TODAY_L, '2027-01-01'),
+    ).toEqual([]);
+    expect(matchLifts([lift({})], [], TODAY_L, null)).toEqual([]);
+  });
+
+  it('leaves runs alone', () => {
+    expect(
+      matchLifts(
+        [lift({ sessionKind: 'run' })],
+        [log({})],
+        TODAY_L,
+        '2027-01-01',
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('sameOutcome', () => {
+  it('ignores key order (Postgres jsonb returns its own order) but not values', () => {
+    const computed = {
+      status: 'done',
+      plannedKm: 21,
+      actualKm: 19.4,
+      source: 'strava',
+    } as const;
+    const stored = {
+      source: 'strava',
+      status: 'done',
+      plannedKm: 21,
+      actualKm: 19.4,
+    } as const;
+    expect(sameOutcome(computed, stored)).toBe(true);
+    expect(sameOutcome(computed, { ...stored, actualKm: 19.5 })).toBe(false);
+    expect(sameOutcome(null, undefined)).toBe(true);
+    expect(sameOutcome(computed, null)).toBe(false);
   });
 });

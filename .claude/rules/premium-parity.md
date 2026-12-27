@@ -79,6 +79,16 @@ on Agon's own data. Full build/verification narrative: tracked in Linear.
    offline syncs later. The screen is kept awake (Screen Wake Lock + the native
    lock in the Android shell). `GET /api/lifting/today?date=` returns the plan's
    lift for the athlete's local day.
+   Home physio (MZY-529): `/lift/physio`, one Mon/Wed/Fri checklist until the
+   routine's `ends_on` (the marathon), reusing the workout reducer under its own
+   IndexedDB key; Finish & log writes a `lifting_sessions` row with
+   `session_type = 'physio'`. The routine switches itself off after its end
+   date. Starting a routine on its planned day links the session to that
+   `planned_sessions` row (`planned_session_id`; plan types gymA/gymB/gymC for
+   routines A/B/C). The weekly `gcal:weekly-reconcile` now judges lifts too
+   (`matchLifts`): done (✅, duration and start time) when a lifting session was
+   logged that calendar day, ❌ when not — but only from the first day a lift
+   was logged in the app (earlier lifts have no data to judge).
 5. **Fueling & hydration model (runs + rides)** — `lib/fuelingModel.ts`
    (pure, unit-tested), shared by both activities (MZY-64). Intake = items
    (`run_fueling_items` / sibling `ride_fueling_items`) resolved against the

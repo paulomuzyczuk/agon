@@ -80,30 +80,42 @@ const LIFT_SESSIONS: Record<string, LiftExercise[]> = {
     { exercise: 'Standing calf raise', scheme: '4×15' },
     { exercise: 'Hanging leg raise', scheme: '3×15' },
   ],
-  // 2027 plan (MZY-521) — glute emphasis after the 2026 ITBS; three lifts a week.
-  lowerGlute: [
-    { exercise: 'Hip thrust', scheme: '4×8' },
-    { exercise: 'Bulgarian split squat', scheme: '3×8/side' },
-    { exercise: 'Romanian deadlift', scheme: '3×8' },
-    { exercise: 'Lateral step-up', scheme: '3×10' },
-    { exercise: 'Banded hip abduction', scheme: '3×15' },
-    { exercise: 'Standing calf raise', scheme: '3×12' },
+  // 2027 plan (MZY-521/529): three lifts a week with hip/knee stability work after
+  // the 2026 ITBS. The same prescriptions the gym companion seeds (lift_routines);
+  // ◇ = optional. Keep in step with data/lift-routines.local.json.
+  gymA: [
+    { exercise: 'Barbell bench press', scheme: '4×8' },
+    { exercise: 'Barbell row', scheme: '4×8' },
+    { exercise: 'Overhead press', scheme: '3×8–10' },
+    { exercise: 'Pull-ups', scheme: '4×8' },
+    { exercise: 'Lateral raises', scheme: '3×10–12' },
+    { exercise: 'Side planks', scheme: '3×40s/side' },
+    { exercise: 'Triceps pushdown + dumbbell curl (superset)', scheme: '3×10' },
+    { exercise: 'Courtesy lunges', scheme: '3×12' },
+    { exercise: 'Sissy squats (hack squat machine, light)', scheme: '3×5' },
+    { exercise: 'Declined ab crunches', scheme: '3×15' },
+    { exercise: 'Wrist curls (optional)', scheme: '3×15' },
   ],
-  upperStab: [
-    { exercise: 'Bench press', scheme: '3×6–8' },
-    { exercise: 'Barbell row', scheme: '3×8' },
-    { exercise: 'Pull-up', scheme: '3×AMRAP' },
-    { exercise: 'Overhead press', scheme: '3×8' },
-    { exercise: 'Copenhagen plank', scheme: '3×20s/side' },
-    { exercise: 'Pallof press', scheme: '3×12' },
+  gymB: [
+    { exercise: 'Back squat', scheme: '4×8' },
+    { exercise: 'Bulgarian split squat', scheme: '3×10/leg' },
+    { exercise: 'Hip thrust', scheme: '3×10' },
+    { exercise: 'Leg press', scheme: '3×10' },
+    { exercise: 'Sissy squats (hack squat machine)', scheme: '3×5' },
+    { exercise: 'Courtesy lunges', scheme: '3×12' },
+    { exercise: 'Standing calf raise', scheme: '3×15' },
+    { exercise: 'Side planks', scheme: '3×40s/side' },
   ],
-  postChain: [
-    { exercise: 'Trap-bar deadlift', scheme: '3×5' },
-    { exercise: 'Single-leg RDL', scheme: '3×8/side' },
-    { exercise: 'Single-leg hip thrust', scheme: '3×10' },
-    { exercise: 'Lateral band walk', scheme: '3×15 steps' },
-    { exercise: 'Hanging leg raise', scheme: '3×12' },
-    { exercise: 'Plank', scheme: '3×45s' },
+  gymC: [
+    { exercise: 'Deadlift (RPE ≤ 7)', scheme: '3×6' },
+    { exercise: 'Incline bench press', scheme: '3×8' },
+    { exercise: 'Cable row', scheme: '3×8' },
+    { exercise: 'Lateral raises', scheme: '3×12' },
+    { exercise: 'Side planks', scheme: '3×40s/side' },
+    { exercise: 'Farmer carries', scheme: '3×20 m' },
+    { exercise: 'Lower-back extensions', scheme: '3×12' },
+    { exercise: 'Shoulder shrugs (optional)', scheme: '3×10' },
+    { exercise: 'Wrist curls (optional)', scheme: '3×15' },
   ],
 };
 

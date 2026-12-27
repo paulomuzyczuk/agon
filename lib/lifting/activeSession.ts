@@ -24,7 +24,8 @@ export interface ActiveSession {
 
 const DB_NAME = 'agon-lift-active';
 const STORE = 'active';
-const KEY = 'current';
+/** Storage keys: the workout in progress and the home-physio checklist are independent. */
+export type ActiveKey = 'current' | 'physio';
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -58,16 +59,21 @@ async function run<T>(
   }
 }
 
-export function saveActive(a: ActiveSession): Promise<unknown> {
-  return run('readwrite', (s) => s.put(a, KEY));
+export function saveActive(
+  a: ActiveSession,
+  key: ActiveKey = 'current',
+): Promise<unknown> {
+  return run('readwrite', (s) => s.put(a, key));
 }
 
-export async function loadActive(): Promise<ActiveSession | null> {
+export async function loadActive(
+  key: ActiveKey = 'current',
+): Promise<ActiveSession | null> {
   if (typeof indexedDB === 'undefined') return null;
-  const a = await run<ActiveSession | undefined>('readonly', (s) => s.get(KEY));
+  const a = await run<ActiveSession | undefined>('readonly', (s) => s.get(key));
   return a && a.version === 1 ? a : null;
 }
 
-export function clearActive(): Promise<unknown> {
-  return run('readwrite', (s) => s.delete(KEY));
+export function clearActive(key: ActiveKey = 'current'): Promise<unknown> {
+  return run('readwrite', (s) => s.delete(key));
 }

@@ -33,7 +33,13 @@ export function outcomeNote(
     const planned = o.plannedKm !== null ? ` (planned ${o.plannedKm} km)` : '';
     return `❌ Not done — nothing recorded that day${planned}`;
   }
-  const actual = o.actualKm !== undefined ? ` ${o.actualKm} km` : '';
+  // A lift has no distance: say how long it took instead.
+  const actual =
+    o.actualKm !== undefined
+      ? ` ${o.actualKm} km`
+      : o.actualDurationMin !== undefined
+        ? ` ${o.actualDurationMin} min`
+        : '';
   const planned =
     o.plannedKm !== null && o.plannedKm !== o.actualKm
       ? ` (planned ${o.plannedKm} km)`
@@ -42,10 +48,21 @@ export function outcomeNote(
   return `✅ Done —${actual}${planned}${from}`.replace('— ·', '—');
 }
 
+function canonical(o: SessionOutcome | null | undefined): string {
+  if (!o) return 'null';
+  // Sorted keys: Postgres jsonb hands the stored outcome back in its own key
+  // order, so comparing JSON.stringify of the two would call equal outcomes different.
+  return JSON.stringify(
+    Object.fromEntries(
+      Object.entries(o).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+  );
+}
+
 /** True when two outcomes say the same thing (the weekly job is idempotent). */
 export function sameOutcome(
   a: SessionOutcome | null | undefined,
   b: SessionOutcome | null | undefined,
 ): boolean {
-  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  return canonical(a) === canonical(b);
 }

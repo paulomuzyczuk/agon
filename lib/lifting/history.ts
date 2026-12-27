@@ -150,3 +150,35 @@ export function routineForWeekday(
       (r.weekdays as number[]).includes(weekday),
   );
 }
+
+/**
+ * The home physio routine if it is due today: active, scheduled on this ISO
+ * weekday (Mon/Wed/Fri) and not past its end date (the marathon).
+ */
+export function physioDueToday(
+  routines: ReplicaRow[],
+  todayISO: string,
+): ReplicaRow | undefined {
+  const weekday = isoWeekday(todayISO);
+  return routines.find(
+    (r) =>
+      r.kind === 'physio' &&
+      r.active !== false &&
+      Array.isArray(r.weekdays) &&
+      (r.weekdays as number[]).includes(weekday) &&
+      (r.ends_on == null || todayISO <= String(r.ends_on)),
+  );
+}
+
+/** Active routines whose end date has passed: they switch themselves off. */
+export function expiredRoutineIds(
+  routines: ReplicaRow[],
+  todayISO: string,
+): string[] {
+  return routines
+    .filter(
+      (r) =>
+        r.active !== false && r.ends_on != null && todayISO > String(r.ends_on),
+    )
+    .map((r) => r.id);
+}

@@ -149,12 +149,16 @@ describe('plan file (MZY-521)', () => {
   });
 
   it('knows the 2027 lift and run types', () => {
-    expect(getLiftDetail('lowerGlute')?.[0]).toEqual({
-      exercise: 'Hip thrust',
+    expect(getLiftDetail('gymB')?.[0]).toEqual({
+      exercise: 'Back squat',
       scheme: '4×8',
     });
-    expect(getLiftDetail('upperStab')).not.toBeNull();
-    expect(getLiftDetail('postChain')).not.toBeNull();
+    expect(getLiftDetail('gymA')).not.toBeNull();
+    expect(getLiftDetail('gymC')).not.toBeNull();
+    // The retired 2027 types and the legacy 2026 keys stay distinct from gym A/B/C.
+    expect(getLiftDetail('upperStab')).toBeNull();
+    expect(getLiftDetail('A')?.[0]?.exercise).toBe('Back squat');
+    expect(getLiftDetail('gymA')).not.toEqual(getLiftDetail('A'));
     expect(getRunDetail('tempo')?.[0]).toMatch(/Warm-up/);
     expect(getRunDetail('marathon_pace')).not.toBeNull();
     expect(getRunDetail('race')).not.toBeNull();

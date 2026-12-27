@@ -50,12 +50,13 @@ export type SessionType =
   | 'commute_to_work'
   | 'commute_home'
   | 'time_trial'
-  // 2027 plan (MZY-521): marathon-pace work, a goal race, and the glute-focused lifts.
+  // 2027 plan (MZY-521/529): marathon-pace work, a goal race, and the gym A/B/C lifts
+  // (not the legacy A/B/C keys, which belong to the 2026 Block 1 events).
   | 'marathon_pace'
   | 'race'
-  | 'lowerGlute'
-  | 'upperStab'
-  | 'postChain';
+  | 'gymA'
+  | 'gymB'
+  | 'gymC';
 
 /** One session in a block's weekly template. A day may hold a run and a lift. */
 interface TemplateSlot {
@@ -92,13 +93,62 @@ const BLOCK_1: BlockPlan = {
   block: 1,
   template: [
     { weekday: 0, ...REST },
-    { weekday: 1, kind: 'run', description: 'Easy run', type: 'easy', baseKm: 8, hrCap: 154 },
-    { weekday: 1, kind: 'lift', description: 'Lift A — full body', type: 'A', baseKm: null, hrCap: null },
-    { weekday: 2, kind: 'run', description: 'Easy run', type: 'easy', baseKm: 7, hrCap: 154 },
-    { weekday: 3, kind: 'lift', description: 'Lift B — full body', type: 'B', baseKm: null, hrCap: null },
-    { weekday: 4, kind: 'run', description: 'Easy run', type: 'easy', baseKm: 8, hrCap: 154 },
-    { weekday: 5, kind: 'run', description: 'Long easy run', type: 'long', baseKm: 11, hrCap: 154 },
-    { weekday: 6, kind: 'lift', description: 'Lift C — full body', type: 'C', baseKm: null, hrCap: null },
+    {
+      weekday: 1,
+      kind: 'run',
+      description: 'Easy run',
+      type: 'easy',
+      baseKm: 8,
+      hrCap: 154,
+    },
+    {
+      weekday: 1,
+      kind: 'lift',
+      description: 'Lift A — full body',
+      type: 'A',
+      baseKm: null,
+      hrCap: null,
+    },
+    {
+      weekday: 2,
+      kind: 'run',
+      description: 'Easy run',
+      type: 'easy',
+      baseKm: 7,
+      hrCap: 154,
+    },
+    {
+      weekday: 3,
+      kind: 'lift',
+      description: 'Lift B — full body',
+      type: 'B',
+      baseKm: null,
+      hrCap: null,
+    },
+    {
+      weekday: 4,
+      kind: 'run',
+      description: 'Easy run',
+      type: 'easy',
+      baseKm: 8,
+      hrCap: 154,
+    },
+    {
+      weekday: 5,
+      kind: 'run',
+      description: 'Long easy run',
+      type: 'long',
+      baseKm: 11,
+      hrCap: 154,
+    },
+    {
+      weekday: 6,
+      kind: 'lift',
+      description: 'Lift C — full body',
+      type: 'C',
+      baseKm: null,
+      hrCap: null,
+    },
   ],
   weeklyVolumeKm: [32, 34, 35, 30, 34, 35, 35, 31],
 };
@@ -110,14 +160,70 @@ const BLOCK_2: BlockPlan = {
   block: 2,
   template: [
     { weekday: 0, ...REST },
-    { weekday: 1, kind: 'run', description: 'Tempo — 4×1200 m', type: 'intervals', baseKm: 9, hrCap: null },
-    { weekday: 2, kind: 'run', description: 'Easy run', type: 'easy', baseKm: 7, hrCap: 156 },
-    { weekday: 2, kind: 'lift', description: 'Lift — Upper', type: 'upper', baseKm: null, hrCap: null },
-    { weekday: 3, kind: 'run', description: 'Easy run', type: 'easy', baseKm: 8, hrCap: 156 },
-    { weekday: 4, kind: 'lift', description: 'Lift — Lower', type: 'lower', baseKm: null, hrCap: null },
-    { weekday: 5, kind: 'run', description: 'Long easy run', type: 'long', baseKm: 14, hrCap: 158 },
-    { weekday: 6, kind: 'run', description: 'Recovery easy run', type: 'easy', baseKm: 6, hrCap: 150 },
-    { weekday: 6, kind: 'lift', description: 'Lift — Upper/Lower (rotating)', type: 'upper', baseKm: null, hrCap: null },
+    {
+      weekday: 1,
+      kind: 'run',
+      description: 'Tempo — 4×1200 m',
+      type: 'intervals',
+      baseKm: 9,
+      hrCap: null,
+    },
+    {
+      weekday: 2,
+      kind: 'run',
+      description: 'Easy run',
+      type: 'easy',
+      baseKm: 7,
+      hrCap: 156,
+    },
+    {
+      weekday: 2,
+      kind: 'lift',
+      description: 'Lift — Upper',
+      type: 'upper',
+      baseKm: null,
+      hrCap: null,
+    },
+    {
+      weekday: 3,
+      kind: 'run',
+      description: 'Easy run',
+      type: 'easy',
+      baseKm: 8,
+      hrCap: 156,
+    },
+    {
+      weekday: 4,
+      kind: 'lift',
+      description: 'Lift — Lower',
+      type: 'lower',
+      baseKm: null,
+      hrCap: null,
+    },
+    {
+      weekday: 5,
+      kind: 'run',
+      description: 'Long easy run',
+      type: 'long',
+      baseKm: 14,
+      hrCap: 158,
+    },
+    {
+      weekday: 6,
+      kind: 'run',
+      description: 'Recovery easy run',
+      type: 'easy',
+      baseKm: 6,
+      hrCap: 150,
+    },
+    {
+      weekday: 6,
+      kind: 'lift',
+      description: 'Lift — Upper/Lower (rotating)',
+      type: 'upper',
+      baseKm: null,
+      hrCap: null,
+    },
   ],
   weeklyVolumeKm: [38, 40, 42, 34, 40, 41, 42, 36],
 };
@@ -129,13 +235,62 @@ const BLOCK_3: BlockPlan = {
   block: 3,
   template: [
     { weekday: 0, ...REST },
-    { weekday: 1, kind: 'run', description: 'Quality — VO2max / tempo', type: 'vo2max', baseKm: 10, hrCap: null },
-    { weekday: 2, kind: 'run', description: 'Easy run', type: 'easy', baseKm: 8, hrCap: 156 },
-    { weekday: 2, kind: 'lift', description: 'Lift — Push', type: 'push', baseKm: null, hrCap: null },
-    { weekday: 3, kind: 'lift', description: 'Lift — Pull', type: 'pull', baseKm: null, hrCap: null },
-    { weekday: 4, kind: 'run', description: 'Easy run', type: 'easy', baseKm: 8, hrCap: 156 },
-    { weekday: 5, kind: 'run', description: 'Long run', type: 'long', baseKm: 19, hrCap: 158 },
-    { weekday: 6, kind: 'lift', description: 'Lift — Legs', type: 'legs', baseKm: null, hrCap: null },
+    {
+      weekday: 1,
+      kind: 'run',
+      description: 'Quality — VO2max / tempo',
+      type: 'vo2max',
+      baseKm: 10,
+      hrCap: null,
+    },
+    {
+      weekday: 2,
+      kind: 'run',
+      description: 'Easy run',
+      type: 'easy',
+      baseKm: 8,
+      hrCap: 156,
+    },
+    {
+      weekday: 2,
+      kind: 'lift',
+      description: 'Lift — Push',
+      type: 'push',
+      baseKm: null,
+      hrCap: null,
+    },
+    {
+      weekday: 3,
+      kind: 'lift',
+      description: 'Lift — Pull',
+      type: 'pull',
+      baseKm: null,
+      hrCap: null,
+    },
+    {
+      weekday: 4,
+      kind: 'run',
+      description: 'Easy run',
+      type: 'easy',
+      baseKm: 8,
+      hrCap: 156,
+    },
+    {
+      weekday: 5,
+      kind: 'run',
+      description: 'Long run',
+      type: 'long',
+      baseKm: 19,
+      hrCap: 158,
+    },
+    {
+      weekday: 6,
+      kind: 'lift',
+      description: 'Lift — Legs',
+      type: 'legs',
+      baseKm: null,
+      hrCap: null,
+    },
   ],
   weeklyVolumeKm: [42, 45, 48, 40, 44, 46, 48, 40],
 };
@@ -187,7 +342,7 @@ export function expandProgram(
   for (let blockIndex = 0; blockIndex < BLOCKS.length; blockIndex++) {
     const plan = BLOCKS[blockIndex]!;
     const baseWeekKm = plan.template.reduce(
-      (sum, slot) => sum + (slot.kind === 'run' ? slot.baseKm ?? 0 : 0),
+      (sum, slot) => sum + (slot.kind === 'run' ? (slot.baseKm ?? 0) : 0),
       0,
     );
 
@@ -224,7 +379,9 @@ export function expandProgram(
 
 /** Total sessions the program expands to — handy for the seed script's log. */
 export const PROGRAM_SESSION_COUNT =
-  (BLOCK_1.template.length + BLOCK_2.template.length + BLOCK_3.template.length) *
+  (BLOCK_1.template.length +
+    BLOCK_2.template.length +
+    BLOCK_3.template.length) *
   getAthleteProfile().programWeeksPerBlock;
 
 /** Guard against the block table drifting from the declared program length. */

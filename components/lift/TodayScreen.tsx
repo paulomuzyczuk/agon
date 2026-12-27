@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import {
   isoWeekday,
+  physioDueToday,
   routineForWeekday,
   weekStrip,
 } from '@/lib/lifting/history';
@@ -15,32 +16,16 @@ import {
 } from '@/lib/lifting/sessionSetup';
 import type { ReplicaRow } from '@/lib/sync/replicaState';
 import { ResumeCard } from './ResumeCard';
+import { PhysioCard } from './PhysioCard';
+import { usePlanned } from './usePlanned';
 import { WeekStrip } from './WeekStrip';
-import { useLiftData } from './useLiftData';
+import { useLiftData, useRetireExpired } from './useLiftData';
 
 // Today (design 01): tonight's lift with a start button, this week at a glance
 // and the progress hints for tonight. Routines and history come from the device
 // replica; the plan's start time from GET /api/lifting/today (cached by the
-// service worker). Physio joins in with its own checklist (milestone 4).
-
-interface Planned {
-  id: string;
-  description: string | null;
-  startTime: string | null;
-}
-
-function usePlanned(today: string): Planned[] {
-  const [planned, setPlanned] = useState<Planned[]>([]);
-  useEffect(() => {
-    fetch(`/api/lifting/today?date=${today}`)
-      .then((r) =>
-        r.ok ? (r.json() as Promise<{ planned: Planned[] }>) : null,
-      )
-      .then((b) => b && setPlanned(b.planned))
-      .catch(() => {}); // offline and never cached: the routine card still works
-  }, [today]);
-  return planned;
-}
+// service worker). On Mon/Wed/Fri until the marathon the home-physio checklist
+// card joins in; the routine switches itself off after its end date.
 
 function TonightCard({
   routine,
@@ -114,6 +99,7 @@ export function TodayScreen() {
   const { tables, hydrated, routines, active, checked } = useLiftData();
   const today = useMemo(() => localDateISO(), []);
   const planned = usePlanned(today);
+  useRetireExpired(routines, today);
   const tonight = routineForWeekday(routines, isoWeekday(today));
   const lifts = routines
     .filter((r) => r.kind === 'lift')
@@ -147,6 +133,9 @@ export function TodayScreen() {
         <div className="lift-card">
           <h2>{hydrated ? 'No lift scheduled today' : 'Loading routines…'}</h2>
         </div>
+      )}
+      {physioDueToday(routines, today) && (
+        <PhysioCard routine={physioDueToday(routines, today)!} />
       )}
       <WeekStrip days={tables ? weekStrip(tables, today) : []} />
       {plan && <Hints plan={plan} />}

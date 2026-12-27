@@ -116,7 +116,8 @@ export async function markSessionSynced(
 ): Promise<void> {
   await query(
     `UPDATE public.planned_sessions
-        SET gcal_event_id = $2, status = 'synced'
+        SET gcal_event_id = $2,
+            status = CASE WHEN status = 'completed' THEN status ELSE 'synced' END
       WHERE id = $1`,
     [id, gcalEventId],
   );

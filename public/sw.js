@@ -21,10 +21,28 @@ const VERSION = 'agon-v1';
 const PAGES = `${VERSION}-pages`;
 const STATIC = `${VERSION}-static`;
 const API = `${VERSION}-api`;
-const SHELL = ['/', '/nutrition', '/health', '/record', '/lift', '/lift/A', '/lift/B', '/lift/C', '/lift/session', '/lift/summary'];
+const SHELL = [
+  '/',
+  '/nutrition',
+  '/health',
+  '/record',
+  '/lift',
+  '/lift/A',
+  '/lift/B',
+  '/lift/C',
+  '/lift/session',
+  '/lift/summary',
+  '/lift/physio',
+];
 
 function cacheable(res) {
-  return res && res.ok && res.status === 200 && !res.redirected && res.type === 'basic';
+  return (
+    res &&
+    res.ok &&
+    res.status === 200 &&
+    !res.redirected &&
+    res.type === 'basic'
+  );
 }
 
 async function precacheShell() {
@@ -36,10 +54,14 @@ async function precacheShell() {
       if (!cacheable(res)) continue; // signed out: nothing to cache yet
       await pages.put(path, res.clone());
       const html = await res.text();
-      const assets = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1]);
+      const assets = [
+        ...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g),
+      ].map((m) => m[1]);
       await Promise.all(
         [...new Set(assets)].map((a) =>
-          statics.match(a).then((hit) => hit || statics.add(a).catch(() => undefined)),
+          statics
+            .match(a)
+            .then((hit) => hit || statics.add(a).catch(() => undefined)),
         ),
       );
     } catch {
@@ -63,7 +85,13 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => !k.startsWith(VERSION))
+            .map((k) => caches.delete(k)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -104,11 +132,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   const path = url.pathname;
-  if (path.startsWith('/api/sync/') || path.startsWith('/api/auth/') || path === '/sw.js') return;
+  if (
+    path.startsWith('/api/sync/') ||
+    path.startsWith('/api/auth/') ||
+    path === '/sw.js'
+  )
+    return;
 
   if (request.mode === 'navigate') {
     // Keyed by path: one cached copy per page, whatever the query string.
-    event.respondWith(networkFirst(request, PAGES, path).catch(() => offlinePage()));
+    event.respondWith(
+      networkFirst(request, PAGES, path).catch(() => offlinePage()),
+    );
   } else if (path.startsWith('/_next/static/')) {
     event.respondWith(cacheFirst(request));
   } else if (path.startsWith('/api/')) {
