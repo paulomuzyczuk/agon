@@ -29,7 +29,10 @@ export interface FieldStamp {
 export type FieldStamps = Record<string, FieldStamp>;
 
 /** Should `incoming` replace the field currently stamped `current`? */
-export function mergeField(current: FieldStamp | undefined, incoming: FieldStamp): boolean {
+export function mergeField(
+  current: FieldStamp | undefined,
+  incoming: FieldStamp,
+): boolean {
   if (!current) return true;
   if (current.origin === 'human' && incoming.origin === 'machine') return false;
   if (current.origin === 'machine' && incoming.origin === 'human') return true;

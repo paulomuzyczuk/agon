@@ -62,7 +62,12 @@ export function tickHlc(last: Hlc | null, nowMs: number, node: string): Hlc {
 }
 
 /** Merge a stamp seen from elsewhere, so the next local tick orders after it. */
-export function receiveHlc(last: Hlc | null, remote: Hlc, nowMs: number, node: string): Hlc {
+export function receiveHlc(
+  last: Hlc | null,
+  remote: Hlc,
+  nowMs: number,
+  node: string,
+): Hlc {
   const lastWall = last?.wall ?? 0;
   const wall = Math.max(lastWall, remote.wall, nowMs);
   let counter: number;
@@ -91,7 +96,11 @@ export function receiveHlc(last: Hlc | null, remote: Hlc, nowMs: number, node: s
  * cost is that a skewed device's replay can win against an edit made between
  * its two deliveries.
  */
-export function clampHlc(stamp: string, serverNowMs: number, maxDriftMs: number): string {
+export function clampHlc(
+  stamp: string,
+  serverNowMs: number,
+  maxDriftMs: number,
+): string {
   const h = parseHlc(stamp);
   if (h.wall <= serverNowMs + maxDriftMs) return stamp;
   return formatHlc({ ...h, wall: serverNowMs });

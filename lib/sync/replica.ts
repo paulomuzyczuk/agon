@@ -24,7 +24,7 @@ import { SYNC_TABLE_NAMES } from './schema';
 
 const DB_NAME = 'agon-replica';
 // Bump when SYNC_TABLES gains a table: onupgradeneeded creates its store.
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const META = 'meta';
 const PULL_LIMIT = 1000;
 
@@ -53,16 +53,14 @@ function openDb(): Promise<IDBDatabase> {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = (ev) => {
       const db = req.result;
-      let created = 0;
       for (const t of SYNC_TABLE_NAMES) {
         if (!db.objectStoreNames.contains(t)) {
           db.createObjectStore(t, { keyPath: 'id' });
-          created++;
         }
       }
       if (!db.objectStoreNames.contains(META)) db.createObjectStore(META);
       // New tables on an existing replica: re-pull from the start (see resetCursorAfterUpgrade).
-      if (resetCursorAfterUpgrade(ev.oldVersion, created))
+      if (resetCursorAfterUpgrade(ev.oldVersion))
         req.transaction!.objectStore(META).delete('cursor');
     };
     req.onsuccess = () => resolve(req.result);

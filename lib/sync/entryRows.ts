@@ -13,7 +13,8 @@ import type { SyncRow } from '../outboxQueue';
 
 export type NewId = () => string;
 
-const opt = <T>(v: T | undefined | ''): T | null => (v === undefined || v === '' ? null : v);
+const opt = <T>(v: T | undefined | ''): T | null =>
+  v === undefined || v === '' ? null : v;
 
 export type HealthEntry =
   | {
@@ -22,7 +23,12 @@ export type HealthEntry =
       panelType: string;
       labName?: string;
       notes?: string;
-      results: { marker: string; valueNumeric?: number; valueText?: string; unit?: string }[];
+      results: {
+        marker: string;
+        valueNumeric?: number;
+        valueText?: string;
+        unit?: string;
+      }[];
     }
   | {
       mode: 'medication';
@@ -220,21 +226,36 @@ export function healthEntryRows(e: HealthEntry, newId: NewId): SyncRow[] {
 }
 
 /** Routine check-off: natural key (date, routine) — a repeat merges server-side. */
-export function routineDoneRows(routineId: string, date: string, newId: NewId): SyncRow[] {
+export function routineDoneRows(
+  routineId: string,
+  date: string,
+  newId: NewId,
+): SyncRow[] {
   return [
     {
       table: 'routine_logs',
       id: newId(),
-      values: { date, routine_id: routineId, completed: true, notes: null, deleted_at: null },
+      values: {
+        date,
+        routine_id: routineId,
+        completed: true,
+        notes: null,
+        deleted_at: null,
+      },
     },
   ];
 }
 
-export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'post_workout' | 'other';
+export type MealSlot =
+  'breakfast' | 'lunch' | 'dinner' | 'snack' | 'post_workout' | 'other';
 
 /** An ad-hoc meal: header + one item per food. */
 export function adHocMealRows(
-  input: { date: string; mealSlot: MealSlot; items: { foodId: string; quantity: number }[] },
+  input: {
+    date: string;
+    mealSlot: MealSlot;
+    items: { foodId: string; quantity: number }[];
+  },
   newId: NewId,
 ): SyncRow[] {
   const meal = newId();
@@ -254,7 +275,13 @@ export function adHocMealRows(
     ...input.items.map((i) => ({
       table: 'meal_log_items',
       id: newId(),
-      values: { meal_log_id: meal, food_id: i.foodId, quantity: i.quantity, notes: null, deleted_at: null },
+      values: {
+        meal_log_id: meal,
+        food_id: i.foodId,
+        quantity: i.quantity,
+        notes: null,
+        deleted_at: null,
+      },
     })),
   ];
 }
@@ -289,13 +316,23 @@ export function wholeTemplateRows(
         .map((i) => ({
           table: 'meal_log_items',
           id: newId(),
-          values: { meal_log_id: meal, food_id: i.foodId, quantity: i.quantity, notes: null, deleted_at: null },
+          values: {
+            meal_log_id: meal,
+            food_id: i.foodId,
+            quantity: i.quantity,
+            notes: null,
+            deleted_at: null,
+          },
         })),
     ];
   });
 }
 
 /** Undo a logged meal: a tombstone, stamped with the device time. */
-export function deleteRows(table: string, id: string, nowISO: string): SyncRow[] {
+export function deleteRows(
+  table: string,
+  id: string,
+  nowISO: string,
+): SyncRow[] {
   return [{ table, id, values: { deleted_at: nowISO } }];
 }
