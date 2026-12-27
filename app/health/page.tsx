@@ -258,7 +258,7 @@ function LabPanelsSection({ panels }: { panels: LabPanelSummary[] }) {
                   : r.valueText}
                 {r.flag && r.flag !== 'normal' ? ` (${r.flag})` : ''}
                 {r.needsReview && (
-                  <span style={{ color: '#f5b74a' }}> · needs review</span>
+                  <span style={{ color: '#d9a441' }}> · needs review</span>
                 )}
               </li>
             ))}
@@ -270,8 +270,8 @@ function LabPanelsSection({ panels }: { panels: LabPanelSummary[] }) {
 }
 
 function flagStyle(flag: string | null): { color: string } | undefined {
-  if (flag === 'high' || flag === 'abnormal') return { color: '#f97362' };
-  if (flag === 'low') return { color: '#f5b74a' };
+  if (flag === 'high' || flag === 'abnormal') return { color: '#d2604e' };
+  if (flag === 'low') return { color: '#d9a441' };
   return undefined;
 }
 

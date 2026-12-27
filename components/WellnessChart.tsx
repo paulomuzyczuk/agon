@@ -8,8 +8,8 @@ import type { WellnessDayPoint } from '@/lib/marts';
 // over the window. The three upstream signals are sparse and don't all overlap,
 // so a null day is a GAP in the line, never a zero.
 
-const AXIS = '#6b7280';
-const GRID = '#232830';
+const AXIS = '#82796a';
+const GRID = '#2a251e';
 
 interface MetricSpec {
   key: string;
@@ -30,7 +30,7 @@ const METRICS: MetricSpec[] = [
     key: 'rhr',
     label: 'Resting HR',
     unit: 'bpm',
-    color: '#f97362',
+    color: '#d2604e',
     pick: (p) => p.restingHr,
     fmt: (v) => v.toFixed(0),
     lowerBetter: true,
@@ -39,7 +39,7 @@ const METRICS: MetricSpec[] = [
     key: 'hrv',
     label: 'HRV (RMSSD)',
     unit: 'ms',
-    color: '#4ade80',
+    color: '#aebf92',
     pick: (p) => p.hrvRmssd,
     fmt: (v) => v.toFixed(0),
   },
@@ -47,7 +47,7 @@ const METRICS: MetricSpec[] = [
     key: 'sleep',
     label: 'Sleep',
     unit: 'h',
-    color: '#4f9cf9',
+    color: '#c67139',
     pick: (p) => p.sleepMinutes,
     fmt: (v) => (v / 60).toFixed(1),
   },
@@ -55,7 +55,7 @@ const METRICS: MetricSpec[] = [
     key: 'eff',
     label: 'Sleep efficiency',
     unit: '%',
-    color: '#c084fc',
+    color: '#9b6a7d',
     pick: (p) => p.sleepEfficiency,
     fmt: (v) => v.toFixed(0),
   },
@@ -63,7 +63,7 @@ const METRICS: MetricSpec[] = [
     key: 'active',
     label: 'Active minutes',
     unit: 'min',
-    color: '#f5b74a',
+    color: '#d9a441',
     pick: (p) => p.activeMinutes,
     fmt: (v) => v.toFixed(0),
   },
@@ -196,7 +196,7 @@ function Trend({
   return (
     <span
       className="wl-trend"
-      style={{ color: good ? '#4ade80' : '#f97362' }}
+      style={{ color: good ? '#aebf92' : '#d2604e' }}
     >
       {up ? '▲' : '▼'} {Math.abs(delta).toFixed(delta % 1 === 0 ? 0 : 1)}
     </span>

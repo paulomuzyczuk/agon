@@ -8,7 +8,7 @@ import { CorrectedBadge } from '@/components/ActivityCorrectionPanel';
 // row linking to its detail page. Mirrors RelativeEffortList's compact
 // grid-row idiom (.re-row), reused here as a clickable link.
 
-const AXIS = '#6b7280';
+const AXIS = '#82796a';
 
 function fmtDate(iso: string): string {
   const [, m, d] = iso.split('-');

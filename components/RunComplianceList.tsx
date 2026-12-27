@@ -7,13 +7,13 @@ import type { RunComplianceWeek } from '@/lib/marts';
 // 70-89% amber, <70% red — same "under/in-range/over" status-colour
 // convention as the nutrition view's MacroValue). No chart library.
 
-const AXIS = '#6b7280';
+const AXIS = '#82796a';
 
 function statusColor(pct: number | null): string {
   if (pct == null) return AXIS;
-  if (pct >= 90) return '#4ade80';
-  if (pct >= 70) return '#f5b74a';
-  return '#f97362';
+  if (pct >= 90) return '#aebf92';
+  if (pct >= 70) return '#d9a441';
+  return '#d2604e';
 }
 
 // Bars scale to 150% so an over-target week (common in this data — up to

@@ -1,6 +1,7 @@
 'use client';
 
-import { restView, type Rest } from '@/lib/lifting/restTimer';
+import type { Rest } from '@/lib/lifting/restTimer';
+import { Ring } from './RestTimerRing';
 
 // Timed sets (planks, pogo jumps; design 05): 5 s get-ready, then a work timer
 // counting down the prescribed seconds and on past zero. Everything derives
@@ -44,41 +45,26 @@ export function TimedSetTimer({
     );
 
   const workStart = startedAt + GET_READY_MS;
-  if (now < workStart)
-    return (
-      <div className="lift-card current rest" role="timer">
-        <p className="muted">GET READY</p>
-        <div className="rest-ring">
-          <div className="digits">
-            <span className="time">{Math.ceil((workStart - now) / 1000)}</span>
-          </div>
-        </div>
-      </div>
-    );
-
-  const work: Rest = {
-    startedAt: workStart,
-    endsAt: workStart + seconds * 1000,
-  };
-  const view = restView(work, now);
+  const ready = now < workStart;
+  // Get-ready counts 0:05 → 0:01 on the same brand ring; the hold then counts
+  // down the prescribed seconds and on past zero.
+  const rest: Rest = ready
+    ? { startedAt, endsAt: workStart }
+    : { startedAt: workStart, endsAt: workStart + seconds * 1000 };
   return (
     <div className="lift-card current rest" role="timer">
-      <p className="muted">{perSide ? 'HOLD · PER SIDE' : 'GO'}</p>
-      <div className="rest-ring">
-        <div className="digits">
-          <span
-            className={`time${view.visible ? '' : ' hidden'}${view.phase === 'overrun' ? ' over' : ''}`}
-          >
-            {view.text}
-          </span>
-        </div>
+      <div className="eyebrow center">
+        {ready ? 'Get ready' : perSide ? 'Hold · per side' : 'Go'}
       </div>
-      <button
-        className="btn"
-        onClick={() => onDone(heldSeconds(startedAt, now))}
-      >
-        Done
-      </button>
+      <Ring rest={rest} now={now} />
+      {!ready && (
+        <button
+          className="btn"
+          onClick={() => onDone(heldSeconds(startedAt, now))}
+        >
+          Done
+        </button>
+      )}
     </div>
   );
 }

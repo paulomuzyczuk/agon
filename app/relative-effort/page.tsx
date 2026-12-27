@@ -61,10 +61,10 @@ export default function RelativeEffortPage() {
             Relative Effort is a per-session training-load score (Banister TRIMP)
             — higher = harder, weighting heart rate relative to max by duration.
             The daily sum feeds the Fitness/Fatigue/Form curve. Method:{' '}
-            <strong style={{ color: '#4ade80' }}>stream</strong> integrates the
+            <strong style={{ color: '#aebf92' }}>stream</strong> integrates the
             full HR series (most accurate);{' '}
-            <strong style={{ color: '#f5b74a' }}>avg HR</strong> uses the session
-            average; <strong style={{ color: '#f97362' }}>est. pace</strong> has
+            <strong style={{ color: '#d9a441' }}>avg HR</strong> uses the session
+            average; <strong style={{ color: '#d2604e' }}>est. pace</strong> has
             no HR and is inferred from pace — treat it as a rough estimate.
           </p>
         </>

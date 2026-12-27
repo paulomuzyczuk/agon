@@ -3,12 +3,26 @@
    styling stays inline or co-located. */
 
 :root {
-  --bg: #0a0a0a;
-  --surface: #14171c;
-  --border: #232830;
-  --text: #e7e9ec;
-  --muted: #8a919c;
-  --accent: #4f9cf9;
+  /* Agon brand — design_system "Organic + Agon", dark ground (the mobile default). */
+  --bg: #14120f;
+  --surface: #1c1916;
+  --raised: #2a251e;
+  --border: rgba(243, 232, 214, 0.14);
+  --text: #f3e8d6;
+  --muted: rgba(243, 232, 214, 0.55);
+  --accent: #c67139; /* fills */
+  --accent-hi: #f6a06b; /* text and strokes on the dark ground */
+  --accent-on: #14120f;
+  --sage: #8fa073;
+  --sage-hi: #aebf92;
+  --alert: #af4434;
+  --alert-hi: #e98b78;
+  --font-display: var(--font-caprasimo), Georgia, serif;
+  --font-ui:
+    var(--font-figtree), system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
+  --radius-card: 22px;
+  --nav-h: 64px;
 }
 
 * {
@@ -21,17 +35,24 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Display type: Caprasimo is for headings and the one hero number of a card. */
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+body {
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+}
+
 a {
-  color: var(--accent);
+  color: var(--accent-hi);
   text-decoration: none;
 }
 
@@ -67,7 +88,7 @@ a {
 .stat {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   padding: 0.75rem 0.5rem;
   text-align: center;
 }
@@ -89,7 +110,7 @@ a {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   padding: 1rem 0.75rem 0.75rem;
 }
 
@@ -113,7 +134,7 @@ a {
   display: block;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   padding: 1rem;
 }
 
@@ -134,7 +155,7 @@ a {
   display: inline-block;
   vertical-align: middle;
   border: 1px solid var(--accent);
-  color: var(--accent);
+  color: var(--accent-hi);
   border-radius: 999px;
   padding: 0 0.45rem;
   font-size: 0.68rem;
@@ -179,8 +200,8 @@ a {
   font-size: 0.6rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #f5b74a;
-  border: 1px solid #f5b74a55;
+  color: #d9a441;
+  border: 1px solid #d9a44155;
   border-radius: 4px;
   padding: 1px 4px;
   align-self: flex-start;
@@ -428,7 +449,7 @@ a {
   top: -2px;
   bottom: -2px;
   width: 1px;
-  background: #6b7280;
+  background: #82796a;
   opacity: 0.6;
 }
 
@@ -600,8 +621,8 @@ a {
   font-size: 0.6rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #f5b74a;
-  border: 1px solid #f5b74a55;
+  color: #d9a441;
+  border: 1px solid #d9a44155;
   border-radius: 4px;
   padding: 1px 4px;
   white-space: nowrap;
@@ -615,7 +636,7 @@ a {
 
 .nt-btn {
   background: var(--accent);
-  color: #05101f;
+  color: #14120f;
   border: none;
   border-radius: 8px;
   padding: 0.4rem 0.7rem;
@@ -706,7 +727,7 @@ a {
 }
 
 .nt-error {
-  color: #f97362;
+  color: #d2604e;
   font-size: 0.75rem;
   margin-top: 0.4rem;
 }
@@ -737,7 +758,7 @@ a {
 
 .hc-type-btn.active {
   background: var(--accent);
-  color: #05101f;
+  color: #14120f;
   border-color: var(--accent);
   font-weight: 600;
 }
@@ -798,7 +819,7 @@ a {
 }
 
 .hr-status-stale {
-  color: #f5b74a;
+  color: #d9a441;
 }
 
 .hr-actions {
@@ -809,7 +830,7 @@ a {
 }
 
 .hr-error {
-  color: #f97362;
+  color: #d2604e;
   font-size: 0.8rem;
   margin-top: 0.5rem;
 }
@@ -876,7 +897,7 @@ a {
 }
 
 .login-error {
-  color: #f97066;
+  color: #d2604e;
   font-size: 0.8rem;
   margin-top: 0.75rem;
 }
@@ -886,15 +907,15 @@ a {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: #1d1a10;
-  border-bottom: 1px solid #5c4a14;
+  background: #241d12;
+  border-bottom: 1px solid #5a4416;
   padding: 0.4rem 1rem;
   font-size: 0.78rem;
 }
 
 .ob-bar-failed {
-  background: #231312;
-  border-bottom-color: #6b2a24;
+  background: #2a1411;
+  border-bottom-color: #7a2f24;
 }
 
 .ob-toggle {
@@ -919,12 +940,12 @@ a {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background: #e5b53a;
+  background: #d9a441;
   flex: none;
 }
 
 .ob-bar-failed .ob-dot {
-  background: #f97362;
+  background: #d2604e;
 }
 
 .ob-auth {
@@ -932,7 +953,7 @@ a {
 }
 
 .ob-auth a {
-  color: var(--accent);
+  color: var(--accent-hi);
 }
 
 .ob-list {
@@ -990,7 +1011,7 @@ a {
   display: inline-block;
   vertical-align: middle;
   border: 1px solid var(--accent);
-  color: var(--accent);
+  color: var(--accent-hi);
   border-radius: 999px;
   padding: 0 0.4rem;
   font-size: 0.62rem;
@@ -1074,4 +1095,37 @@ a {
   background: var(--surface);
   color: inherit;
   font: inherit;
+}
+
+/* Bottom menu (Home · Lift · Run · Health). */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: space-around;
+  height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+  padding: 8px 8px env(safe-area-inset-bottom, 0px);
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.bn-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.bn-item.on {
+  color: var(--accent-hi);
 }

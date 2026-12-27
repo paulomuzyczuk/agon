@@ -126,7 +126,7 @@ function Stat({
       {sinceStart != null && (
         <div
           className="muted small"
-          style={{ color: sinceStart <= 0 ? '#4ade80' : '#f97362' }}
+          style={{ color: sinceStart <= 0 ? '#aebf92' : '#d2604e' }}
         >
           {sinceStart > 0 ? '+' : ''}
           {sinceStart.toFixed(digits)} {unit} since start

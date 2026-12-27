@@ -25,10 +25,12 @@ interface Props {
   onStart: () => void;
 }
 
-function Ring({ rest, now }: { rest: Rest; now: number }) {
+export function Ring({ rest, now }: { rest: Rest; now: number }) {
   const total = Math.max(1, rest.endsAt - rest.startedAt);
-  const left = Math.min(1, Math.max(0, (rest.endsAt - now) / total));
   const view = restView(rest, now);
+  const over = view.phase !== 'counting';
+  // Over zero the ring completes in sage: the rest is done, the count-up begins.
+  const left = over ? 1 : Math.min(1, Math.max(0, (rest.endsAt - now) / total));
   return (
     <div className="rest-ring" role="timer" aria-live="off">
       <svg viewBox="0 0 260 260" aria-hidden="true">
@@ -41,7 +43,7 @@ function Ring({ rest, now }: { rest: Rest; now: number }) {
           strokeWidth="14"
         />
         <circle
-          className="bar"
+          className={`bar${over ? ' good' : ''}`}
           cx="130"
           cy="130"
           r={R}
@@ -85,9 +87,7 @@ export function RestTimerRing(p: Props) {
           <p className="muted">{p.subtitle}</p>
         </>
       )}
-      <p className="muted" style={{ letterSpacing: '0.08em', marginBottom: 0 }}>
-        RESTING
-      </p>
+      <div className="eyebrow center">Resting</div>
       <Ring rest={p.rest} now={p.now} />
       <p className="muted">of {clock(p.prescribedS)} prescribed</p>
       <div className="rest-adjust">
@@ -105,7 +105,7 @@ export function RestTimerRing(p: Props) {
         </button>
       </div>
       <div className="lift-card">
-        <div className="small">Up next</div>
+        <div className="eyebrow">Up next</div>
         <b>{p.upNext}</b>
         <div className="small">
           Rest taken is saved on the previous set when the next one starts.

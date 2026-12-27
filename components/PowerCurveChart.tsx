@@ -7,9 +7,9 @@ import { formatCurveDuration } from '@/lib/ridePower';
 // Only ever fed a curve computed from a power meter's MEASURED stream.
 
 const BOX = { width: 600, height: 160, padL: 34, padR: 8, padT: 8, padB: 20 };
-const AXIS = '#6b7280';
-const GRID = '#232830';
-const POWER_COLOR = '#f5b942';
+const AXIS = '#82796a';
+const GRID = '#2a251e';
+const POWER_COLOR = '#d9a441';
 
 export function PowerCurveChart({
   curve,

@@ -66,7 +66,7 @@ function Hints({ plan }: { plan: WorkoutPlan }) {
   if (hints.length === 0) return null;
   return (
     <div className="lift-card">
-      <h2>Progress hints for tonight</h2>
+      <div className="eyebrow">Progress hints for tonight</div>
       {hints.map((h) => (
         <div key={h.name} className="hint-line">
           <span>{h.name}</span>
@@ -83,7 +83,7 @@ function OtherWorkouts({ lifts }: { lifts: ReplicaRow[] }) {
   if (lifts.length === 0) return null;
   return (
     <div className="lift-card">
-      <h2>Other workouts</h2>
+      <div className="eyebrow">Other workouts</div>
       <div className="chips">
         {lifts.map((r) => (
           <Link key={r.id} className="chip" href={`/lift/${String(r.code)}`}>
@@ -114,13 +114,39 @@ export function TodayScreen() {
 
   return (
     <>
-      <p className="muted" style={{ margin: 0 }}>
+      <div className="lift-head">
+        <svg
+          className="brand-mark"
+          width="30"
+          height="30"
+          viewBox="0 0 64 64"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-label="Agon"
+          role="img"
+        >
+          <path
+            d="M22 26v-8M27 26v-13M32 26v-18M37 26v-13M42 26v-8"
+            stroke="#aebf92"
+            strokeWidth="4"
+          />
+          <path
+            d="M32 20c11 0 19 8 19 20v8c0 9-5 15-10 17V46M32 20c-11 0-19 8-19 20v8c0 9 5 15 10 17V46"
+            stroke="#f6a06b"
+            strokeWidth="4.5"
+          />
+          <path d="M32 35v25" stroke="#f6a06b" strokeWidth="4.5" />
+          <path d="M21 37h5M38 37h5" stroke="#f6a06b" strokeWidth="4.5" />
+        </svg>
+      </div>
+      <div className="eyebrow accent">
         {new Date().toLocaleDateString(undefined, {
           weekday: 'long',
           day: 'numeric',
           month: 'long',
         })}
-      </p>
+      </div>
       <h1>Today</h1>
       {checked && active && <ResumeCard active={active} />}
       {tonight ? (

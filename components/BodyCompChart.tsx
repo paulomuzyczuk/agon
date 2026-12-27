@@ -8,8 +8,8 @@ import type { BodyCompPoint } from '@/lib/marts';
 // full history. Weigh-ins are sparse and irregular, so a null day is a GAP in the
 // line, never a zero.
 
-const AXIS = '#6b7280';
-const GRID = '#232830';
+const AXIS = '#82796a';
+const GRID = '#2a251e';
 
 interface MetricSpec {
   key: string;
@@ -25,7 +25,7 @@ const METRICS: MetricSpec[] = [
     key: 'weight',
     label: 'Weight',
     unit: 'kg',
-    color: '#4f9cf9',
+    color: '#c67139',
     pick: (p) => p.weightKg,
     fmt: (v) => v.toFixed(1),
   },
@@ -33,7 +33,7 @@ const METRICS: MetricSpec[] = [
     key: 'bf',
     label: 'Body fat',
     unit: '%',
-    color: '#f5b74a',
+    color: '#d9a441',
     pick: (p) => p.bodyFatPct,
     fmt: (v) => v.toFixed(1),
   },
@@ -154,7 +154,7 @@ function Trend({ values }: { values: (number | null)[] }) {
   }
   const up = delta > 0;
   return (
-    <span className="bc-trend" style={{ color: up ? '#f97362' : '#4ade80' }}>
+    <span className="bc-trend" style={{ color: up ? '#d2604e' : '#aebf92' }}>
       {up ? '▲' : '▼'} {Math.abs(delta).toFixed(1)}
     </span>
   );

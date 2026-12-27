@@ -8,9 +8,9 @@ const PAD_L = 34;
 const PAD_R = 8;
 const PAD_T = 8;
 const PAD_B = 20;
-const AXIS = '#6b7280';
-const GRID = '#232830';
-const HR_COLOR = '#f97362';
+const AXIS = '#82796a';
+const GRID = '#2a251e';
+const HR_COLOR = '#d2604e';
 
 export function RunStreamChart({
   heartrate,

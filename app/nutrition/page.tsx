@@ -270,9 +270,9 @@ function MacroValue({
 }
 
 function rangeStatusColor(value: number, goal: GoalRange): string {
-  if (value < goal.min) return '#f5b74a';
-  if (value > goal.max) return '#f97362';
-  return '#4ade80';
+  if (value < goal.min) return '#d9a441';
+  if (value > goal.max) return '#d2604e';
+  return '#aebf92';
 }
 
 /**

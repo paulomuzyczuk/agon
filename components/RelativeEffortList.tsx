@@ -8,7 +8,7 @@ import type { RelativeEffortMethod, RelativeEffortRun } from '@/lib/marts';
 // avg-HR / pace-estimated runs read as visibly less certain than the
 // stream-integrated ones.
 
-const AXIS = '#6b7280';
+const AXIS = '#82796a';
 
 // Certainty ladder: full HR stream = most trustworthy, then avg HR, then a
 // pace-only estimate (no HR at all). Colour carries that from bar to badge.
@@ -16,9 +16,9 @@ const METHOD_STYLE: Record<
   RelativeEffortMethod,
   { label: string; color: string }
 > = {
-  stream: { label: 'stream', color: '#4ade80' }, // green — full HR series
-  average: { label: 'avg HR', color: '#f5b74a' }, // amber — average only
-  estimated_pace: { label: 'est. pace', color: '#f97362' }, // red — no HR
+  stream: { label: 'stream', color: '#aebf92' }, // green — full HR series
+  average: { label: 'avg HR', color: '#d9a441' }, // amber — average only
+  estimated_pace: { label: 'est. pace', color: '#d2604e' }, // red — no HR
 };
 
 function fmtDate(iso: string): string {

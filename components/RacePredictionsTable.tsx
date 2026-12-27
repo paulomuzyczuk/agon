@@ -12,11 +12,11 @@ import type { RacePrediction } from '@/lib/marts';
 // model or the model still expects better than they've shown.
 
 const COLORS = {
-  band: '#8a919c',
-  extrap: '#f5b74a', // amber — caution
-  axis: '#6b7280',
+  band: '#a19786',
+  extrap: '#d9a441', // amber — caution
+  axis: '#82796a',
   beatModel: '#4caf7d', // green — realized faster than predicted
-  behindModel: '#8a919c', // neutral grey — realized slower than predicted
+  behindModel: '#a19786', // neutral grey — realized slower than predicted
 };
 
 /** Seconds → `H:MM:SS` or `M:SS` (drops the hour when zero). */
