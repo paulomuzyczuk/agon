@@ -1,0 +1,414 @@
+/* Gym companion screens (MZY-524). Tokens come from app/globals.css; the
+   success/warn colours are the design's (#3ecf8e / #f5a623). */
+.lift {
+  --ok: #3ecf8e;
+  --warn: #f5a623;
+  --raised: #1b1f26;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 16px 16px 96px;
+}
+.lift h1 {
+  margin: 4px 0 12px;
+  font-size: 1.9rem;
+}
+.lift .muted {
+  color: var(--muted);
+}
+.lift-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+.lift-top a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.lift-clock {
+  font-variant-numeric: tabular-nums;
+}
+.lift-progress {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 14px;
+}
+.lift-progress span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+}
+.lift-progress .done {
+  background: var(--accent);
+}
+.lift-progress .skipped {
+  background: var(--muted);
+  opacity: 0.4;
+}
+
+.lift-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  margin: 0 0 12px;
+}
+.lift-card.hint {
+  border-color: var(--accent);
+}
+.lift-card.current {
+  border: 2px solid var(--accent);
+}
+.lift-card h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.lift-card .small {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.chip {
+  background: var(--raised);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  color: var(--text);
+}
+.chip.ok {
+  background: var(--ok);
+  color: #06150d;
+}
+.chip.warn {
+  background: var(--warn);
+  color: #231600;
+}
+.chip.accent {
+  background: var(--accent);
+  color: #07162b;
+}
+
+.btn {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  padding: 15px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  background: var(--accent);
+  color: #07162b;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+}
+.btn.secondary {
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn:disabled {
+  opacity: 0.45;
+}
+.link-btn {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-size: 1rem;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.set-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+.set-row.logged {
+  background: var(--surface);
+  color: var(--text);
+}
+.set-row .tick {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.steppers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin: 10px 0;
+}
+.stepper {
+  background: var(--raised);
+  border-radius: 12px;
+  padding: 8px 6px;
+  text-align: center;
+  min-width: 0;
+}
+.stepper .val {
+  flex: 1;
+  min-width: 0;
+}
+.stepper label {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.stepper .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+.stepper button {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1.3rem;
+  touch-action: manipulation;
+  user-select: none;
+}
+.stepper input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font-size: 1.8rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.stepper .unit {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.rpe-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.rpe-row span {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-right: 2px;
+}
+.rpe-row button {
+  flex: 1;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 1rem;
+}
+.rpe-row button.on {
+  background: var(--accent);
+  color: #07162b;
+  font-weight: 700;
+}
+
+.lift-foot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-around;
+  padding: 10px 16px 14px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.rest {
+  text-align: center;
+}
+.rest-ring {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  margin: 28px auto 18px;
+}
+.rest-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.rest-ring .track {
+  stroke: var(--raised);
+}
+.rest-ring .bar {
+  stroke: var(--accent);
+  transition: stroke-dashoffset 0.25s linear;
+}
+.rest-ring .digits {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.rest-ring .time {
+  font-size: 3.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rest-ring .time.hidden {
+  opacity: 0;
+}
+.rest-ring .time.over {
+  color: var(--ok);
+}
+.rest-adjust {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+.rest-adjust .btn {
+  width: 130px;
+  padding: 12px;
+}
+/* Full-screen rest view: a fixed overlay (portable in the Android WebView). */
+.rest.full {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.rest.full .rest-ring {
+  width: min(80vw, 60vh);
+  height: min(80vw, 60vh);
+}
+
+.week {
+  display: flex;
+  justify-content: space-between;
+}
+.week .day {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.week .dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-top: 6px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  font-weight: 600;
+  color: var(--muted);
+}
+.week .dot.done {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #06150d;
+}
+.week .dot.today {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.week .dot.missed {
+  border-style: dashed;
+}
+.hint-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+.hint-line b {
+  color: var(--accent);
+  font-weight: 600;
+}
+.sync-chip {
+  font-size: 0.75rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--raised);
+}
+.sync-chip.warn {
+  background: var(--warn);
+  color: #231600;
+}
+.sync-chip.ok {
+  background: var(--ok);
+  color: #06150d;
+}
+.knee {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 14px;
+}
+.knee button {
+  flex: 1;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+  text-transform: capitalize;
+}
+.knee button.on {
+  background: var(--accent);
+  color: #07162b;
+  font-weight: 700;
+}
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat b {
+  display: block;
+  font-size: 1.4rem;
+}
+.stat span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.lift-top {
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.lift-top .right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.sync-chip {
+  white-space: nowrap;
+}
+.rest .lift-card {
+  text-align: left;
+}
