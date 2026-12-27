@@ -1,0 +1,11 @@
+# Daily, 30 minutes after agon-sync.timer (05:15) so the marts see the new rows.
+[Unit]
+Description=Rebuild the Agon dbt marts once a day, after the sync
+
+[Timer]
+OnCalendar=*-*-* 05:45:00
+RandomizedDelaySec=120
+Persistent=true
+
+[Install]
+WantedBy=timers.target
