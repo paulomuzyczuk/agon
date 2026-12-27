@@ -3,6 +3,7 @@ import { observeHlc } from './deviceClock';
 import {
   applyLocal,
   applyPulled,
+  resetCursorAfterUpgrade,
   type PulledAlias,
   type PulledChange,
   type ReplicaRow,
@@ -50,13 +51,19 @@ const listeners = new Set<() => void>();
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
+    req.onupgradeneeded = (ev) => {
       const db = req.result;
+      let created = 0;
       for (const t of SYNC_TABLE_NAMES) {
-        if (!db.objectStoreNames.contains(t))
+        if (!db.objectStoreNames.contains(t)) {
           db.createObjectStore(t, { keyPath: 'id' });
+          created++;
+        }
       }
       if (!db.objectStoreNames.contains(META)) db.createObjectStore(META);
+      // New tables on an existing replica: re-pull from the start (see resetCursorAfterUpgrade).
+      if (resetCursorAfterUpgrade(ev.oldVersion, created))
+        req.transaction!.objectStore(META).delete('cursor');
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error('IndexedDB open failed'));

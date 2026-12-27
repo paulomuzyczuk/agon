@@ -2,6 +2,7 @@ import {
   applyLocal,
   applyPulled,
   live,
+  resetCursorAfterUpgrade,
   type ReplicaTables,
 } from '@/lib/sync/replicaState';
 
@@ -97,5 +98,18 @@ describe('applyLocal', () => {
     ]);
     expect(live(tables, 'meal_logs')).toEqual([]);
     expect(live(tables, 'unknown_table')).toEqual([]);
+  });
+});
+
+describe('resetCursorAfterUpgrade (MZY-525)', () => {
+  it('re-pulls from zero when an upgrade adds stores to an existing replica', () => {
+    // v1 -> v2 added the lifting tables: their rows are behind the old cursor.
+    expect(resetCursorAfterUpgrade(1, 5)).toBe(true);
+  });
+  it('keeps the cursor when nothing was created', () => {
+    expect(resetCursorAfterUpgrade(2, 0)).toBe(false);
+  });
+  it('a brand-new database already starts at zero', () => {
+    expect(resetCursorAfterUpgrade(0, 20)).toBe(false);
   });
 });
