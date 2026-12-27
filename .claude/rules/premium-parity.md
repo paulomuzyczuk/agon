@@ -71,6 +71,14 @@ on Agon's own data. Full build/verification narrative: tracked in Linear.
    `restTimer` (wall-clock rest, three-blink display), `progression` (double
    progression hints), `hintAdherence`, `workoutState` (reducer; a set's
    `rest_s` = measured seconds from its completion to the next set's start).
+   Screens (`app/lift`, `components/lift/`): Today, session overview, the live
+   workout and the summary (`/lift/summary?id=`, a query string so the page is
+   precached for offline). Reads come from the device replica; the workout in
+   progress is written to IndexedDB (`lib/lifting/activeSession.ts`) before each
+   await and every logged set goes through the sync outbox, so a session logged
+   offline syncs later. The screen is kept awake (Screen Wake Lock + the native
+   lock in the Android shell). `GET /api/lifting/today?date=` returns the plan's
+   lift for the athlete's local day.
 5. **Fueling & hydration model (runs + rides)** — `lib/fuelingModel.ts`
    (pure, unit-tested), shared by both activities (MZY-64). Intake = items
    (`run_fueling_items` / sibling `ride_fueling_items`) resolved against the

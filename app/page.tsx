@@ -17,6 +17,10 @@ export default function Home() {
       <nav className="tiles">
         <OpenStopSuggestions />
         <RecordTile />
+        <Link href="/lift" className="tile">
+          <h2>Lift →</h2>
+          <p>Today&apos;s workout: log sets, time your rest, follow progress hints</p>
+        </Link>
         <Link href="/training-load" className="tile">
           <h2>Training load →</h2>
           <p>Fitness, Fatigue &amp; Form (CTL / ATL / TSB)</p>

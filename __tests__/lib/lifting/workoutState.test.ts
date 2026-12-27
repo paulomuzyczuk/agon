@@ -15,11 +15,19 @@ const plan = {
   hintReps: 8,
 };
 
+let n = 0;
+const newId = () => `id-${++n}`;
+
 function fresh(): WorkoutState {
-  return startWorkout('s1', T0, [
-    { exercise: 'Bench', routineExerciseId: 're1', sets: [plan, plan, plan] },
-    { exercise: 'Row', routineExerciseId: 're2', sets: [plan, plan] },
-  ]);
+  return startWorkout(
+    's1',
+    T0,
+    [
+      { exercise: 'Bench', routineExerciseId: 're1', sets: [plan, plan, plan] },
+      { exercise: 'Row', routineExerciseId: 're2', sets: [plan, plan] },
+    ],
+    newId,
+  );
 }
 const run = (s: WorkoutState, ...a: WorkoutAction[]) =>
   a.reduce(workoutReducer, s);
@@ -187,7 +195,7 @@ describe('workout reducer', () => {
       { type: 'swapExercise', exercise: 0, to: 'Dumbbell press' },
       { type: 'swapExercise', exercise: 0, to: 'Push-ups' },
       { type: 'skipExercise', exercise: 1 },
-      { type: 'addSet', exercise: 0 },
+      { type: 'addSet', exercise: 0, id: 'extra' },
       { type: 'finish', now: T0 + 3_600_000 },
     );
     expect(s.exercises[0]).toMatchObject({
@@ -195,7 +203,10 @@ describe('workout reducer', () => {
       swappedFrom: 'Bench',
     });
     expect(s.exercises[0]!.sets).toHaveLength(4);
-    expect(s.exercises[0]!.sets[3]!.setNumber).toBe(4);
+    expect(s.exercises[0]!.sets[3]).toMatchObject({
+      setNumber: 4,
+      id: 'extra',
+    });
     expect(s.exercises[1]!.skipped).toBe(true);
     expect(s.endedAt).toBe(T0 + 3_600_000);
   });

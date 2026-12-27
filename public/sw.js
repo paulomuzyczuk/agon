@@ -6,7 +6,7 @@
  * IndexedDB (lib/sync/replica.ts); this only keeps pages and reads openable
  * without a network.
  *
- *   navigations      network-first, cached copy offline (/nutrition, /health
+ *   navigations      network-first, cached copy offline (/nutrition, /health, /lift
  *                    and /record are precached with their JS/CSS on install)
  *   /_next/static/*  cache-first — content-hashed, immutable
  *   GET /api/*       network-first, cached copy offline: the read-through
@@ -21,7 +21,7 @@ const VERSION = 'agon-v1';
 const PAGES = `${VERSION}-pages`;
 const STATIC = `${VERSION}-static`;
 const API = `${VERSION}-api`;
-const SHELL = ['/', '/nutrition', '/health', '/record'];
+const SHELL = ['/', '/nutrition', '/health', '/record', '/lift', '/lift/A', '/lift/B', '/lift/C', '/lift/session', '/lift/summary'];
 
 function cacheable(res) {
   return res && res.ok && res.status === 200 && !res.redirected && res.type === 'basic';

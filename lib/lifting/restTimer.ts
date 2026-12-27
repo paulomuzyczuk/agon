@@ -67,7 +67,9 @@ function clock(totalMs: number): string {
 }
 
 /** Everything the rest screen draws, from the rest and the current time. */
-export function restView(rest: Rest, now: number): RestView {
+export function restView(rest: Rest, nowMs: number): RestView {
+  // A render can carry a clock tick from just before the rest began: never show more than was prescribed.
+  const now = Math.max(nowMs, rest.startedAt);
   const left = signedRemainingMs(rest, now);
   if (left > 0)
     // Round up so the last second reads 0:01, not 0:00 (which means "over").

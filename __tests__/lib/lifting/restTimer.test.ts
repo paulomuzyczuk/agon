@@ -94,4 +94,9 @@ describe('rest timer', () => {
     });
     expect(restView(r, T0 + 3_000 + 12_000).text).toBe('+0:12');
   });
+
+  it('never shows more than the prescription when the clock tick predates the rest', () => {
+    const r = startRest(T0, 150);
+    expect(restView(r, T0 - 250).text).toBe('2:30');
+  });
 });

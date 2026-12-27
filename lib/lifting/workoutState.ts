@@ -11,6 +11,8 @@ import { type Rest, adjust, startRest } from './restTimer';
 // The last set of an exercise has no rest (null).
 
 export interface SetState {
+  /** Row id in lifting_sets (client-generated so the set can sync offline). */
+  id: string;
   setNumber: number;
   startedAt: number | null;
   completedAt: number | null;
@@ -27,6 +29,8 @@ export interface SetState {
 }
 
 export interface ExerciseState {
+  /** Row id in lifting_exercises. */
+  id: string;
   exercise: string;
   /** Prescription row this came from; null for an added ad-hoc exercise. */
   routineExerciseId: string | null;
@@ -67,7 +71,7 @@ export type WorkoutAction =
   | { type: 'adjustRest'; deltaMs: number }
   | { type: 'swapExercise'; exercise: number; to: string }
   | { type: 'skipExercise'; exercise: number }
-  | { type: 'addSet'; exercise: number; plan?: SetPlan }
+  | { type: 'addSet'; exercise: number; id: string; plan?: SetPlan }
   | { type: 'finish'; now: number };
 
 const NO_PLAN: SetPlan = {
@@ -77,8 +81,13 @@ const NO_PLAN: SetPlan = {
   hintReps: null,
 };
 
-export function newSet(setNumber: number, plan: SetPlan = NO_PLAN): SetState {
+export function newSet(
+  id: string,
+  setNumber: number,
+  plan: SetPlan = NO_PLAN,
+): SetState {
   return {
+    id,
     setNumber,
     startedAt: null,
     completedAt: null,
@@ -101,17 +110,19 @@ export function startWorkout(
   sessionId: string,
   now: number,
   planned: PlannedExercise[],
+  newId: () => string,
 ): WorkoutState {
   return {
     sessionId,
     startedAt: now,
     endedAt: null,
     exercises: planned.map((p) => ({
+      id: newId(),
       exercise: p.exercise,
       routineExerciseId: p.routineExerciseId,
       skipped: false,
       swappedFrom: null,
-      sets: p.sets.map((plan, i) => newSet(i + 1, plan)),
+      sets: p.sets.map((plan, i) => newSet(newId(), i + 1, plan)),
     })),
     rest: null,
   };
@@ -201,11 +212,12 @@ function logSet(
 function addSet(
   s: WorkoutState,
   exercise: number,
+  id: string,
   plan?: SetPlan,
 ): WorkoutState {
   return mapExercise(s, exercise, (e) => ({
     ...e,
-    sets: [...e.sets, newSet(e.sets.length + 1, plan)],
+    sets: [...e.sets, newSet(id, e.sets.length + 1, plan)],
   }));
 }
 
@@ -226,7 +238,7 @@ function exerciseAction(s: WorkoutState, a: ExerciseAction): WorkoutState {
     case 'skipExercise':
       return mapExercise(s, a.exercise, (e) => ({ ...e, skipped: true }));
     case 'addSet':
-      return addSet(s, a.exercise, a.plan);
+      return addSet(s, a.exercise, a.id, a.plan);
   }
 }
 
