@@ -1,3 +1,4 @@
+import { freshnessNotes, tablesToLines } from '@/lib/askContext';
 import {
   askAnswerSchema,
   buildAskInput,
@@ -69,14 +70,30 @@ function daysAgo(date: string | undefined, n: number): string {
 
 export const defaultLoaders: AskLoaders = {
   async blocks(date) {
+    const today = date ?? new Date().toISOString().slice(0, 10);
+    // Tables become labelled lines (lib/askContext.ts): small models misread wide tables.
+    const lines = (load: () => Promise<string>) => async () =>
+      tablesToLines(await load());
     const got = await Promise.all([
-      tryBlock('data freshness', dataFreshness),
-      tryBlock('weekly plan', () => weeklyPlan(date)),
-      tryBlock('wellness (sleep, HRV, resting HR)', () => wellnessSummary()),
-      tryBlock('training summary (last 28 days)', () =>
-        trainingSummary(daysAgo(date, 28), date),
+      tryBlock('data freshness', async () =>
+        freshnessNotes(await dataFreshness(), today),
       ),
-      tryBlock('latest runs', () => recentRuns(5)),
+      tryBlock(
+        'weekly plan',
+        lines(() => weeklyPlan(date)),
+      ),
+      tryBlock(
+        'wellness by day (newest first)',
+        lines(() => wellnessSummary()),
+      ),
+      tryBlock(
+        'training summary (last 28 days)',
+        lines(() => trainingSummary(daysAgo(date, 28), date)),
+      ),
+      tryBlock(
+        'latest runs',
+        lines(() => recentRuns(5)),
+      ),
     ]);
     return got.filter((b): b is ContextBlock => b !== null);
   },
