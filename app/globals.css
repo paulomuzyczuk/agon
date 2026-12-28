@@ -138,46 +138,6 @@ a {
   line-height: 1.5;
 }
 
-/* Home tile grid */
-.tiles {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-
-.tile {
-  display: block;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  padding: 1rem;
-}
-
-.tile h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1.05rem;
-  color: var(--text);
-}
-
-.tile p {
-  margin: 0;
-  font-size: 0.82rem;
-  color: var(--muted);
-}
-
-/* Unfinished-recordings count on the Record tile (MZY-287). */
-.tile-badge {
-  display: inline-block;
-  vertical-align: middle;
-  border: 1px solid var(--accent);
-  color: var(--accent-hi);
-  border-radius: 999px;
-  padding: 0 0.45rem;
-  font-size: 0.68rem;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
 /* Race predictions list */
 .pred-list {
   list-style: none;
@@ -1381,4 +1341,45 @@ a {
   background: rgba(198, 113, 57, 0.16);
   color: var(--accent-hi);
   border-color: var(--accent);
+}
+
+/* Home page, approach D (MZY-615): date, one-sentence verdict, reminders, notes. */
+.home-date {
+  margin: 0.25rem 0 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-hi);
+}
+.home-verdict {
+  margin: 0 0 1rem;
+  font-size: 2.1rem;
+  line-height: 1.12;
+}
+.home-verdict .accent {
+  color: var(--accent-hi);
+}
+.home-reminders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.home-reminder {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--raised);
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.75rem;
+}
+.home-notes {
+  margin-bottom: 1rem;
+}
+.note-dot.ok {
+  background: var(--sage-hi);
 }
