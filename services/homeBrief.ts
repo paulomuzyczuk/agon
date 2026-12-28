@@ -13,7 +13,7 @@ function daysBefore(dateISO: string, n: number): string {
 
 export async function getHomeBrief(date: string): Promise<HomeBrief> {
   const since = daysBefore(date, 1);
-  const [planned, weight, sleep] = await Promise.all([
+  const [planned, weight, sleep, naps] = await Promise.all([
     query<{
       session_kind: string;
       description: string | null;
@@ -50,8 +50,15 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
               bool_and(source = 'manual') AS manual
          FROM public.sleep_sessions_effective
         WHERE date BETWEEN $1::date AND $2::date AND minutes_asleep > 0
+          AND is_main_sleep IS DISTINCT FROM false
         GROUP BY date ORDER BY date DESC LIMIT 1`,
       [since, date],
+    ),
+    // Naps are kept apart from the night (MZY-653): "last night" must not include them.
+    query<{ minutes: string | null }>(
+      `SELECT sum(minutes_asleep) AS minutes FROM public.sleep_sessions_effective
+        WHERE date = $1::date AND is_main_sleep = false AND minutes_asleep > 0`,
+      [date],
     ),
   ]);
   const night = sleep.rows[0];
@@ -74,6 +81,7 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
             ? { deep: Number(night.deep), light: Number(night.light), rem: Number(night.rem) }
             : null,
           manual: night.manual,
+          napMinutes: Number(naps.rows[0]?.minutes ?? 0),
         }
       : null,
     lastWeightDate: weight.rows[0]?.last ?? null,

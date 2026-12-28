@@ -130,8 +130,11 @@ prints its own).
   write only `source = 'manual'` (the whitelist rejects anything else); the device
   feed's upsert runs as origin `machine` and skips unchanged rows so `sync_seq` does
   not churn. **Readers use `public.sleep_sessions_effective`**, the one place for
-  the rule "a manual night counts only for a date with no ingested night" (the
-  measured night wins, hours are never doubled). Entry: `SleepEntryForm` on
+  the rule "a manual session counts only when no ingested session overlaps it in
+  time" (measured sleep wins, hours are never doubled; a manual nap next to a
+  measured night both count, MZY-653). A nap is `is_main_sleep = false` with a
+  fresh id each time; "last night" on Home excludes naps and shows them as a
+  "+ nap" line (a feed session with no main-sleep flag counts as night). Entry: `SleepEntryForm` on
   `/wellness` (`lib/sleepEntry.ts` computes minutes across midnight and DST from
   real instants); the home page shows last night's card and a reminder when absent.
   The Wellness chart and the dbt marts catch up at the next `dbt build`.

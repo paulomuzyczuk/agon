@@ -4,7 +4,8 @@
 -- Day efficiency is DERIVED from the summed asleep/in-bed minutes rather than
 -- averaging per-session percentages (there is no reliable per-day summary field).
 -- Reads sleep_sessions_effective (MZY-652): deleted nights are gone and a manual
--- night counts only for a date with no ingested night, so hours are never doubled.
+-- session counts only when no ingested session overlaps it in time, so hours are never doubled
+-- (MZY-653). Day-level sleep includes naps.
 -- Grain: one row per day.
 
 select

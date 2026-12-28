@@ -23,6 +23,8 @@ export interface SleepNight {
   stages: { deep: number; light: number; rem: number } | null;
   /** True for a night entered by hand. */
   manual: boolean;
+  /** Minutes of naps taken on the brief's date (not part of the night). */
+  napMinutes: number;
 }
 
 export interface HomeBrief {
