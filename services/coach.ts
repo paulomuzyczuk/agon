@@ -1,4 +1,4 @@
-import { askAnswerSchema, type VaultExcerpt } from '@/lib/ask';
+import type { VaultExcerpt } from '@/lib/ask';
 import {
   buildCoachInput,
   searchTerms,
@@ -12,6 +12,14 @@ import {
   type CoachMessageRequest,
 } from '@/lib/coach';
 import type { ModelEntry, ModelStatus } from '@/lib/coachModels';
+import {
+  coachAnswerSchema,
+  proposalDroppedNote,
+  validatePlanProposal,
+  type StoredPlanProposal,
+} from '@/lib/coachProposal';
+import { loadCoachContext, type CoachContext, type CoachContextLoader } from '@/services/coachContext';
+import { storeProposal } from '@/services/coachProposals';
 import { defaultLoaders, withTimeout, type AskLoaders } from '@/services/ask';
 import {
   addUserMessage,
@@ -28,8 +36,9 @@ import { getCompletionClient, type LlmCompletionClient } from '@/services/llm';
 import { leonidasPrompt } from '@/services/llm/prompts';
 import { logger } from '@/services/logger';
 
-// Leonidas 1/3 (MZY-661): one question in a thread, one answer from the sports-
-// science vault, written by the model the athlete picked for THIS answer.
+// Leonidas (MZY-661, MZY-663): one question in a thread, one answer from the sports-
+// science vault and the athlete's own data, written by the model the athlete picked
+// for THIS answer. It may carry a proposed plan change; it never makes one.
 //
 // The rules that matter, all enforced here and tested:
 //  - exactly one model is called, the one named in the request. A failure is
@@ -38,7 +47,11 @@ import { logger } from '@/services/logger';
 //  - the reply row is written before the call, so a remote attempt is counted
 //    (and capped) even if it never returns.
 //  - with no vault page on the question, no model is called at all.
-//  - only vault pages, the typed questions and the conversation are sent.
+//  - only vault pages, the typed questions, the conversation and the bounded data
+//    blocks of lib/coachContext.ts are sent; with a remote model that is the trust
+//    boundary, crossed only because the athlete picked that model for this answer.
+//  - a proposal is stored as pending and changes nothing; Apply is a separate request
+//    (services/coachProposals.ts).
 
 const MODEL_TIMEOUT_MS = 120_000;
 
@@ -57,6 +70,8 @@ export interface CoachDeps {
   env?: Record<string, string | undefined>;
   probes?: ModelProbes;
   loaders?: Pick<AskLoaders, 'vault'>;
+  /** The athlete's data for this question; defaults to the database. */
+  context?: CoachContextLoader;
   clientFor?: (e: ModelEntry) => LlmCompletionClient;
   timeoutMs?: number;
   remoteCap?: number | null;
@@ -83,28 +98,58 @@ function describeFailure(err: unknown): { status: number; message: string } {
   return { status: 502, message: 'the model returned an answer that could not be used' };
 }
 
+interface ModelResult {
+  outcome: 'answered' | 'withheld';
+  content: string;
+  sources: string[];
+  proposal: StoredPlanProposal | null;
+}
+
 async function runModel(args: {
   model: ModelStatus;
   question: string;
   history: ChatTurn[];
   excerpts: VaultExcerpt[];
+  context: CoachContext;
   deps: CoachDeps;
-}) {
-  const { model, question, history, excerpts, deps } = args;
-  const { text, excerptsSent } = buildCoachInput({ question, history, excerpts });
+}): Promise<ModelResult> {
+  const { model, question, history, excerpts, context, deps } = args;
+  const { text, excerptsSent, dataSent } = buildCoachInput({
+    question,
+    history,
+    excerpts,
+    blocks: context.blocks,
+    today: context.today,
+  });
   const client = (deps.clientFor ?? ((e) => getCompletionClient(completionConfigFor(e, deps.env))))(model);
   const raw = await withTimeout(
-    client.complete({ prompt: leonidasPrompt, input: text, schema: askAnswerSchema }),
+    client.complete({ prompt: leonidasPrompt, input: text, schema: coachAnswerSchema }),
     deps.timeoutMs ?? MODEL_TIMEOUT_MS,
   );
-  const supporting = [...excerptsSent.map((e) => e.text), question, ...history.map((t) => t.content)];
+  const supporting = [
+    ...excerptsSent.map((e) => e.text),
+    ...dataSent,
+    question,
+    ...history.map((t) => t.content),
+  ];
   const bad = unsupportedNumbers(raw.answer, supporting);
-  if (bad.length > 0) return { outcome: 'withheld' as const, content: withheldReply(bad), sources: [] };
-  return {
-    outcome: 'answered' as const,
-    content: raw.answer,
-    sources: validSources(raw.sources, excerptsSent),
-  };
+  if (bad.length > 0) return { outcome: 'withheld', content: withheldReply(bad), sources: [], proposal: null };
+
+  let content = raw.answer;
+  let proposal: StoredPlanProposal | null = null;
+  if (raw.proposal) {
+    const verdict = validatePlanProposal({
+      draft: raw.proposal,
+      sessions: context.sessions,
+      conditions: context.conditions,
+      today: context.today,
+      excerptsSent,
+      supportingTexts: supporting,
+    });
+    if (verdict.ok) proposal = verdict.proposal;
+    else content = `${content}\n\n${proposalDroppedNote(verdict.reason)}`;
+  }
+  return { outcome: 'answered', content, sources: validSources(raw.sources, excerptsSent), proposal };
 }
 
 /** Everything that can refuse the request before anything is written or called. */
@@ -120,6 +165,15 @@ async function preflight(req: CoachMessageRequest, deps: CoachDeps): Promise<Mod
 async function replyVaultEmpty(base: Omit<AssistantStart, 'provider' | 'model' | 'remote'>): Promise<void> {
   const id = await startAssistantMessage({ ...base, provider: null, model: null, remote: null });
   await finishAssistantMessage(id, { outcome: 'vault_empty', content: VAULT_EMPTY_REPLY });
+}
+
+/** A proposal that cannot be stored is logged, not fatal: the answer is already written. */
+async function keepProposal(messageId: string, proposal: StoredPlanProposal): Promise<void> {
+  try {
+    await storeProposal(messageId, proposal);
+  } catch (err) {
+    logger.error('coach proposal not stored', { route: '/api/coach/messages' }, err);
+  }
 }
 
 export async function askLeonidas(req: CoachMessageRequest, deps: CoachDeps = {}): Promise<CoachReply> {
@@ -138,6 +192,8 @@ export async function askLeonidas(req: CoachMessageRequest, deps: CoachDeps = {}
     return { threadId, messages: await getMessages(threadId) };
   }
 
+  const today = req.date ?? new Date().toISOString().slice(0, 10);
+  const context = await (deps.context ?? loadCoachContext)(today);
   const id = await startAssistantMessage({
     ...base,
     provider: model.provider,
@@ -145,8 +201,9 @@ export async function askLeonidas(req: CoachMessageRequest, deps: CoachDeps = {}
     remote: model.remote,
   });
   try {
-    const done = await runModel({ model, question: req.question, history, excerpts, deps });
+    const done = await runModel({ model, question: req.question, history, excerpts, context, deps });
     await finishAssistantMessage(id, { ...done, durationMs: Date.now() - started });
+    if (done.proposal) await keepProposal(id, done.proposal);
     // Sizes and timing only: the question and the answer are health-adjacent.
     logger.info('coach answered', {
       route: '/api/coach/messages',
@@ -155,6 +212,7 @@ export async function askLeonidas(req: CoachMessageRequest, deps: CoachDeps = {}
       outcome: done.outcome,
       questionChars: req.question.length,
       answerChars: done.content.length,
+      proposed: done.proposal !== null,
       durationMs: Date.now() - started,
     });
     return { threadId, messages: await getMessages(threadId) };

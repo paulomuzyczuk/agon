@@ -1,5 +1,7 @@
 import { query } from './db';
 import type { CoachMessage, CoachOutcome, CoachThread } from '../lib/coach';
+import type { CoachProposalView } from '../lib/coachProposal';
+import { proposalsByMessage } from './coachProposals';
 
 // Persistence of the coach chat (MZY-661): plain SQL over coach_threads and
 // coach_messages. Server-only tables; nothing here is synced.
@@ -20,7 +22,7 @@ type MessageRow = {
   created_at: string;
 };
 
-const toMessage = (r: MessageRow): CoachMessage => ({
+const toMessage = (r: MessageRow, proposal: CoachProposalView | null): CoachMessage => ({
   id: r.id,
   role: r.role,
   content: r.content,
@@ -31,6 +33,7 @@ const toMessage = (r: MessageRow): CoachMessage => ({
   sources: Array.isArray(r.sources) ? r.sources : [],
   error: r.error,
   createdAt: new Date(r.created_at).toISOString(),
+  proposal,
 });
 
 export async function listThreads(limit = 50): Promise<CoachThread[]> {
@@ -73,7 +76,8 @@ export async function getMessages(threadId: string): Promise<CoachMessage[]> {
        FROM public.coach_messages WHERE thread_id = $1 ORDER BY created_at, role DESC, id`,
     [threadId],
   );
-  return rows.map(toMessage);
+  const proposals = await proposalsByMessage(rows.filter((r) => r.role === 'assistant').map((r) => r.id));
+  return rows.map((r) => toMessage(r, proposals.get(r.id) ?? null));
 }
 
 export async function addUserMessage(threadId: string, content: string): Promise<string> {

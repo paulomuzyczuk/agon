@@ -101,16 +101,33 @@ describe('threadTitle', () => {
   });
 });
 
+describe('unsupportedNumbers and dates', () => {
+  it('does not let a date in the data vouch for its month or day, and does not flag a date in the answer', () => {
+    const data = ['S1 | Mon 2026-12-28 | run | Easy run | 8 km'];
+    expect(unsupportedNumbers('Do 12 km.', data)).toEqual(['12']);
+    expect(unsupportedNumbers('Do 8 km on 2026-12-28.', data)).toEqual([]);
+  });
+});
+
 describe('leonidasPrompt', () => {
   it('is versioned and carries the persona and the guards', () => {
-    expect(leonidasPrompt).toMatchObject({ id: 'leonidas', version: 'v1' });
+    expect(leonidasPrompt).toMatchObject({ id: 'leonidas', version: 'v2' });
     const s = leonidasPrompt.system;
     expect(s).toContain('You are Leonidas');
     expect(s).toMatch(/No cheerleading/);
     expect(s).toMatch(/no emoji/i);
     expect(s).toMatch(/Do not diagnose/);
-    expect(s).toMatch(/A number may appear only if it is written in the NOTES/);
+    expect(s).toMatch(/A number may appear only if it is written in the NOTES, in THE ATHLETE'S DATA or in the question/);
     expect(s).toMatch(/the vault does not cover it/);
     expect(s).toMatch(/Never copy a passage/);
+  });
+
+  it('keeps a proposal a suggestion: refs only, never a higher load, evidence required, nothing changes until Apply', () => {
+    const s = leonidasPrompt.system;
+    expect(s).toMatch(/ref \(S1, S2/);
+    expect(s).toMatch(/Never raise a load/);
+    expect(s).toMatch(/a proposal without a supporting note is not allowed/);
+    expect(s).toMatch(/nothing changes until the athlete taps Apply/);
+    expect(s).toMatch(/cannot see their diet/);
   });
 });
