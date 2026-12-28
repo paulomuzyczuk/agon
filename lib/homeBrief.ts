@@ -1,3 +1,4 @@
+import type { HomeHintNote, KneeNote } from './homeLift';
 import type { Readiness } from './readiness';
 
 // Home page brief (MZY-615, approach D): the date line, a one-sentence verdict
@@ -55,6 +56,10 @@ export interface HomeBrief {
   readiness: Readiness;
   week: WeekDistance | null;
   lastActivity: LastActivity | null;
+  /** Progress hint for the lift planned today, or null. */
+  hint: HomeHintNote | null;
+  /** The knee note, or null with no injury and no recent check. */
+  knee: KneeNote | null;
 }
 
 export interface IllnessToday {

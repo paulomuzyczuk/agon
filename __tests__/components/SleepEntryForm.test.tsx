@@ -26,7 +26,7 @@ describe('SleepEntryForm', () => {
 });
 
 describe('home sleep card', () => {
-  const base: HomeBrief = { date: '2031-06-02', planned: [], sleep: null, lastWeightDate: '2031-06-01', readiness: NO_READINESS, week: null, lastActivity: null };
+  const base: HomeBrief = { date: '2031-06-02', planned: [], sleep: null, lastWeightDate: '2031-06-01', readiness: NO_READINESS, week: null, lastActivity: null, hint: null, knee: null };
   const render = (b: HomeBrief) => renderToStaticMarkup(<HomeBriefView brief={b} illnesses={[]} hour={9} />);
   it('shows hours and a stage bar for a staged night', () => {
     const out = render({

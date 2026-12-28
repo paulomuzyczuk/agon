@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { HomeHintNote, KneeNote } from '@/lib/homeLift';
 import {
   dateLine,
   lastActivityText,
@@ -45,6 +46,40 @@ export function LastActivityNote({ activity }: { activity: LastActivity }) {
       <Link href={chip.href} className="note-chip">
         {chip.label}
       </Link>
+    </div>
+  );
+}
+
+/** Progress hint for tonight's lift (Figma: orange dot, chip into the lift). */
+export function HintNote({ hint }: { hint: HomeHintNote }) {
+  return (
+    <div className="note-card" data-testid="hint-note">
+      <p className="note-title">
+        <span className="note-dot" aria-hidden />
+        {hint.title}
+      </p>
+      <p className="note-text">{hint.text}</p>
+      <Link href={`/lift/${hint.routine}`} className="note-chip">
+        Open Lift {hint.routine} →
+      </Link>
+    </div>
+  );
+}
+
+/** Knee check of the last lifts and the home-physio schedule. */
+export function KneeNoteCard({ knee }: { knee: KneeNote }) {
+  return (
+    <div className="note-card" data-testid="knee-note">
+      <p className="note-title">
+        <span className={`note-dot${knee.attention ? '' : ' ok'}`} aria-hidden />
+        {knee.title}
+      </p>
+      <p className="note-text">{knee.text}</p>
+      {knee.physioChip && (
+        <Link href="/lift/physio" className="note-chip">
+          Log physio →
+        </Link>
+      )}
     </div>
   );
 }

@@ -15,6 +15,8 @@ const brief: HomeBrief = {
   readiness: NO_READINESS,
   week: null,
   lastActivity: null,
+  hint: null,
+  knee: null,
 };
 const flu: IllnessSummary = {
   id: 'zz-1',
@@ -59,6 +61,30 @@ describe('HomeBriefView', () => {
     expect(out).toContain('plan is not available');
     expect(out).toContain('data-testid="active-illness"');
     expect(out).not.toContain('data-testid="reminders"');
+  });
+  it('shows the progress hint in place of the lift session note, in the Figma order', () => {
+    const b: HomeBrief = {
+      ...brief,
+      hint: { routine: 'C', title: 'Progress hint: zz raise 8 kg × 12', text: 'Last time 12, 11 at 8 kg.' },
+      knee: { title: 'Knee: fine on the last 3 lifts', text: 'Home physio is on for Monday.', attention: false, physioChip: true },
+      week: { plannedKm: 65, doneKm: 42, next: null },
+    };
+    const out = html(b);
+    expect(out).toContain('data-testid="hint-note"');
+    expect(out).toContain('href="/lift/C"');
+    expect(out).not.toContain('data-testid="planned-session"');
+    expect(out).toContain('href="/lift/physio"');
+    const order = ['hint-note', 'week-note', 'knee-note'].map((t) => out.indexOf(`data-testid="${t}"`));
+    expect(order).toEqual([...order].sort((a, c) => a - c));
+    expect(order.every((i) => i > 0)).toBe(true);
+  });
+  it('shows the knee note without the physio chip once physio is logged', () => {
+    const out = html({
+      ...brief,
+      knee: { title: 'Knee: sore at the last lift', text: 'Home physio done today.', attention: true, physioChip: false },
+    });
+    expect(out).toContain('Knee: sore at the last lift');
+    expect(out).not.toContain('Log physio');
   });
   it('has no destination tiles any more', () => {
     expect(html(brief)).not.toContain('class="tile"');

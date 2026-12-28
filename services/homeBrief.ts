@@ -2,6 +2,7 @@ import { query } from './db';
 import type { HomeBrief } from '../lib/homeBrief';
 import { getReadiness } from './homeReadiness';
 import { getLastActivity, getWeekDistance } from './homeWeek';
+import { getHintNote, getKneeNote } from './homeLift';
 
 // Read side of the home page (MZY-615): what the plan says for the athlete's
 // local day, whether last night's sleep arrived and when weight was last logged.
@@ -15,7 +16,7 @@ function daysBefore(dateISO: string, n: number): string {
 
 export async function getHomeBrief(date: string): Promise<HomeBrief> {
   const since = daysBefore(date, 1);
-  const [planned, weight, sleep, naps, readiness, week, lastActivity] = await Promise.all([
+  const [planned, weight, sleep, naps, readiness, week, lastActivity, knee] = await Promise.all([
     query<{
       session_kind: string;
       description: string | null;
@@ -65,17 +66,20 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
     getReadiness(date),
     getWeekDistance(date),
     getLastActivity(date),
+    getKneeNote(date),
   ]);
+  const plannedToday = planned.rows.map((r) => ({
+    kind: r.session_kind,
+    description: r.description,
+    startTime: r.start,
+    status: r.status,
+  }));
+  const hint = await getHintNote(date, plannedToday);
   const night = sleep.rows[0];
   const staged = night && night.deep != null && night.light != null && night.rem != null;
   return {
     date,
-    planned: planned.rows.map((r) => ({
-      kind: r.session_kind,
-      description: r.description,
-      startTime: r.start,
-      status: r.status,
-    })),
+    planned: plannedToday,
     sleep: night
       ? {
           date: night.date,
@@ -93,5 +97,7 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
     readiness,
     week,
     lastActivity,
+    hint,
+    knee,
   };
 }
