@@ -6,7 +6,9 @@ import {
   sessionTitle,
   type HomeBrief,
   type PlannedToday,
+  type SleepNight,
 } from '@/lib/homeBrief';
+import { fmtHoursMin } from '@/lib/sleepEntry';
 import { ILLNESS_KIND_LABELS, illnessDayCount, type IllnessSummary } from '@/lib/illness';
 import { ActiveIllnessNotes } from './ActiveIllnessNote';
 
@@ -28,6 +30,41 @@ function ReminderIcon({ k }: { k: 'sleep' | 'weight' }) {
 }
 
 const SHORT: Record<'sleep' | 'weight', string> = { sleep: 'Sleep', weight: 'Weight' };
+
+function clock(iso: string): string {
+  return new Date(iso).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
+/** Last night's sleep (Figma: hours, stage bar, bed to wake time). Staged only when the source stages it. */
+function SleepCard({ sleep }: { sleep: SleepNight }) {
+  const st = sleep.stages;
+  const total = st ? st.deep + st.light + st.rem : 0;
+  return (
+    <div className="note-card sleep-card" data-testid="sleep-card">
+      <div className="sleep-head">
+        <span className="sleep-label">Last night{sleep.manual ? ' · logged by hand' : ''}</span>
+        <span className="sleep-hours">{fmtHoursMin(sleep.minutes)}</span>
+      </div>
+      {st && total > 0 && (
+        <div className="sleep-stages" aria-label="Sleep stages">
+          <span className="deep" style={{ flex: st.deep }} />
+          <span className="rem" style={{ flex: st.rem }} />
+          <span className="light" style={{ flex: st.light }} />
+        </div>
+      )}
+      {sleep.startAt && sleep.endAt && (
+        <p className="note-text" style={{ marginBottom: 0 }}>
+          {clock(sleep.startAt)} to {clock(sleep.endAt)}
+          {st ? ` · deep ${fmtHoursMin(st.deep)}` : ''}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function sessionChip(s: PlannedToday): { href: string; label: string } {
   return s.kind === 'lift'
@@ -108,6 +145,7 @@ export function HomeBriefView({
           ))}
         </div>
       )}
+      {brief?.sleep && <SleepCard sleep={brief.sleep} />}
       <div className="home-notes">
         {sessions.map((s, n) => (
           <SessionNote key={n} s={s} />

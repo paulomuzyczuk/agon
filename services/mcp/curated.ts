@@ -265,7 +265,7 @@ export async function dataFreshness(): Promise<string> {
      UNION ALL SELECT 'lifting_sessions', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.lifting_sessions WHERE deleted_at IS NULL
      UNION ALL SELECT 'body_metrics', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.body_metrics
      UNION ALL SELECT 'daily_activity', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.daily_activity
-     UNION ALL SELECT 'sleep_sessions', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.sleep_sessions
+     UNION ALL SELECT 'sleep_sessions', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.sleep_sessions WHERE source <> 'manual' AND deleted_at IS NULL
      UNION ALL SELECT 'hrv_daily', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.hrv_daily
      UNION ALL SELECT 'nutrition_days', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.nutrition_days
      UNION ALL SELECT 'planned_sessions', to_char(max(date),'YYYY-MM-DD'), count(*)::text FROM public.planned_sessions

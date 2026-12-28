@@ -58,8 +58,8 @@ describe('getHomeBrief', () => {
        VALUES ('2031-06-05','manual', 9100001, 400,'zz-home-s1'), ('2031-06-05','manual', 9100002, 30,'zz-home-s2'),
               ('2031-06-01','manual', 9100003, 450,'zz-home-s3')`,
     );
-    expect((await getHomeBrief('2031-06-05')).sleep).toEqual({ date: '2031-06-05', minutes: 430 });
-    expect((await getHomeBrief('2031-06-06')).sleep).toEqual({ date: '2031-06-05', minutes: 430 }); // yesterday still counts
+    expect((await getHomeBrief('2031-06-05')).sleep).toMatchObject({ date: '2031-06-05', minutes: 430 });
+    expect((await getHomeBrief('2031-06-06')).sleep).toMatchObject({ date: '2031-06-05', minutes: 430 }); // yesterday still counts
     expect((await getHomeBrief('2031-06-07')).sleep).toBeNull(); // too old
   });
   it('a day with no weight in 7 days asks for it', async () => {

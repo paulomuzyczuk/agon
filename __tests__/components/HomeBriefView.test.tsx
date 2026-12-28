@@ -42,7 +42,7 @@ describe('HomeBriefView', () => {
   it('puts a small reminder where data is missing, linking to where it lives', () => {
     const out = html(brief);
     expect(out).toContain('aria-label="No sleep data for last night"');
-    expect(out).toContain('href="/wellness"');
+    expect(out).toContain('href="/wellness#log-sleep"');
     expect(out).not.toContain('No weight');
   });
   it('shows the active illness in the verdict and as a note card', () => {

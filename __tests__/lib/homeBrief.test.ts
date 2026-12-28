@@ -85,14 +85,16 @@ describe('buildReminders', () => {
   const base: HomeBrief = {
     date: '2031-06-10',
     planned: [],
-    sleep: { date: '2031-06-10', minutes: 430 },
+    sleep: { date: '2031-06-10', minutes: 430, startAt: null, endAt: null, stages: null, manual: false },
     lastWeightDate: '2031-06-08',
   };
   it('lists nothing when the data is there', () => {
     expect(buildReminders(base)).toEqual([]);
   });
   it('asks for sleep when last night has no data', () => {
-    expect(buildReminders({ ...base, sleep: null }).map((r) => r.key)).toEqual(['sleep']);
+    const r = buildReminders({ ...base, sleep: null });
+    expect(r.map((x) => x.key)).toEqual(['sleep']);
+    expect(r[0]!.href).toBe('/wellness#log-sleep'); // opens the entry form (MZY-652)
   });
   it('asks for weight after 7 days, naming the age, or when none exists', () => {
     const old = buildReminders({ ...base, lastWeightDate: '2031-06-01' });

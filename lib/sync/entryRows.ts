@@ -422,6 +422,46 @@ export function wholeTemplateRows(
   });
 }
 
+/**
+ * A night logged by hand (MZY-652). `existingId` is the manual night already on
+ * that date, if any: writing to its id updates it in place, so one date never
+ * holds two manual nights (their hours would add up).
+ */
+export function manualSleepRows(
+  input: {
+    date: string;
+    night: {
+      startAt: string;
+      endAt: string;
+      timeInBed: number;
+      minutesAsleep: number;
+      minutesAwake: number;
+    };
+    notes?: string;
+    existingId?: string | null;
+  },
+  newId: NewId,
+): SyncRow[] {
+  return [
+    {
+      table: 'sleep_sessions',
+      id: input.existingId ?? newId(),
+      values: {
+        date: input.date,
+        source: 'manual',
+        start_at: input.night.startAt,
+        end_at: input.night.endAt,
+        is_main_sleep: true,
+        minutes_asleep: input.night.minutesAsleep,
+        minutes_awake: input.night.minutesAwake,
+        time_in_bed: input.night.timeInBed,
+        notes: opt(input.notes),
+        deleted_at: null,
+      },
+    },
+  ];
+}
+
 /** Undo a logged meal: a tombstone, stamped with the device time. */
 export function deleteRows(
   table: string,

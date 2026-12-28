@@ -125,6 +125,16 @@ prints its own).
   `pastIllnesses` in the health read model, MCP `illness_log`, an "illness"
   block in Ask Agon (no free-text notes go to the model). A log, not a
   diagnosis. Readiness / training-plan interaction is a follow-up.
+- **Sleep by hand** (MZY-652) — `sleep_sessions` is also in the local-first sync
+  (`notes` column, `sync_seq`/`field_hlc`/`edit_origin`/`deleted_at`). A device may
+  write only `source = 'manual'` (the whitelist rejects anything else); the device
+  feed's upsert runs as origin `machine` and skips unchanged rows so `sync_seq` does
+  not churn. **Readers use `public.sleep_sessions_effective`**, the one place for
+  the rule "a manual night counts only for a date with no ingested night" (the
+  measured night wins, hours are never doubled). Entry: `SleepEntryForm` on
+  `/wellness` (`lib/sleepEntry.ts` computes minutes across midnight and DST from
+  real instants); the home page shows last night's card and a reminder when absent.
+  The Wellness chart and the dbt marts catch up at the next `dbt build`.
 - **`medical_visits`** — doctor/dentist/specialist appointments: provider,
   reason, findings, optional `follow_up_date`. `visit_type` is open text (a
   dental checkup is just a visit_type, not a separate table).
