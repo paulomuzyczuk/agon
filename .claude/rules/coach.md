@@ -11,9 +11,12 @@ paths:
   - "migrations/20261228100000_coach_proposals.sql"
   - "lib/coachContext.ts"
   - "lib/coachProposal.ts"
+  - "lib/coachDiet.ts"
+  - "services/coachDiet.ts"
+  - "migrations/20261228110000_coach_diet_markers.sql"
 ---
 
-# Coach (Leonidas) — MZY-657 / MZY-661 / MZY-663
+# Coach (Leonidas) — MZY-657 / MZY-661 / MZY-663 / MZY-662
 
 Read `docs/self-hosting/coach.md` for the behaviour. The rules that must survive
 a refactor (each has a test in `__tests__/integration/coach.test.ts` or `coachProposals.test.ts`):
@@ -28,9 +31,10 @@ a refactor (each has a test in `__tests__/integration/coach.test.ts` or `coachPr
   bounded data blocks of `lib/coachContext.ts` (plan titles and targets, load totals,
   readiness inputs, sleep minutes, kind/status/severity/onset of open illness and
   injury). Structured fields only: no illness or injury notes, symptoms, session
-  detail lines, labs, meals or body measurements; the shapes have no field for them.
-  Adding any new source (diet, MZY-662) crosses the trust boundary again: redo the
-  four threat-model answers for the remote case, and keep it free of free text.
+  detail lines or labs; the shapes have no field for them. Diet data is added only
+  for a question about food (below). Adding any new source crosses the trust
+  boundary again: redo the four threat-model answers for the remote case, and keep
+  it free of free text.
 - **A proposal changes nothing.** The model names a session by ref (S1, S2, ...) from
   the plan block, never a row id. `validatePlanProposal` (lib/coachProposal.ts) drops
   it unless: the ref was shown, a move is within today..+14 days, a distance is only
@@ -39,6 +43,27 @@ a refactor (each has a test in `__tests__/integration/coach.test.ts` or `coachPr
   the server, never the model. The only write is `POST /api/coach/proposals/:id`
   `apply`, through `upsertAdjustment` (session_adjustments), replay-safe (claim the
   row `pending -> applied` first), stale-checked against the session as it was.
+- **Diet data goes to a model only for a question about food** (`wantsDiet`): goals
+  (key, value, unit), usual meals with refs, catalog names, 7 days of logged intake,
+  the last 4 weigh-ins. Never goal or meal notes, and never the health records
+  (allergies, conditions, medications): those are matched on the server
+  (`healthNote`), which adds the card's note and refuses to ADD a food named like an
+  allergy. A diet proposal made on a question that was not about food is dropped.
+- **Diet proposals have size rails, not targets**: a goal moves by at most
+  `GOAL_STEP_MAX` (20 percent) per proposal, a `_min`/`_max` pair never crosses, a food
+  must be an exact catalog name, and every number must be in the data or a sent page.
+  Apply is claim-first and stale-checked like the plan one (`StaleProposal`).
+- **A re-seed must not undo an applied change.** `nutrition_goals.source = 'coach'` and
+  `meal_templates.coach_edited_at` mark what the coach changed; `upsertNutritionGoal` and
+  `upsertMealTemplate` skip those rows (and the seed scripts say so). Anything new that
+  overwrites seeded data needs the same guard.
+- **The Meals calendar is not driven by templates.** Its standing events come from
+  constants in `scripts/mealCalendarSlots.ts`; an applied meal change does not touch it
+  and the card says so. Do not claim otherwise.
+- **The prompt must fit Ollama's 4096-token window.** The persona prompt is ~2.8k chars
+  and the input is capped at `COACH_PROMPT_BUDGET_CHARS` (7000); the data yields to the
+  vault notes (`NOTES_MIN_CHARS`). Raise `num_ctx` before raising a cap; a prompt over
+  the window silently loses its START (the persona and the rules).
 - **ISO dates never vouch for numbers** (`unsupportedNumbers` sets them aside on both
   sides): otherwise the "12" in 2026-12-28 would make any 12 in an answer "sourced".
 - Credentials go only to their own provider (`completionConfigFor`): the Ollama URL
