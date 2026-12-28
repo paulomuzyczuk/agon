@@ -80,6 +80,13 @@ describe('runDueReminders', () => {
     expect(s.sent).toEqual(['zz-early']);
     expect(await run('2031-01-15T09:00:00Z')).toEqual({ sent: 0, skipped: 0, failed: 0 }); // an hour late
   });
+  it('a rule on both channels is sent once by the server (the phone side is its own), a phone-only rule never', async () => {
+    await addRule({ title: 'zz-both', channels: ['telegram', 'device'] });
+    await addRule({ title: 'zz-phone-only', channels: ['device'] });
+    const s = sender();
+    expect((await runDueReminders({ now: () => NOON('2031-01-15T08:00:10Z'), tz: TZ, send: s.send })).sent).toBe(1);
+    expect(s.sent).toEqual(['zz-both']);
+  });
   it('a weekly rule fires on its day only', async () => {
     await addRule({ title: 'zz-wed', days: [3], time: '19:00' });
     const s = sender();
@@ -146,6 +153,15 @@ describe('rules through the sync, and the history route', () => {
     // Pausing it from the phone stops it.
     await send([{ table: 'notification_rules', id, values: { enabled: false } }], 5000);
     expect((await runDueReminders({ now: () => NOON('2031-06-11T17:00:10Z'), tz: TZ, send: s.send })).sent).toBe(0);
+  });
+  it('a rule built for the phone keeps its channel through the sync', async () => {
+    const id = '44444444-4444-4444-8444-aaaaaaaaaaa5';
+    const rows = reminderRows({ title: 'zz-phone-rule', daysOfWeek: [], timeOfDay: '09:00', skipIf: 'none', channels: ['device'] }, null, () => id);
+    expect((await send(rows, 20_000)).every((r) => r.status === 'applied')).toBe(true);
+    const { rows: got } = await query(`SELECT channels FROM public.notification_rules WHERE id = $1`, [id]);
+    expect(got).toEqual([{ channels: ['device'] }]);
+    const r = await send([{ table: 'notification_rules', id, values: { channels: ['sms'] } }], 21_000);
+    expect(r.some((x) => x.status === 'rejected' && /channels/.test(x.error ?? ''))).toBe(true);
   });
   it('rejects a link that leaves the app and a bad time', async () => {
     const id = '44444444-4444-4444-8444-aaaaaaaaaaa2';

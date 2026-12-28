@@ -279,6 +279,12 @@ describe('reminder rows (MZY-649)', () => {
     expect(rows[0]!.id).toBe('rule-1');
     expect(rows[0]!.values).toMatchObject({ once_date: '2031-06-10', days_of_week: [] });
   });
+  it('the channel is the athletes choice: Telegram by default, the phone, or both', () => {
+    expect(reminderRows(input, null, ids())[0]!.values.channels).toEqual(['telegram']);
+    expect(reminderRows({ ...input, channels: ['device'] }, null, ids())[0]!.values.channels).toEqual(['device']);
+    expect(reminderRows({ ...input, channels: ['telegram', 'device', 'device'] }, null, ids())[0]!.values.channels).toEqual(['device', 'telegram']);
+    expectValidNewRows(reminderRows({ ...input, channels: ['device'] }, null, ids()));
+  });
   it('pausing writes only the enabled flag', () => {
     expect(reminderEnabledRows('rule-1', false)).toEqual([
       { table: 'notification_rules', id: 'rule-1', values: { enabled: false } },

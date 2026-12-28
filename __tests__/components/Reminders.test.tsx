@@ -13,6 +13,7 @@ const rule = (over: Partial<ReminderRule> = {}): ReminderRule => ({
   timeOfDay: '19:00',
   skipIf: 'weight_logged',
   link: '/body-comp',
+  channels: ['telegram'],
   enabled: true,
   ...over,
 });

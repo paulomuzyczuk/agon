@@ -4,6 +4,7 @@ import { getHomeBrief } from './homeBrief';
 import {
   dueOccurrences,
   reminderText,
+  type Channel,
   type ReminderRule,
   type SkipRule,
 } from '../lib/reminders';
@@ -23,6 +24,7 @@ interface RuleRow {
   time_of_day: string;
   skip_if: SkipRule;
   link: string | null;
+  channels: Channel[];
   enabled: boolean;
 }
 
@@ -35,6 +37,7 @@ const toRule = (r: RuleRow): ReminderRule => ({
   timeOfDay: r.time_of_day,
   skipIf: r.skip_if,
   link: r.link,
+  channels: r.channels,
   enabled: r.enabled,
 });
 
@@ -42,7 +45,7 @@ const toRule = (r: RuleRow): ReminderRule => ({
 export async function loadTelegramRules(): Promise<ReminderRule[]> {
   const { rows } = await query<RuleRow>(
     `SELECT id, title, message, days_of_week, to_char(once_date, 'YYYY-MM-DD') AS once_date,
-            to_char(time_of_day, 'HH24:MI') AS time_of_day, skip_if, link, enabled
+            to_char(time_of_day, 'HH24:MI') AS time_of_day, skip_if, link, channels, enabled
        FROM public.notification_rules
       WHERE deleted_at IS NULL AND enabled AND 'telegram' = ANY (channels)`,
   );

@@ -62,6 +62,8 @@ export interface ReminderInput {
   timeOfDay: string;
   skipIf: 'none' | 'sleep_logged' | 'weight_logged';
   link?: string | null;
+  /** Delivery channels; default Telegram only. */
+  channels?: ('telegram' | 'device')[];
   enabled?: boolean;
 }
 
@@ -86,7 +88,7 @@ export function reminderRows(
         time_of_day: input.timeOfDay,
         skip_if: input.skipIf,
         link: input.link ?? null,
-        channels: ['telegram'],
+        channels: input.channels?.length ? [...new Set(input.channels)].sort() : ['telegram'],
         enabled: input.enabled ?? true,
         deleted_at: null,
       },

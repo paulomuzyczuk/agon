@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import localFont from 'next/font/local';
 import './globals.css';
 import { BottomNav } from '@/components/BottomNav';
+import { DeviceReminders } from '@/components/DeviceReminders';
 import { OutboxStatus } from '@/components/OutboxStatus';
 
 // Mobile-first PWA shell (sihha shape). Phase 3 dashboard: read-only views over
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <OutboxStatus />
         </div>
         <BottomNav />
+        <DeviceReminders />
       </body>
     </html>
   );
