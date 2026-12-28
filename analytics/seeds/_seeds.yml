@@ -19,6 +19,7 @@ seeds:
           - not_null
           - unique
       - name: value
+        description: The captured number; its unit is in the unit column of the same row.
         tests: [not_null]
       - name: captured_on
         description: Date the value was read off the Strava web UI.
