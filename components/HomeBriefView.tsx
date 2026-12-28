@@ -6,11 +6,11 @@ import {
   sessionTitle,
   type HomeBrief,
   type PlannedToday,
-  type SleepNight,
 } from '@/lib/homeBrief';
-import { fmtHoursMin } from '@/lib/sleepEntry';
 import { ILLNESS_KIND_LABELS, illnessDayCount, type IllnessSummary } from '@/lib/illness';
 import { ActiveIllnessNotes } from './ActiveIllnessNote';
+import { LastActivityNote, WeekNote } from './HomeNotes';
+import { ReadinessCard } from './ReadinessCard';
 
 // The home page of approach D (MZY-615, Figma "Agon · App", Home): the date,
 // a one-sentence verdict, reminders for data that has not arrived, and note
@@ -30,46 +30,6 @@ function ReminderIcon({ k }: { k: 'sleep' | 'weight' }) {
 }
 
 const SHORT: Record<'sleep' | 'weight', string> = { sleep: 'Sleep', weight: 'Weight' };
-
-function clock(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-}
-
-/** Last night's sleep (Figma: hours, stage bar, bed to wake time). Staged only when the source stages it. */
-function SleepCard({ sleep }: { sleep: SleepNight }) {
-  const st = sleep.stages;
-  const total = st ? st.deep + st.light + st.rem : 0;
-  return (
-    <div className="note-card sleep-card" data-testid="sleep-card">
-      <div className="sleep-head">
-        <span className="sleep-label">Last night{sleep.manual ? ' · logged by hand' : ''}</span>
-        <span className="sleep-hours">{fmtHoursMin(sleep.minutes)}</span>
-      </div>
-      {st && total > 0 && (
-        <div className="sleep-stages" aria-label="Sleep stages">
-          <span className="deep" style={{ flex: st.deep }} />
-          <span className="rem" style={{ flex: st.rem }} />
-          <span className="light" style={{ flex: st.light }} />
-        </div>
-      )}
-      {sleep.startAt && sleep.endAt && (
-        <p className="note-text" style={{ marginBottom: 0 }}>
-          {clock(sleep.startAt)} to {clock(sleep.endAt)}
-          {st ? ` · deep ${fmtHoursMin(st.deep)}` : ''}
-        </p>
-      )}
-      {sleep.napMinutes > 0 && (
-        <p className="note-text" style={{ marginBottom: 0 }}>
-          + nap {fmtHoursMin(sleep.napMinutes)}
-        </p>
-      )}
-    </div>
-  );
-}
 
 function sessionChip(s: PlannedToday): { href: string; label: string } {
   return s.kind === 'lift'
@@ -98,35 +58,15 @@ function SessionNote({ s }: { s: PlannedToday }) {
   );
 }
 
-export function HomeBriefView({
-  brief,
-  illnesses,
-  hour,
-  children,
-}: {
-  brief: HomeBrief | null;
-  illnesses: IllnessSummary[];
-  hour: number;
-  /** Cards that load themselves (missed stops, unfinished recordings). */
-  children?: React.ReactNode;
-}) {
-  const today = brief?.date ?? '';
+function Heading({ brief, illnesses, hour }: { brief: HomeBrief | null; illnesses: IllnessSummary[]; hour: number }) {
   const first = illnesses[0];
-  const verdict = brief
-    ? buildVerdict(
-        brief.planned,
-        hour,
-        first
-          ? { kind: ILLNESS_KIND_LABELS[first.kind].toLowerCase(), day: illnessDayCount(first.onsetDate, today) }
-          : null,
-      )
+  const illness = first
+    ? { kind: ILLNESS_KIND_LABELS[first.kind].toLowerCase(), day: illnessDayCount(first.onsetDate, brief?.date ?? '') }
     : null;
-  const reminders = brief ? buildReminders(brief) : [];
-  const sessions = brief?.planned.filter((s) => s.kind !== 'rest') ?? [];
-
+  const verdict = brief ? buildVerdict(brief.planned, hour, illness) : null;
   return (
     <>
-      <p className="home-date">{today ? dateLine(today) : ' '}</p>
+      <p className="home-date">{brief ? dateLine(brief.date) : ' '}</p>
       <h1 className="home-verdict">
         {verdict
           ? verdict.map((p, n) =>
@@ -140,22 +80,51 @@ export function HomeBriefView({
             )
           : 'Today’s plan is not available right now.'}
       </h1>
-      {reminders.length > 0 && (
-        <div className="home-reminders" data-testid="reminders">
-          {reminders.map((r) => (
-            <Link key={r.key} href={r.href} className="home-reminder" title={r.label} aria-label={r.label}>
-              <ReminderIcon k={r.key} />
-              {SHORT[r.key]}
-            </Link>
-          ))}
-        </div>
-      )}
-      {brief?.sleep && <SleepCard sleep={brief.sleep} />}
+    </>
+  );
+}
+
+function Reminders({ brief }: { brief: HomeBrief | null }) {
+  const reminders = brief ? buildReminders(brief) : [];
+  if (reminders.length === 0) return null;
+  return (
+    <div className="home-reminders" data-testid="reminders">
+      {reminders.map((r) => (
+        <Link key={r.key} href={r.href} className="home-reminder" title={r.label} aria-label={r.label}>
+          <ReminderIcon k={r.key} />
+          {SHORT[r.key]}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export function HomeBriefView({
+  brief,
+  illnesses,
+  hour,
+  children,
+}: {
+  brief: HomeBrief | null;
+  illnesses: IllnessSummary[];
+  hour: number;
+  /** Cards that load themselves (missed stops, unfinished recordings). */
+  children?: React.ReactNode;
+}) {
+  const today = brief?.date ?? '';
+  const sessions = brief?.planned.filter((s) => s.kind !== 'rest') ?? [];
+  return (
+    <>
+      <Heading brief={brief} illnesses={illnesses} hour={hour} />
+      <Reminders brief={brief} />
+      {brief && <ReadinessCard readiness={brief.readiness} sleep={brief.sleep} />}
       <div className="home-notes">
         {sessions.map((s, n) => (
           <SessionNote key={n} s={s} />
         ))}
+        {brief?.week && <WeekNote week={brief.week} today={today} />}
         <ActiveIllnessNotes illnesses={illnesses} today={today} />
+        {brief?.lastActivity && <LastActivityNote activity={brief.lastActivity} />}
         {children}
       </div>
     </>

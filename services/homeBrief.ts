@@ -1,5 +1,7 @@
 import { query } from './db';
 import type { HomeBrief } from '../lib/homeBrief';
+import { getReadiness } from './homeReadiness';
+import { getLastActivity, getWeekDistance } from './homeWeek';
 
 // Read side of the home page (MZY-615): what the plan says for the athlete's
 // local day, whether last night's sleep arrived and when weight was last logged.
@@ -13,7 +15,7 @@ function daysBefore(dateISO: string, n: number): string {
 
 export async function getHomeBrief(date: string): Promise<HomeBrief> {
   const since = daysBefore(date, 1);
-  const [planned, weight, sleep, naps] = await Promise.all([
+  const [planned, weight, sleep, naps, readiness, week, lastActivity] = await Promise.all([
     query<{
       session_kind: string;
       description: string | null;
@@ -60,6 +62,9 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
         WHERE date = $1::date AND is_main_sleep = false AND minutes_asleep > 0`,
       [date],
     ),
+    getReadiness(date),
+    getWeekDistance(date),
+    getLastActivity(date),
   ]);
   const night = sleep.rows[0];
   const staged = night && night.deep != null && night.light != null && night.rem != null;
@@ -85,5 +90,8 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
         }
       : null,
     lastWeightDate: weight.rows[0]?.last ?? null,
+    readiness,
+    week,
+    lastActivity,
   };
 }
