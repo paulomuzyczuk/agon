@@ -105,4 +105,42 @@ describe('OllamaCompletionClient', () => {
       client.complete({ prompt, input: 'x', schema }),
     ).rejects.toThrow(/is Ollama running/);
   });
+
+  it('passes a 300 s abort signal by default and a clear error when it fires', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error('The operation timed out.'), {
+          name: 'TimeoutError',
+        }),
+      );
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const client = new OllamaCompletionClient({
+      provider: 'ollama',
+      model: 'qwen2.5:7b',
+      baseUrl: 'http://localhost:11434',
+    });
+    await expect(
+      client.complete({ prompt, input: 'x', schema }),
+    ).rejects.toThrow(/timed out after 300s/);
+    expect((fetchMock.mock.calls[0]![1] as RequestInit).signal).toBeInstanceOf(
+      AbortSignal,
+    );
+  });
+
+  it('honours a configured timeoutMs', async () => {
+    global.fetch = jest
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error('t'), { name: 'TimeoutError' }),
+      ) as unknown as typeof fetch;
+    const client = new OllamaCompletionClient({
+      provider: 'ollama',
+      model: 'm',
+      timeoutMs: 5000,
+    });
+    await expect(
+      client.complete({ prompt, input: 'x', schema }),
+    ).rejects.toThrow(/after 5s/);
+  });
 });
