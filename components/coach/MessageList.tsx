@@ -1,0 +1,65 @@
+import type { CoachMessage } from '@/lib/coach';
+
+// The chat transcript (MZY-661). Static markup, so it renders the same in tests and
+// in the app. Every reply names the model that wrote it, or says none did.
+
+function Byline({ m }: { m: CoachMessage }) {
+  if (m.outcome === 'vault_empty') return <p className="coach-by">Leonidas · no model used</p>;
+  if (!m.modelId) return <p className="coach-by">Leonidas</p>;
+  return (
+    <p className="coach-by" data-testid="byline">
+      Leonidas · {m.modelId} · {m.remote ? `remote (${m.modelProvider})` : 'local'}
+    </p>
+  );
+}
+
+function Reply({ m }: { m: CoachMessage }) {
+  if (m.outcome === 'pending')
+    return (
+      <div className="coach-msg bot" data-testid="reply-pending" aria-live="polite">
+        <Byline m={m} />
+        <p className="coach-thinking">Thinking…</p>
+      </div>
+    );
+  if (m.outcome === 'failed')
+    return (
+      <div className="coach-msg bot failed" data-testid="reply-failed">
+        <Byline m={m} />
+        <p>No answer: {m.error ?? 'the model did not answer'}.</p>
+      </div>
+    );
+  return (
+    <div className={`coach-msg bot${m.outcome === 'withheld' ? ' withheld' : ''}`} data-testid="reply">
+      <Byline m={m} />
+      <p>{m.content}</p>
+      {m.outcome === 'answered' &&
+        (m.sources.length > 0 ? (
+          <div className="coach-sources" aria-label="Vault pages cited">
+            {m.sources.map((s) => (
+              <span key={s} className="coach-source" data-testid="source">
+                {s}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="coach-note">No vault page is cited for this answer.</p>
+        ))}
+    </div>
+  );
+}
+
+export function MessageList({ messages }: { messages: CoachMessage[] }) {
+  return (
+    <div className="coach-list">
+      {messages.map((m) =>
+        m.role === 'user' ? (
+          <div key={m.id} className="coach-msg me" data-testid="question">
+            <p>{m.content}</p>
+          </div>
+        ) : (
+          <Reply key={m.id} m={m} />
+        ),
+      )}
+    </div>
+  );
+}
