@@ -1490,11 +1490,16 @@ a {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.ready-card .sleep-label {
-  white-space: nowrap;
+.ready-card .sleep-head {
+  /* The column beside the ring is narrow: the label and the hours stack
+     instead of sharing a row, so a long label ("Last night · by hand") cannot
+     push the hours out of the card. */
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
 }
 .ready-card .sleep-hours {
-  font-size: 1.2rem;
+  font-size: 1.3rem;
 }
 .ready-muted {
   margin: 0;
