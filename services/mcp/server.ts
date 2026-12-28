@@ -14,6 +14,7 @@ import {
 import { nutritionSummary } from './curatedNutrition';
 import { wellnessSummary } from './curatedWellness';
 import { racePredictionHistory } from './curatedPredictions';
+import { illnessLog } from './curatedIllness';
 import { recentRides, gearSummary } from './curatedRides';
 import { listVaultPages, searchVault, readVaultPage } from './vault';
 import { suggestRoutesText } from './routes';
@@ -230,6 +231,27 @@ export function createMcpServer(): McpServer {
   );
 
   server.registerTool(
+    'illness_log',
+    {
+      title: 'Illness log',
+      description:
+        'Colds, flus and similar: active ones with the day count since onset, and those ' +
+        'resolved in the period, with severity, fever, symptoms and test result. ' +
+        'Use it to explain a bad week of sleep, HRV, resting heart rate or training load.',
+      inputSchema: {
+        days: z
+          .number()
+          .int()
+          .min(1)
+          .max(3650)
+          .describe('Resolved illnesses from this many days back (default 180)')
+          .optional(),
+      },
+    },
+    async ({ days }) => guard('illness_log', () => illnessLog(days))(),
+  );
+
+  server.registerTool(
     'data_freshness',
     {
       title: 'Data freshness',
@@ -260,7 +282,7 @@ export function createMcpServer(): McpServer {
       description:
         'Cross-domain general-health snapshot: out-of-range lab test results ' +
         '(blood panels, spermogram, hormone panels, ...), recent test panels, ' +
-        'active injuries, active medications/supplements, active allergies/' +
+        'active injuries, active illnesses (see illness_log), active medications/supplements, active allergies/' +
         'chronic conditions, 7-day skincare/dental routine adherence, and ' +
         'upcoming medical-visit/vaccination follow-ups.',
     },
