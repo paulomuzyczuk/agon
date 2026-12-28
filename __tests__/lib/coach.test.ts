@@ -111,7 +111,7 @@ describe('unsupportedNumbers and dates', () => {
 
 describe('leonidasPrompt', () => {
   it('is versioned and carries the persona and the guards', () => {
-    expect(leonidasPrompt).toMatchObject({ id: 'leonidas', version: 'v2' });
+    expect(leonidasPrompt).toMatchObject({ id: 'leonidas', version: 'v3' });
     const s = leonidasPrompt.system;
     expect(s).toContain('You are Leonidas');
     expect(s).toMatch(/No cheerleading/);
@@ -124,10 +124,12 @@ describe('leonidasPrompt', () => {
 
   it('keeps a proposal a suggestion: refs only, never a higher load, evidence required, nothing changes until Apply', () => {
     const s = leonidasPrompt.system;
-    expect(s).toMatch(/ref \(S1, S2/);
+    expect(s).toMatch(/"session" is a ref from the plan list/);
     expect(s).toMatch(/Never raise a load/);
-    expect(s).toMatch(/a proposal without a supporting note is not allowed/);
+    expect(s).toMatch(/No supporting note, no proposal/);
     expect(s).toMatch(/nothing changes until the athlete taps Apply/);
-    expect(s).toMatch(/cannot see their diet/);
+    expect(s).toMatch(/Diet data appears only when the question is about food/);
+    expect(s).toMatch(/exactly as written in the food catalog/);
+    expect(s).toMatch(/allergy or medication, suggest a professional/);
   });
 });

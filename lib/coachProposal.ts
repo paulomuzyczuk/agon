@@ -1,6 +1,15 @@
 import { z } from 'zod';
 import { askAnswerSchema, type VaultExcerpt } from './ask';
-import { unsupportedNumbers, validSources } from './coach';
+import { citedPagesSchema, unsupportedNumbers, validSources } from './coach';
+import {
+  goalProposalSchema,
+  mealProposalSchema,
+  validateGoalProposal,
+  validateMealProposal,
+  type DietTargets,
+  type StoredGoalProposal,
+  type StoredMealProposal,
+} from './coachDiet';
 
 // Training-plan proposals from Leonidas (MZY-663). A proposal is ONLY a proposal:
 // nothing here, and nothing the model says, changes the plan. The change is applied
@@ -18,17 +27,23 @@ const MAX_NOTE_CHARS = 160;
 
 /** What the model writes. A malformed proposal is dropped (`catch(null)`), never the whole answer. */
 export const planProposalSchema = z.object({
+  /** Optional: a proposal without a kind is a plan change, which is what the first prompt version asked for. */
+  kind: z.literal('plan_adjustment').optional(),
   session: z.string().regex(/^S\d{1,2}$/),
   date: z.string().regex(DATE).nullish(),
   targetDistanceKm: z.number().positive().max(200).nullish(),
   note: z.string().trim().max(MAX_NOTE_CHARS).nullish(),
   reason: z.string().trim().min(3).max(300),
-  sources: z.array(z.string().transform((s) => s.trim().slice(0, 120))).max(4).catch([]),
+  sources: citedPagesSchema,
 });
 export type PlanProposalDraft = z.infer<typeof planProposalSchema>;
 
+/** One proposal at most per reply: a plan change, a nutrition goal, or a meal item. Anything malformed becomes null. */
+export const proposalDraftSchema = z.union([goalProposalSchema, mealProposalSchema, planProposalSchema]);
+export type ProposalDraft = z.infer<typeof proposalDraftSchema>;
+
 export const coachAnswerSchema = askAnswerSchema.extend({
-  proposal: planProposalSchema.nullish().catch(null),
+  proposal: proposalDraftSchema.nullish().catch(null),
 });
 export type CoachAnswer = z.infer<typeof coachAnswerSchema>;
 
@@ -62,7 +77,10 @@ export interface StoredPlanProposal {
   conflict: string | null;
 }
 
-export type ProposalVerdict = { ok: true; proposal: StoredPlanProposal } | { ok: false; reason: string };
+/** Everything a card can show. */
+export type StoredProposal = StoredPlanProposal | StoredGoalProposal | StoredMealProposal;
+
+export type ProposalVerdict = { ok: true; proposal: StoredProposal } | { ok: false; reason: string };
 
 const DAY_MS = 86_400_000;
 const dayNumber = (d: string) => Math.floor(Date.parse(`${d}T00:00:00Z`) / DAY_MS);
@@ -178,6 +196,32 @@ export function validatePlanProposal(a: ValidateArgs): ProposalVerdict {
   };
 }
 
+export interface ProposalContext {
+  sessions: SessionTarget[];
+  conditions: ActiveConditions;
+  today: string;
+  /** Only for a question about food; a diet proposal without it is refused. */
+  diet: DietTargets | null;
+  excerptsSent: VaultExcerpt[];
+  supportingTexts: string[];
+}
+
+/** Route a model's proposal to the rules of its kind. */
+export function validateProposal(draft: ProposalDraft, c: ProposalContext): ProposalVerdict {
+  if (draft.kind !== 'nutrition_goal' && draft.kind !== 'meal_item')
+    return validatePlanProposal({
+      draft,
+      sessions: c.sessions,
+      conditions: c.conditions,
+      today: c.today,
+      excerptsSent: c.excerptsSent,
+      supportingTexts: c.supportingTexts,
+    });
+  if (!c.diet) return reject('nutrition data was not part of this question');
+  const a = { targets: c.diet, excerptsSent: c.excerptsSent, supportingTexts: c.supportingTexts };
+  return draft.kind === 'nutrition_goal' ? validateGoalProposal(draft, a) : validateMealProposal(draft, a);
+}
+
 /** Shown under the reply when a proposal was dropped, so the athlete knows why there is no card. */
 export const proposalDroppedNote = (reason: string): string => `No proposal attached: ${reason}.`;
 
@@ -187,7 +231,7 @@ export type ProposalStatus = 'pending' | 'applied' | 'dismissed' | 'stale';
 export interface CoachProposalView {
   id: string;
   status: ProposalStatus;
-  proposal: StoredPlanProposal;
+  proposal: StoredProposal;
   decidedAt: string | null;
 }
 

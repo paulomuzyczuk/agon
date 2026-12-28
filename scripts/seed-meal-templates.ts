@@ -14,17 +14,27 @@ import { logger } from '../services/logger';
 async function main(): Promise<void> {
   loadEnv();
   assertLocalTarget('seed-meal-templates');
+  const kept: string[] = [];
   for (const t of SEED_MEAL_TEMPLATES) {
-    await upsertMealTemplate(t);
+    if (!(await upsertMealTemplate(t))) kept.push(t.name);
   }
+  if (kept.length > 0)
+    // eslint-disable-next-line no-console
+    console.log(
+      `\nKept ${kept.length} template(s) changed by an applied Leonidas proposal, not re-seeded: ${kept.join(', ')}.\n` +
+        `To re-seed one, set coach_edited_at to NULL on that template and run this again.\n`,
+    );
   logger.info('meal templates seeded', {
     job: 'seed-meal-templates',
-    count: SEED_MEAL_TEMPLATES.length,
+    count: SEED_MEAL_TEMPLATES.length - kept.length,
+    keptFromCoach: kept.length,
   });
   // eslint-disable-next-line no-console
   console.log(
-    `\nSeeded ${SEED_MEAL_TEMPLATES.length} meal template(s): ` +
-      `${SEED_MEAL_TEMPLATES.map((t) => t.name).join(', ')}.\n`,
+    `\nSeeded ${SEED_MEAL_TEMPLATES.length - kept.length} meal template(s): ` +
+      `${SEED_MEAL_TEMPLATES.filter((t) => !kept.includes(t.name))
+        .map((t) => t.name)
+        .join(', ')}.\n`,
   );
 }
 

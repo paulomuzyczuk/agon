@@ -13,7 +13,9 @@ import type {
   ProposalDecision,
   ProposalStatus,
   StoredPlanProposal,
+  StoredProposal,
 } from '../lib/coachProposal';
+import { applyGoalChange, applyMealChange, StaleProposal } from './coachDiet';
 
 // Proposals Leonidas makes (MZY-663) and what the athlete does with them.
 //
@@ -38,7 +40,7 @@ export class ProposalError extends Error {
 type ProposalRow = {
   id: string;
   status: ProposalStatus;
-  payload: StoredPlanProposal;
+  payload: StoredProposal;
   decided_at: string | null;
   message_id: string;
 };
@@ -52,11 +54,12 @@ const toView = (r: ProposalRow): CoachProposalView => ({
 
 const COLUMNS = 'id, status, payload, decided_at, message_id';
 
-export async function storeProposal(messageId: string, proposal: StoredPlanProposal): Promise<string> {
+export async function storeProposal(messageId: string, proposal: StoredProposal): Promise<string> {
+  const sessionId = proposal.kind === 'plan_adjustment' ? proposal.session.plannedSessionId : null;
   const { rows } = await query<{ id: string }>(
     `INSERT INTO public.coach_proposals (message_id, kind, payload, planned_session_id)
      VALUES ($1, $2, $3::jsonb, $4) RETURNING id`,
-    [messageId, proposal.kind, JSON.stringify(proposal), proposal.session.plannedSessionId],
+    [messageId, proposal.kind, JSON.stringify(proposal), sessionId],
   );
   return rows[0]!.id;
 }
@@ -108,13 +111,15 @@ function joinNote(existing: string | null, added: string): string {
   return existing.includes(added) ? existing : `${existing} · ${added}`;
 }
 
-async function applyPlan(row: ProposalRow): Promise<void> {
-  const p = row.payload;
+/** The card no longer matches the stored data: mark it stale and refuse, writing nothing. */
+async function goStale(id: string): Promise<never> {
+  await query(`UPDATE public.coach_proposals SET status = 'stale' WHERE id = $1`, [id]);
+  throw new ProposalError(409, 'coach: this changed since it was proposed; nothing was written');
+}
+
+async function applyPlan(id: string, p: StoredPlanProposal): Promise<void> {
   const session = await currentSession(p.session.plannedSessionId);
-  if (!unchanged(session, p)) {
-    await query(`UPDATE public.coach_proposals SET status = 'stale' WHERE id = $1`, [row.id]);
-    throw new ProposalError(409, 'coach: the session changed since this was proposed; nothing was written');
-  }
+  if (!unchanged(session, p)) return goStale(id);
   await upsertAdjustment(
     p.session.plannedSessionId,
     {
@@ -124,6 +129,19 @@ async function applyPlan(row: ProposalRow): Promise<void> {
     },
     'manual',
   );
+}
+
+/** The write for each kind of proposal; every one is a stale-checked, once-only change. */
+async function applyProposal(row: ProposalRow): Promise<void> {
+  const p = row.payload;
+  try {
+    if (p.kind === 'plan_adjustment') await applyPlan(row.id, p);
+    else if (p.kind === 'nutrition_goal') await applyGoalChange(p);
+    else await applyMealChange(p);
+  } catch (err) {
+    if (err instanceof StaleProposal) return goStale(row.id);
+    throw err;
+  }
 }
 
 /**
@@ -140,7 +158,7 @@ export async function decideProposal(id: string, action: ProposalDecision): Prom
   }
   if (action === 'dismiss') return toView(claimed);
   try {
-    await applyPlan(claimed);
+    await applyProposal(claimed);
   } catch (err) {
     if (!(err instanceof ProposalError)) {
       // The write failed, so the athlete can tap again: put the card back to pending.

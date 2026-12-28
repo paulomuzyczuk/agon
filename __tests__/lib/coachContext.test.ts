@@ -1,5 +1,5 @@
 import { formatCoachContext, sessionLine, type CoachContextData } from '@/lib/coachContext';
-import { buildCoachInput } from '@/lib/coach';
+import { buildCoachInput, COACH_DATA_BUDGET_DIET_CHARS, COACH_PROMPT_BUDGET_CHARS, MAX_COACH_QUESTION_CHARS } from '@/lib/coach';
 
 // MZY-663: what Leonidas is told about the athlete. Fictional values.
 const base: CoachContextData = {
@@ -68,5 +68,37 @@ describe('buildCoachInput with data blocks', () => {
   it('is unchanged without data blocks', () => {
     const { text } = buildCoachInput({ question: 'A question here', history: [], excerpts: [] });
     expect(text).not.toContain("THE ATHLETE'S DATA");
+  });
+});
+
+describe('the prompt budget (Ollama\'s default window is 4096 tokens, the persona prompt is ~2.8k characters)', () => {
+  const turn = (n: number) => ({ role: (n % 2 ? 'assistant' : 'user') as 'user' | 'assistant', content: 'w'.repeat(500) });
+  const big = ['plan', 'goals', 'meals', 'catalog', 'intake'].map((title) => ({ title, text: 'z'.repeat(3000) }));
+  const excerpts = Array.from({ length: 8 }, (_, i) => ({ page: `zz/p${i}`, text: 'e'.repeat(300) }));
+
+  it('stays within the cap in the worst case (full conversation, longest question, a food question) and still sends vault notes', () => {
+    const { text, excerptsSent } = buildCoachInput({
+      question: 'q'.repeat(MAX_COACH_QUESTION_CHARS),
+      history: [0, 1, 2, 3, 4, 5, 6, 7].map(turn),
+      excerpts,
+      blocks: big,
+      today: '2031-06-02',
+      dataBudget: COACH_DATA_BUDGET_DIET_CHARS,
+    });
+    expect(text.length).toBeLessThanOrEqual(COACH_PROMPT_BUDGET_CHARS + 200);
+    expect(excerptsSent.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('lets the data yield to the notes, never the other way round', () => {
+    const { text, dataSent, excerptsSent } = buildCoachInput({
+      question: 'q'.repeat(MAX_COACH_QUESTION_CHARS),
+      history: [0, 1, 2, 3, 4, 5].map(turn),
+      excerpts,
+      blocks: big,
+      dataBudget: COACH_DATA_BUDGET_DIET_CHARS,
+    });
+    expect(excerptsSent.length).toBeGreaterThan(0);
+    expect(dataSent.join('').length).toBeLessThan(COACH_DATA_BUDGET_DIET_CHARS);
+    expect(text.endsWith('q'.repeat(MAX_COACH_QUESTION_CHARS))).toBe(true);
   });
 });
