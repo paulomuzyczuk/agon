@@ -2,6 +2,7 @@ import { listLabPanels, listLabResultsFlat } from '../labResults';
 import { listRoutines, getRoutineAdherence } from '../routines';
 import { listMedications } from '../medications';
 import { listInjuries } from '../injuries';
+import { listIllnesses } from '../illnesses';
 import { listMedicalVisits, listUpcomingFollowUps } from '../medicalVisits';
 import { listVaccinations, listUpcomingVaccinations } from '../vaccinations';
 import { listHealthConditions } from '../healthConditions';
@@ -46,6 +47,7 @@ export async function getHealthSummary(): Promise<HealthResponse> {
     adherenceEntries,
     medications,
     injuries,
+    illnesses,
     recentMedicalVisits,
     visitFollowUps,
     vaccinationFollowUps,
@@ -57,6 +59,7 @@ export async function getHealthSummary(): Promise<HealthResponse> {
     getRoutineAdherence(sevenDaysAgoIso()),
     listMedications(),
     listInjuries(),
+    listIllnesses(),
     listMedicalVisits(10),
     listUpcomingFollowUps(),
     listUpcomingVaccinations(),
@@ -79,6 +82,8 @@ export async function getHealthSummary(): Promise<HealthResponse> {
     routineAdherence: aggregateAdherence(adherenceEntries),
     activeMedications: medications.filter((m) => m.active),
     activeInjuries: injuries.filter((i) => i.status !== 'resolved'),
+    activeIllnesses: illnesses.filter((i) => i.status !== 'resolved'),
+    pastIllnesses: illnesses.filter((i) => i.status === 'resolved').slice(0, 20),
     recentMedicalVisits,
     upcomingFollowUps,
     vaccinations,

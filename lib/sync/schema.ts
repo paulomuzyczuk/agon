@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ILLNESS_KINDS, MAX_SYMPTOMS } from '../illness';
 
 // Replicated tables and their syncable fields (MZY-28 decision 1, MZY-206).
 // The single whitelist both sides use: the server validates every pushed
@@ -109,6 +110,37 @@ export const SYNC_TABLES = {
     },
     required: ['injury_id', 'date'],
     refs: { injury_id: 'injuries' },
+    pushable: true,
+  },
+  illnesses: {
+    fields: {
+      onset_date: date,
+      kind: z.enum(ILLNESS_KINDS),
+      severity: z.number().int().min(1).max(10).nullable(),
+      status: z.enum(['active', 'improving', 'resolved']),
+      resolved_date: date.nullable(),
+      fever_c_max: z.number().min(34).max(43).nullable(),
+      symptoms: z.array(z.string().min(1).max(60)).max(MAX_SYMPTOMS),
+      tested: z.enum(['none', 'negative', 'positive']),
+      test_type: nText,
+      notes: nText,
+      ...deletedAt,
+    },
+    required: ['onset_date'],
+    refs: {},
+    pushable: true,
+  },
+  illness_updates: {
+    fields: {
+      illness_id: uuid,
+      date,
+      severity: z.number().int().min(1).max(10).nullable(),
+      status: z.enum(['active', 'improving', 'resolved']).nullable(),
+      notes: nText,
+      ...deletedAt,
+    },
+    required: ['illness_id', 'date'],
+    refs: { illness_id: 'illnesses' },
     pushable: true,
   },
   medications: {

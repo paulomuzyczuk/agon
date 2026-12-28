@@ -275,6 +275,9 @@ export interface MedicationSummary {
   active: boolean;
 }
 
+import type { IllnessSummary } from './illness';
+export type { IllnessSummary };
+
 /** One injury/pain entry. */
 export interface InjurySummary {
   id: string;
@@ -468,6 +471,10 @@ export interface HealthResponse {
   routineAdherence: RoutineAdherenceSummary[];
   activeMedications: MedicationSummary[];
   activeInjuries: InjurySummary[];
+  /** Illnesses not yet resolved, newest onset first (MZY-647). */
+  activeIllnesses: IllnessSummary[];
+  /** Resolved illnesses, newest first, capped at 20. */
+  pastIllnesses: IllnessSummary[];
   recentMedicalVisits: MedicalVisitSummary[];
   upcomingFollowUps: { what: string; due: string }[];
   vaccinations: VaccinationSummary[];

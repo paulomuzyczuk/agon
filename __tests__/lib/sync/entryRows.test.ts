@@ -2,6 +2,7 @@ import {
   adHocMealRows,
   deleteRows,
   healthEntryRows,
+  illnessUpdateRows,
   routineDoneRows,
   wholeTemplateRows,
 } from '@/lib/sync/entryRows';
@@ -102,6 +103,16 @@ describe('healthEntryRows', () => {
       doseNumber: 2,
     },
     { mode: 'health_condition', conditionType: 'allergy', name: 'pollen' },
+    {
+      mode: 'illness',
+      onsetDate: '2031-03-10',
+      kind: 'flu',
+      severity: 6,
+      feverCMax: 38.5,
+      symptoms: ['Cough', 'cough', 'fatigue'],
+      tested: 'positive',
+      testType: 'antigen',
+    },
   ] as const)(
     '$mode → one valid new row with deleted_at: null (restores on re-create)',
     (entry) => {
@@ -183,5 +194,47 @@ describe('meal rows', () => {
         values: { deleted_at: '2026-09-24T21:00:00.000Z' },
       },
     ]);
+  });
+});
+
+describe('illnessUpdateRows (MZY-647)', () => {
+  const base = {
+    illnessId: '00000000-0000-4000-8000-0000000000aa',
+    date: '2031-03-12',
+  };
+
+  it('a resolved check-in writes the update row and stamps the parent', () => {
+    const rows = illnessUpdateRows(
+      { ...base, status: 'resolved', currentSeverity: 5 },
+      ids(),
+    );
+    expect(rows.map((r) => r.table)).toEqual(['illness_updates', 'illnesses']);
+    expect(rows[1]!.id).toBe(base.illnessId);
+    expect(rows[1]!.values).toEqual({
+      status: 'resolved',
+      resolved_date: '2031-03-12',
+    });
+    expectValidNewRows([rows[0]!]);
+  });
+
+  it('a worse severity raises the recorded peak; a milder one does not', () => {
+    const worse = illnessUpdateRows(
+      { ...base, severity: 8, currentSeverity: 5 },
+      ids(),
+    );
+    expect(worse[1]!.values).toEqual({ severity: 8 });
+    const milder = illnessUpdateRows(
+      { ...base, severity: 3, currentSeverity: 5 },
+      ids(),
+    );
+    expect(milder).toHaveLength(1); // update row only: the parent is unchanged
+  });
+
+  it('a non-resolved status clears resolved_date (a relapse reopens it)', () => {
+    const rows = illnessUpdateRows(
+      { ...base, status: 'active', currentSeverity: null },
+      ids(),
+    );
+    expect(rows[1]!.values).toEqual({ status: 'active', resolved_date: null });
   });
 });

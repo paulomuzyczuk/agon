@@ -44,6 +44,7 @@ async function cleanup() {
   await query(`DELETE FROM public.routines WHERE name LIKE 'zz-parity%'`);
   await query(`DELETE FROM public.medications WHERE name LIKE 'zz-parity%'`);
   await query(`DELETE FROM public.injuries WHERE body_part LIKE 'zz-parity%'`);
+  await query(`DELETE FROM public.illnesses WHERE notes LIKE 'zz-parity%'`);
   await query(
     `DELETE FROM public.medical_visits WHERE visit_type LIKE 'zz-parity%'`,
   );
@@ -180,6 +181,26 @@ beforeAll(async () => {
     onset_date: '2026-09-10',
     body_part: 'zz-parity calf',
     severity: 4,
+  });
+  await human('illnesses', {
+    onset_date: '2031-03-10',
+    kind: 'flu',
+    severity: 6,
+    status: 'improving',
+    fever_c_max: 38.5,
+    symptoms: ['cough', 'fatigue'],
+    tested: 'negative',
+    test_type: 'antigen',
+    notes: 'zz-parity flu',
+  });
+  await human('illnesses', {
+    onset_date: '2031-01-02',
+    kind: 'cold',
+    status: 'resolved',
+    resolved_date: '2031-01-06',
+    symptoms: [],
+    tested: 'none',
+    notes: 'zz-parity cold',
   });
   await human('medical_visits', {
     date: '2026-09-11',

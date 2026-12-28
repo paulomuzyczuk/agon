@@ -4,6 +4,7 @@ import type {
   MealLogSummary,
   RoutineSummary,
 } from '../marts';
+import { illnessesView } from './illnessView';
 import { live, type ReplicaRow, type ReplicaTables } from './replicaState';
 
 // Read models rebuilt from the device replica (MZY-207) — the same shapes the
@@ -175,6 +176,8 @@ export function healthView(
     String(b.date).localeCompare(String(a.date)),
   );
 
+  const illnesses = illnessesView(tables);
+
   return {
     recentLabPanels,
     routines,
@@ -205,6 +208,8 @@ export function healthView(
         status: i.status as 'active' | 'improving' | 'resolved',
         resolvedDate: str(i.resolved_date),
       })),
+    activeIllnesses: illnesses.filter((i) => i.status !== 'resolved'),
+    pastIllnesses: illnesses.filter((i) => i.status === 'resolved').slice(0, 20),
     recentMedicalVisits: visits.slice(0, 10).map((v) => ({
       id: v.id,
       date: String(v.date),

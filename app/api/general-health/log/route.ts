@@ -4,6 +4,8 @@ import { createRoutine, logRoutine } from '@/services/routines';
 import { logLabPanel } from '@/services/labResults';
 import { upsertMedication, logMedicationDose } from '@/services/medications';
 import { logInjury, addInjuryUpdate } from '@/services/injuries';
+import { logIllness, addIllnessUpdate } from '@/services/illnesses';
+import { ILLNESS_KINDS, MAX_SYMPTOMS } from '@/lib/illness';
 import { logMedicalVisit } from '@/services/medicalVisits';
 import { logVaccination } from '@/services/vaccinations';
 import { upsertHealthCondition } from '@/services/healthConditions';
@@ -99,6 +101,25 @@ const BodySchema = z.discriminatedUnion('mode', [
   z.object({
     mode: z.literal('injury_update'),
     injuryId: z.string().uuid(),
+    date: DateSchema,
+    severity: z.number().int().min(1).max(10).optional(),
+    status: z.enum(['active', 'improving', 'resolved']).optional(),
+    notes: z.string().optional(),
+  }),
+  z.object({
+    mode: z.literal('illness'),
+    onsetDate: DateSchema,
+    kind: z.enum(ILLNESS_KINDS),
+    severity: z.number().int().min(1).max(10).optional(),
+    feverCMax: z.number().min(34).max(43).optional(),
+    symptoms: z.array(z.string().min(1).max(60)).max(MAX_SYMPTOMS).optional(),
+    tested: z.enum(['none', 'negative', 'positive']).optional(),
+    testType: z.string().max(100).optional(),
+    notes: z.string().optional(),
+  }),
+  z.object({
+    mode: z.literal('illness_update'),
+    illnessId: z.string().uuid(),
     date: DateSchema,
     severity: z.number().int().min(1).max(10).optional(),
     status: z.enum(['active', 'improving', 'resolved']).optional(),
@@ -238,6 +259,31 @@ export async function POST(request: Request) {
         const id = await addInjuryUpdate({
           ...keys,
           injuryId: body.injuryId,
+          date: body.date,
+          severity: body.severity,
+          status: body.status,
+          notes: body.notes,
+        });
+        return NextResponse.json({ id }, { status: 201 });
+      }
+      case 'illness': {
+        const id = await logIllness({
+          ...keys,
+          onsetDate: body.onsetDate,
+          kind: body.kind,
+          severity: body.severity,
+          feverCMax: body.feverCMax,
+          symptoms: body.symptoms,
+          tested: body.tested,
+          testType: body.testType,
+          notes: body.notes,
+        });
+        return NextResponse.json({ id }, { status: 201 });
+      }
+      case 'illness_update': {
+        const id = await addIllnessUpdate({
+          ...keys,
+          illnessId: body.illnessId,
           date: body.date,
           severity: body.severity,
           status: body.status,

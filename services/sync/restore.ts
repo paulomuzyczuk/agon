@@ -30,6 +30,8 @@ export const RESTORE_ORDER: SyncTableName[] = [
   'lab_panel_results',
   'injuries',
   'injury_updates',
+  'illnesses',
+  'illness_updates',
   'medications',
   'medication_logs',
   'medical_visits',

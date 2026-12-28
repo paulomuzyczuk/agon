@@ -107,6 +107,7 @@ describe('resetCursorAfterUpgrade (MZY-525)', () => {
     // A phone that upgraded to v2 on a build without the reset still has the
     // routines behind its cursor: the v2 -> v3 bump must reset it too.
     expect(resetCursorAfterUpgrade(2)).toBe(true);
+    expect(resetCursorAfterUpgrade(3)).toBe(true); // v3 -> v4 added the illness stores (MZY-647)
   });
   it('a brand-new database already starts at zero', () => {
     expect(resetCursorAfterUpgrade(0)).toBe(false);
