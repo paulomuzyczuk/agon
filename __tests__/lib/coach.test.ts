@@ -107,6 +107,13 @@ describe('unsupportedNumbers and dates', () => {
     expect(unsupportedNumbers('Do 12 km.', data)).toEqual(['12']);
     expect(unsupportedNumbers('Do 8 km on 2026-12-28.', data)).toEqual([]);
   });
+
+  it('does not let the digit of a session or meal ref vouch for a number (found on the phone: "S4" made "4 km" look sourced)', () => {
+    const plan = ['S4 | Thu 2026-12-31 | bike | Easy ride | 20 km', 'M12 | Training day | lunch | Pasta x 1'];
+    expect(unsupportedNumbers('Reduce it to 4 km.', plan)).toEqual(['4']);
+    expect(unsupportedNumbers('Reduce it to 12 km.', plan)).toEqual(['12']);
+    expect(unsupportedNumbers('Change S4 to 20 km, or M12.', plan)).toEqual([]);
+  });
 });
 
 describe('leonidasPrompt', () => {

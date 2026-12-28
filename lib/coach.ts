@@ -136,15 +136,17 @@ export function validSources(cited: string[], sent: VaultExcerpt[]): string[] {
 
 const NUMBER = /\d+(?:[.,]\d+)?/g;
 const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b/g;
+/** The short refs the model is given (S1, M3): their digits are labels, not data. */
+const REF = /\b[SM]\d{1,2}\b/g;
 const normNumber = (n: string): string => n.replace(',', '.');
-/** Dates are not training numbers: the "12" in 2026-12-28 must not vouch for a 12 in an answer (MZY-663). */
-const withoutDates = (t: string): string => t.replace(ISO_DATE, ' ');
+/** Dates and refs are not training numbers: the "12" in 2026-12-28 or the "4" in S4 must not vouch for it in an answer (MZY-663). */
+const withoutDates = (t: string): string => t.replace(ISO_DATE, ' ').replace(REF, ' ');
 
 /**
  * Numbers in an answer that appear neither in the vault excerpts sent, nor in the
  * athlete's data, nor in what the athlete wrote. Repo rule: a number never appears
  * without a source, so the caller withholds an answer that has any. ISO dates are set
- * aside on both sides, so a date in the data cannot make its month or day a "source".
+ * aside on both sides, so a date in the data cannot make its month or day a "source"; the same for the S1/M1 refs.
  */
 export function unsupportedNumbers(answer: string, supportingTexts: string[]): string[] {
   const known = new Set(supportingTexts.flatMap((t) => withoutDates(t).match(NUMBER) ?? []).map(normNumber));

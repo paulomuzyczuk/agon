@@ -66,7 +66,7 @@ function DietChanges({ p }: { p: StoredGoalProposal | StoredMealProposal }) {
 }
 
 const titleOf = (p: StoredProposal): string => {
-  if (p.kind === 'plan_adjustment') return `Proposed change · ${p.session.description || p.session.kind}`;
+  if (p.kind === 'plan_adjustment') return `Proposed change · ${p.session.description || p.session.kind} · ${p.from.date}`;
   if (p.kind === 'nutrition_goal') return `Proposed goal · ${p.goalKey}`;
   return `Proposed meal change · ${p.item.templateName} · ${p.item.slot}`;
 };

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MessageList } from '@/components/coach/MessageList';
 import { ModelPicker, kindLabel } from '@/components/coach/ModelPicker';
 import { ThreadList } from '@/components/coach/ThreadList';
+import { optimisticPair } from '@/components/coach/useCoach';
 import type { CoachMessage } from '@/lib/coach';
 import type { ModelStatus } from '@/lib/coachModels';
 import type { CoachProposalView } from '@/lib/coachProposal';
@@ -131,7 +132,7 @@ const view = (over: Partial<CoachProposalView> = {}, conflict: string | null = n
 describe('ProposalCard in the transcript (MZY-663)', () => {
   it('shows the exact change, the reason, the evidence and Apply / Not now while it is pending', () => {
     const out = renderToStaticMarkup(<MessageList messages={[msg({ proposal: view() })]} onDecide={() => undefined} />);
-    expect(out).toContain('Proposed change · Long run');
+    expect(out).toContain('Proposed change · Long run · 2031-06-07');
     expect(out).toContain('Day: 2031-06-07 → 2031-06-08');
     expect(out).toContain('Distance: 20 km → 12 km');
     expect(out).toContain('Note: Hold-back week');
@@ -221,5 +222,27 @@ describe('ProposalCard for goals and meals (MZY-662)', () => {
   it('says a re-seed will not undo an applied goal', () => {
     const done = renderToStaticMarkup(<MessageList messages={[msg({ proposal: { ...goal, status: 'applied', decidedAt: '2031-06-01T10:00:00.000Z' } })]} />);
     expect(done).toContain('a re-seed of the goals file will not undo it');
+  });
+});
+
+describe('the first answer in flight (found on the phone: a blank screen for over a minute)', () => {
+  const model = { id: 'ollama/zz-local', provider: 'ollama', model: 'zz-local', remote: false } as ModelStatus;
+
+  it('shows the question and a pending reply that names the model picked', () => {
+    const out = renderToStaticMarkup(<MessageList messages={optimisticPair('How hard are easy runs?', model)} />);
+    expect(out).toContain('How hard are easy runs?');
+    expect(out).toContain('data-testid="reply-pending"');
+    expect(out).toContain('Thinking…');
+    expect(out).toContain('Leonidas · zz-local · local');
+  });
+
+  it('marks a remote model as remote while it thinks', () => {
+    const out = renderToStaticMarkup(<MessageList messages={optimisticPair('Q here', { ...model, provider: 'anthropic', model: 'zz-remote', remote: true })} />);
+    expect(out).toContain('Leonidas · zz-remote · remote (anthropic)');
+  });
+
+  it('keeps line breaks in an answer, so a dropped-proposal note sits on its own line', () => {
+    const out = renderToStaticMarkup(<MessageList messages={[msg({ content: 'An answer.\n\nNo proposal attached: it cites no vault page that was sent.' })]} />);
+    expect(out).toContain('class="coach-text"');
   });
 });

@@ -14,7 +14,7 @@ import { useCoach } from './useCoach';
 // back to the local default after every send, so a remote model is never "left on".
 
 const EMPTY =
-  'Ask a sports-science question, or about your plan and recovery. Leonidas answers from the vault and cites its pages. He can see your plan, recovery and open illness or injury, not your diet yet. A change he suggests is a card: nothing changes until you tap Apply.';
+  'Ask a sports-science question, or about your plan, recovery or food. Leonidas answers from the vault and cites its pages. He sees your plan, recovery and open illness or injury, and your nutrition when you ask about food. A change he suggests is a card: nothing changes until you tap Apply.';
 
 /** The model for the next answer: what was picked while it is still usable, else the local default. */
 function useModelChoice(models: ModelStatus[]) {

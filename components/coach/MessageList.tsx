@@ -38,7 +38,7 @@ function Reply({ m, deciding, onDecide }: { m: CoachMessage } & Decisions) {
   return (
     <div className={`coach-msg bot${m.outcome === 'withheld' ? ' withheld' : ''}`} data-testid="reply">
       <Byline m={m} />
-      <p>{m.content}</p>
+      <p className="coach-text">{m.content}</p>
       {m.outcome === 'answered' &&
         (m.sources.length > 0 ? (
           <div className="coach-sources" aria-label="Vault pages cited">

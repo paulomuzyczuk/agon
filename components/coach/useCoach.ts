@@ -16,6 +16,24 @@ export interface ModelsResponse {
 
 const POLL_MS = 3000;
 
+/** What the screen shows from the moment of the tap until the server answers: the question and a pending reply. */
+export function optimisticPair(question: string, model: ModelStatus | undefined): CoachMessage[] {
+  const base = { sources: [], error: null, createdAt: new Date().toISOString(), proposal: null };
+  return [
+    { ...base, id: 'local-question', role: 'user', content: question, outcome: null, modelProvider: null, modelId: null, remote: null },
+    {
+      ...base,
+      id: 'local-reply',
+      role: 'assistant',
+      content: '',
+      outcome: 'pending',
+      modelProvider: model?.provider ?? null,
+      modelId: model?.model ?? null,
+      remote: model?.remote ?? null,
+    },
+  ];
+}
+
 /** The device's own calendar date, so "today" never depends on the server's time zone. */
 const localDate = (): string => new Date().toLocaleDateString('en-CA');
 
@@ -33,6 +51,7 @@ export function useCoach() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deciding, setDeciding] = useState<string | null>(null);
+  const [optimistic, setOptimistic] = useState<CoachMessage[]>([]);
   const alive = useRef(true);
 
   const loadModels = useCallback(async () => {
@@ -79,6 +98,8 @@ export function useCoach() {
     async (question: string, modelId: string) => {
       setSending(true);
       setError(null);
+      // Show the question and "Thinking…" now: a local model can take over a minute to load.
+      setOptimistic(optimisticPair(question, models?.models.find((m) => m.id === modelId)));
       try {
         const res = await fetch('/api/coach/messages', {
           method: 'POST',
@@ -100,10 +121,13 @@ export function useCoach() {
         if (threadId) void loadThread(threadId);
         return false;
       } finally {
-        if (alive.current) setSending(false);
+        if (alive.current) {
+          setSending(false);
+          setOptimistic([]);
+        }
       }
     },
-    [threadId, loadThread, loadThreads, loadModels],
+    [threadId, models, loadThread, loadThreads, loadModels],
   );
 
   // Apply or Not now on a proposal card. The server answers with the stored result, so a
@@ -152,5 +176,5 @@ export function useCoach() {
     [threadId, open, loadThreads],
   );
 
-  return { models, threads, threadId, messages, sending, deciding, error, send, open, remove, decide };
+  return { models, threads, threadId, messages: [...messages, ...optimistic], sending, deciding, error, send, open, remove, decide };
 }
