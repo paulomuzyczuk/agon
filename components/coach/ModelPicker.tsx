@@ -103,7 +103,7 @@ export function ModelPicker({
       )}
       {selected?.remote && (
         <p className="coach-warn" data-testid="remote-warning">
-          Remote: this question, the chat so far and the vault excerpts go to {selected.provider} for this answer only.
+          Remote: this question, the chat so far, the vault excerpts and a summary of your plan, recovery, training load and open illness or injury go to {selected.provider} for this answer only.
         </p>
       )}
     </div>
