@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { RecordTile } from '@/components/RecordTile';
 import { OpenStopSuggestions } from '@/components/OpenStopSuggestions';
+import { ActiveIllnessNote } from '@/components/ActiveIllnessNote';
 import { AskAgon } from '@/components/AskAgon';
 
 // Dashboard index. Read-mostly (CLAUDE.md build order): the write path is
@@ -14,6 +15,8 @@ export default function Home() {
         <h1>Agon</h1>
         <p className="sub">Your body, logged. Your progress, earned.</p>
       </header>
+
+      <ActiveIllnessNote />
 
       <AskAgon />
 
@@ -69,7 +72,7 @@ export default function Home() {
         </Link>
         <Link href="/health" className="tile">
           <h2>General health →</h2>
-          <p>Test results, routines, meds, injuries &amp; more</p>
+          <p>Test results, routines, meds, injuries, illness &amp; more</p>
         </Link>
       </nav>
     </main>

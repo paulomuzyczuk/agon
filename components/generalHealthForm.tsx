@@ -11,6 +11,7 @@ export type EntryType =
   | 'lab_panel'
   | 'medication'
   | 'injury'
+  | 'illness'
   | 'medical_visit'
   | 'vaccination'
   | 'health_condition'
@@ -20,6 +21,7 @@ export const ENTRY_TYPES: { value: EntryType; label: string }[] = [
   { value: 'lab_panel', label: 'Lab panel' },
   { value: 'medication', label: 'Medication' },
   { value: 'injury', label: 'Injury' },
+  { value: 'illness', label: 'Illness' },
   { value: 'medical_visit', label: 'Medical visit' },
   { value: 'vaccination', label: 'Vaccination' },
   { value: 'health_condition', label: 'Allergy / condition' },
@@ -42,7 +44,9 @@ export async function postLog(body: HealthEntry): Promise<void> {
           ? body.bodyPart
           : 'visitType' in body
             ? body.visitType
-            : body.panelType;
+            : 'kind' in body
+              ? body.kind
+              : body.panelType;
   const result = await submitRows({
     label: `${type}: ${what}`,
     rows: healthEntryRows(body, () => crypto.randomUUID()),
