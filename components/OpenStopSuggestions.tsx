@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { fmtDurationS } from '@/lib/activityCorrection';
 import type { OpenStopSuggestionsResponse } from '@/lib/missedStopDetection';
 
-// Dashboard strip for open missed-stop suggestions (MZY-254): each links to
+// Home note cards for open missed-stop suggestions (MZY-254): each links to
 // the run/ride page where "Trim it" / "Keep as is" live. Renders nothing when
 // there are none (or the fetch fails — it is a hint, the page works without).
 
@@ -32,18 +32,19 @@ export function OpenStopSuggestions() {
   return (
     <>
       {items.map((s) => (
-        <Link key={s.id} href={s.href} className="tile">
-          <h2>
-            Recording left running?{' '}
-            <span className="tile-badge">
-              {s.confidence === 'home' ? 'home' : 'away'}
-            </span>
-          </h2>
-          <p>
-            Your {s.kind} on {s.date} may end with {fmtDurationS(s.trimS)} of
-            idle tail — review &amp; trim
+        <div key={s.id} className="note-card">
+          <p className="note-title">
+            <span className="note-dot" aria-hidden />
+            Recording left running? ({s.confidence === 'home' ? 'home' : 'away'})
           </p>
-        </Link>
+          <p className="note-text">
+            Your {s.kind} on {s.date} may end with {fmtDurationS(s.trimS)} of
+            idle tail.
+          </p>
+          <Link href={s.href} className="note-chip">
+            Review &amp; trim →
+          </Link>
+        </div>
       ))}
     </>
   );
