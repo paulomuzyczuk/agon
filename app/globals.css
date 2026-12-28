@@ -1277,3 +1277,108 @@ a {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Note cards (Figma "Agon · App" home): a dot, a title, one muted line and a
+   chip link. Orange dot = needs attention, sage = fine. */
+.note-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 0.7rem 1rem 0.8rem;
+  margin-top: 0.75rem;
+}
+.note-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.note-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-hi);
+}
+.note-text {
+  margin: 0.3rem 0 0.55rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.note-chip {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(198, 113, 57, 0.16);
+  color: var(--accent-hi);
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* Illness log (MZY-647): cards on the Health page and the form's chip pickers. */
+.ill-card {
+  border-top: 1px dashed var(--border);
+  padding: 0.6rem 0 0.4rem;
+}
+.ill-card:first-of-type {
+  border-top: 0;
+}
+.ill-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+}
+.ill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-hi);
+}
+.ill-day {
+  margin-left: auto;
+  font-family: var(--font-display);
+  color: var(--accent-hi);
+}
+.ill-line {
+  margin: 0.2rem 0 0;
+}
+.ill-link {
+  background: none;
+  border: 0;
+  padding: 0.5rem 0 0;
+  color: var(--accent-hi);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ill-sub {
+  margin: 0.8rem 0 0.3rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.ill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ill-chip {
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.ill-chip.on {
+  background: rgba(198, 113, 57, 0.16);
+  color: var(--accent-hi);
+  border-color: var(--accent);
+}

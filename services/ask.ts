@@ -20,6 +20,7 @@ import {
   trainingSummary,
   weeklyPlan,
 } from '@/services/mcp/curated';
+import { illnessContext } from '@/services/mcp/curatedIllness';
 import { racePredictionChanges } from '@/services/mcp/curatedPredictions';
 import { wellnessRows } from '@/services/mcp/curatedWellness';
 import { searchVault } from '@/services/mcp/vault';
@@ -93,6 +94,9 @@ export const defaultLoaders: AskLoaders = {
       tryBlock(
         'latest runs',
         lines(() => recentRuns(5)),
+      ),
+      tryBlock('illness (active or in the last 28 days)', () =>
+        illnessContext(date),
       ),
       tryBlock(
         'race predictions: latest week and change',

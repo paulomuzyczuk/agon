@@ -323,6 +323,16 @@ export async function healthSummary(): Promise<string> {
        FROM public.injuries WHERE status <> 'resolved' AND deleted_at IS NULL ORDER BY onset_date DESC`,
   );
 
+  const illnesses = await readQuery<{
+    kind: string;
+    status: string;
+    severity: number | null;
+    onset_date: string;
+  }>(
+    `SELECT kind, status, severity, to_char(onset_date,'YYYY-MM-DD') AS onset_date
+       FROM public.illnesses WHERE status <> 'resolved' AND deleted_at IS NULL ORDER BY onset_date DESC`,
+  );
+
   const medications = await readQuery<{
     name: string;
     kind: string;
@@ -398,6 +408,14 @@ export async function healthSummary(): Promise<string> {
             i.status,
             i.severity,
           ]),
+        )
+      : '_none_',
+    '',
+    '**Active illnesses (details: illness_log):**',
+    illnesses.length
+      ? mdTable(
+          ['onset', 'kind', 'status', 'severity'],
+          illnesses.map((i) => [i.onset_date, i.kind, i.status, i.severity]),
         )
       : '_none_',
     '',

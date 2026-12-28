@@ -8,6 +8,7 @@ import type {
   LabResultTrendRow,
   RoutineSummary,
 } from '@/lib/marts';
+import { IllnessSection } from '@/components/IllnessSection';
 import { LabTrendChart } from '@/components/LabTrendChart';
 import { GeneralHealthCreateForms } from '@/components/GeneralHealthCreateForms';
 import { onOutboxDelivered } from '@/lib/outbox';
@@ -81,7 +82,7 @@ export default function HealthPage() {
           ← Agon
         </Link>
         <h1>General health</h1>
-        <p className="sub">Test results, routines, meds, injuries &amp; more</p>
+        <p className="sub">Test results, routines, meds, injuries, illness &amp; more</p>
       </header>
 
       {state.kind === 'loading' && <p className="muted">Loading…</p>}
@@ -94,6 +95,11 @@ export default function HealthPage() {
           <RoutinesSection data={state.data} onLogged={load} />
           <LabTrendsSection />
           <LabPanelsSection panels={state.data.recentLabPanels} />
+          <IllnessSection
+            active={state.data.activeIllnesses}
+            past={state.data.pastIllnesses}
+            onChanged={load}
+          />
           <InjuriesSection data={state.data} />
           <MedicationsSection data={state.data} />
           <ConditionsSection data={state.data} />

@@ -1,4 +1,11 @@
 import type { SyncRow } from '../outboxQueue';
+import {
+  cleanSymptoms,
+  peakSeverity,
+  type IllnessKind,
+  type IllnessStatus,
+  type IllnessTested,
+} from '../illness';
 
 // PWA form submissions → replicated rows (MZY-206). Since phase 2 the device
 // writes field-level rows itself instead of calling the mode-based
@@ -48,6 +55,17 @@ export type HealthEntry =
       notes?: string;
     }
   | {
+      mode: 'illness';
+      onsetDate: string;
+      kind: IllnessKind;
+      severity?: number;
+      feverCMax?: number;
+      symptoms?: readonly string[];
+      tested?: IllnessTested;
+      testType?: string;
+      notes?: string;
+    }
+  | {
       mode: 'medical_visit';
       date: string;
       visitType: string;
@@ -83,6 +101,52 @@ export type HealthEntry =
       notes?: string;
       steps: { product: string; notes?: string }[];
     };
+
+type IllnessEntry = Extract<HealthEntry, { mode: 'illness' }>;
+
+function illnessRows(e: IllnessEntry, newId: NewId): SyncRow[] {
+  const tested = e.tested ?? 'none';
+  return [
+    {
+      table: 'illnesses',
+      id: newId(),
+      values: {
+        onset_date: e.onsetDate,
+        kind: e.kind,
+        severity: opt(e.severity),
+        status: 'active',
+        resolved_date: null,
+        fever_c_max: opt(e.feverCMax),
+        symptoms: cleanSymptoms(e.symptoms ?? []),
+        tested,
+        test_type: tested === 'none' ? null : opt(e.testType),
+        notes: opt(e.notes),
+        deleted_at: null,
+      },
+    },
+  ];
+}
+
+function healthConditionRows(
+  e: Extract<HealthEntry, { mode: 'health_condition' }>,
+  newId: NewId,
+): SyncRow[] {
+  return [
+    {
+      table: 'health_conditions',
+      id: newId(),
+      values: {
+        condition_type: e.conditionType,
+        name: e.name,
+        severity: opt(e.severity),
+        diagnosed_date: opt(e.diagnosedDate),
+        status: e.status ?? 'active',
+        notes: opt(e.notes),
+        deleted_at: null,
+      },
+    },
+  ];
+}
 
 export function healthEntryRows(e: HealthEntry, newId: NewId): SyncRow[] {
   switch (e.mode) {
@@ -146,6 +210,8 @@ export function healthEntryRows(e: HealthEntry, newId: NewId): SyncRow[] {
           },
         },
       ];
+    case 'illness':
+      return illnessRows(e, newId);
     case 'medical_visit':
       return [
         {
@@ -180,21 +246,7 @@ export function healthEntryRows(e: HealthEntry, newId: NewId): SyncRow[] {
         },
       ];
     case 'health_condition':
-      return [
-        {
-          table: 'health_conditions',
-          id: newId(),
-          values: {
-            condition_type: e.conditionType,
-            name: e.name,
-            severity: opt(e.severity),
-            diagnosed_date: opt(e.diagnosedDate),
-            status: e.status ?? 'active',
-            notes: opt(e.notes),
-            deleted_at: null,
-          },
-        },
-      ];
+      return healthConditionRows(e, newId);
     case 'new_routine': {
       const routine = newId();
       return [
@@ -223,6 +275,48 @@ export function healthEntryRows(e: HealthEntry, newId: NewId): SyncRow[] {
       ];
     }
   }
+}
+
+/**
+ * A check-in on an illness: the dated update row plus the parent's new state,
+ * as the server's addIllnessUpdate does (resolved stamps resolved_date, any
+ * other status clears it, severity only ever raises the recorded peak).
+ */
+export function illnessUpdateRows(
+  input: {
+    illnessId: string;
+    date: string;
+    severity?: number;
+    status?: IllnessStatus;
+    notes?: string;
+    currentSeverity: number | null;
+  },
+  newId: NewId,
+): SyncRow[] {
+  const parent: Record<string, unknown> = {};
+  if (input.status) {
+    parent.status = input.status;
+    parent.resolved_date = input.status === 'resolved' ? input.date : null;
+  }
+  const peak = peakSeverity(input.currentSeverity, input.severity);
+  if (peak !== input.currentSeverity) parent.severity = peak;
+  return [
+    {
+      table: 'illness_updates',
+      id: newId(),
+      values: {
+        illness_id: input.illnessId,
+        date: input.date,
+        severity: opt(input.severity),
+        status: opt(input.status),
+        notes: opt(input.notes),
+        deleted_at: null,
+      },
+    },
+    ...(Object.keys(parent).length
+      ? [{ table: 'illnesses', id: input.illnessId, values: parent }]
+      : []),
+  ];
 }
 
 /** Routine check-off: natural key (date, routine) — a repeat merges server-side. */

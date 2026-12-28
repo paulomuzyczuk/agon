@@ -5,6 +5,8 @@ paths:
   - "services/routines.ts"
   - "services/medications.ts"
   - "services/injuries.ts"
+  - "services/illnesses.ts"
+  - "lib/illness.ts"
   - "services/medicalVisits.ts"
   - "services/vaccinations.ts"
   - "services/healthConditions.ts"
@@ -105,6 +107,24 @@ prints its own).
 - **`injuries` / `injury_updates`** — a standalone injury/pain tracker with
   a status timeline (`active`/`improving`/`resolved`), distinct from
   `runs.pain_location` (in-run-only). `services/injuries.ts`.
+- **`illnesses` / `illness_updates`** (MZY-647) — colds, flus and the like, own
+  tables because an illness has symptoms, a fever and a clear start and end
+  (an injury has a body part and a rehab path). Same shape and sync columns as
+  injuries. `illnesses`: `onset_date`, `kind` (cold/flu/covid/stomach_bug/other,
+  CHECK), `severity` (1-10, the WORST point: an update only ever raises it),
+  `status` (active/improving/resolved), `resolved_date` (stamped by a
+  `resolved` update, cleared by any other status: a relapse reopens it),
+  `fever_c_max`, `symptoms TEXT[]` (open vocabulary; the form offers chips),
+  `tested` (none/negative/positive) + `test_type`, `notes`.
+  `services/illnesses.ts` (`logIllness`, `addIllnessUpdate`, `listIllnesses`),
+  pure helpers in `lib/illness.ts` (day count: onset day = day 1). Offline:
+  `illnessUpdateRows` in `lib/sync/entryRows.ts` writes the update row plus the
+  parent's new state, exactly as the service does. UI: `IllnessSection` on
+  `/health`, `IllnessForm` as the "Illness" entry, `ActiveIllnessNote` on home
+  (a Figma "note" card). Data layer: dbt sources, `activeIllnesses` /
+  `pastIllnesses` in the health read model, MCP `illness_log`, an "illness"
+  block in Ask Agon (no free-text notes go to the model). A log, not a
+  diagnosis. Readiness / training-plan interaction is a follow-up.
 - **`medical_visits`** — doctor/dentist/specialist appointments: provider,
   reason, findings, optional `follow_up_date`. `visit_type` is open text (a
   dental checkup is just a visit_type, not a separate table).

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { LabPanelForm } from './LabPanelForm';
+import { IllnessForm } from './IllnessForm';
 import {
   ENTRY_TYPES,
   postLog,
@@ -43,6 +44,7 @@ export function GeneralHealthCreateForms({
       {type === 'lab_panel' && <LabPanelForm onCreated={onCreated} />}
       {type === 'medication' && <MedicationForm onCreated={onCreated} />}
       {type === 'injury' && <InjuryForm onCreated={onCreated} />}
+      {type === 'illness' && <IllnessForm onCreated={onCreated} />}
       {type === 'medical_visit' && <MedicalVisitForm onCreated={onCreated} />}
       {type === 'vaccination' && <VaccinationForm onCreated={onCreated} />}
       {type === 'health_condition' && (

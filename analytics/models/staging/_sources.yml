@@ -342,3 +342,85 @@ sources:
             description: True when the row was recomputed afterwards from the best efforts known then, not taken live.
           - name: created_at
             description: When the row was written.
+
+      - name: illnesses
+        description: >
+          Illness log (MZY-647): one row per cold, flu or similar, from onset to
+          recovery. A log, not a diagnosis; distinct from injuries. Soft-deleted rows
+          (deleted_at set) must be filtered out. Grain: one row per illness.
+        freshness: null
+        columns:
+          - name: id
+            description: Row id (UUID).
+            tests: [not_null, unique]
+          - name: onset_date
+            description: First day of symptoms (athlete-local date).
+            tests: [not_null]
+          - name: kind
+            description: "What it was: cold, flu, covid, stomach_bug or other."
+            tests: [not_null]
+          - name: severity
+            description: How bad it got at its worst, 1 (barely noticeable) to 10 (bedridden); null when not rated.
+          - name: status
+            description: "Where it stands now: active, improving or resolved."
+            tests: [not_null]
+          - name: resolved_date
+            description: Day the status became resolved; null while the illness is still going.
+          - name: fever_c_max
+            description: Highest body temperature measured, in degrees Celsius; null when no fever was measured.
+          - name: symptoms
+            description: Symptoms reported, as a list of short open-text labels; empty when none were noted.
+          - name: tested
+            description: "Result of any test taken: none (no test), negative or positive."
+            tests: [not_null]
+          - name: test_type
+            description: Kind of test taken (for example antigen or PCR); null when no test.
+          - name: notes
+            description: Free-text notes.
+          - name: created_at
+            description: When the row was created (device time for offline writes).
+          - name: updated_at
+            description: When the row last changed.
+          - name: sync_seq
+            description: Monotonic pull cursor of the local-first sync; bookkeeping, not analysis.
+          - name: field_hlc
+            description: Per-field hybrid logical clock stamps used by the sync merge; bookkeeping, not analysis.
+          - name: edit_origin
+            description: "Origin of the latest write: human or machine."
+          - name: deleted_at
+            description: Soft-delete tombstone; rows with this set are deleted and must be excluded.
+
+      - name: illness_updates
+        description: >
+          Dated status timeline of an illness (MZY-647): one row per check-in, so a
+          course of days is kept. Soft-deleted rows (deleted_at set) must be filtered
+          out. Grain: one row per check-in.
+        freshness: null
+        columns:
+          - name: id
+            description: Row id (UUID).
+            tests: [not_null, unique]
+          - name: illness_id
+            description: The illness this check-in belongs to (illnesses.id).
+            tests: [not_null]
+          - name: date
+            description: Day of the check-in (athlete-local date).
+            tests: [not_null]
+          - name: severity
+            description: How bad it was that day, 1 to 10; null when not rated.
+          - name: status
+            description: "Status reported that day: active, improving or resolved; null when unchanged."
+          - name: notes
+            description: Free-text notes for the day.
+          - name: created_at
+            description: When the row was created (device time for offline writes).
+          - name: updated_at
+            description: When the row last changed.
+          - name: sync_seq
+            description: Monotonic pull cursor of the local-first sync; bookkeeping, not analysis.
+          - name: field_hlc
+            description: Per-field hybrid logical clock stamps used by the sync merge; bookkeeping, not analysis.
+          - name: edit_origin
+            description: "Origin of the latest write: human or machine."
+          - name: deleted_at
+            description: Soft-delete tombstone; rows with this set are deleted and must be excluded.
