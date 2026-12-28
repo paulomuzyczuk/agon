@@ -71,7 +71,9 @@ describe('Daniels VDOT', () => {
   });
 
   it('is monotonically decreasing in time for a fixed distance', () => {
-    expect(vdotFromPerformance(5000, 1300)).toBeLessThan(vdotFromPerformance(5000, 1200));
+    expect(vdotFromPerformance(5000, 1300)).toBeLessThan(
+      vdotFromPerformance(5000, 1200),
+    );
   });
 
   it('inverts: timeForVdot is the inverse of vdotFromPerformance', () => {
@@ -112,8 +114,10 @@ describe('bandFraction', () => {
     const half = bandFraction(21097, 21097);
     const marathon = bandFraction(42195, 21097);
     const ultra = bandFraction(70000, 21097);
+    const hundred = bandFraction(100000, 21097);
     expect(marathon).toBeGreaterThan(half);
     expect(ultra).toBeGreaterThan(marathon);
+    expect(hundred).toBeGreaterThan(ultra);
   });
 });
 
@@ -131,10 +135,17 @@ describe('predictRaces', () => {
   it('produces a prediction per target, ordered fast→slow in time', () => {
     const { predictions } = predictRaces(pairs);
     expect(predictions.map((p) => p.label)).toEqual([
-      '1K', '5K', '10K', 'Half-Marathon', 'Marathon', '70K',
+      '1K',
+      '5K',
+      '10K',
+      'Half-Marathon',
+      'Marathon',
+      '70K',
+      '100K',
     ]);
     const times = predictions.map((p) => p.predictedS);
-    for (let i = 1; i < times.length; i++) expect(times[i]!).toBeGreaterThan(times[i - 1]!);
+    for (let i = 1; i < times.length; i++)
+      expect(times[i]!).toBeGreaterThan(times[i - 1]!);
   });
 
   it('flags targets beyond the longest effort as extrapolated with wider bands', () => {
@@ -144,6 +155,26 @@ describe('predictRaces', () => {
     expect(half.extrapolated).toBe(false);
     expect(ultra.extrapolated).toBe(true);
     expect(ultra.bandPct).toBeGreaterThan(half.bandPct);
+  });
+
+  it('adds 100K (MZY-644): extrapolated, slower than 70K and with the widest band', () => {
+    const { predictions } = predictRaces(pairs);
+    const k70 = predictions.find((p) => p.label === '70K')!;
+    const k100 = predictions.find((p) => p.label === '100K')!;
+    expect(k100.distanceM).toBe(100000);
+    expect(k100.extrapolated).toBe(true);
+    expect(k100.predictedS).toBeGreaterThan(k70.predictedS);
+    expect(k100.bandPct).toBeGreaterThan(k70.bandPct);
+    expect(k100.highS - k100.lowS).toBeGreaterThan(k70.highS - k70.lowS);
+    // the existing rows are untouched by the new target
+    expect(predictions.slice(0, 6).map((p) => p.label)).toEqual([
+      '1K',
+      '5K',
+      '10K',
+      'Half-Marathon',
+      'Marathon',
+      '70K',
+    ]);
   });
 
   it('fits a personalized exponent above the generic 1.06 for this athlete', () => {

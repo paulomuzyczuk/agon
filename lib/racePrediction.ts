@@ -1,6 +1,6 @@
 // Pure race-time prediction (Riegel + Daniels VDOT), DB-free + unit-tested.
-// Premium-Parity #2: predicted race times for 1k/5k/10k/half/marathon (+ a 70k
-// extrapolation). Strava has no such feature at all (docs/strava-benchmark.md),
+// Premium-Parity #2: predicted race times for 1k/5k/10k/half/marathon (+ 70k and
+// 100k extrapolations). Strava has no such feature at all (docs/strava-benchmark.md),
 // so this is net-new — no ground truth to match, just physiologically sound
 // models made transparent.
 //
@@ -52,10 +52,7 @@ export interface RiegelFit {
  * exponent and derives `a` from the median of the available pairs. Returns null
  * only when there are no usable pairs at all.
  */
-export function fitRiegel(
-  pairs: EffortPair[],
-  minPairs = 3,
-): RiegelFit | null {
+export function fitRiegel(pairs: EffortPair[], minPairs = 3): RiegelFit | null {
   const pts = pairs.filter((p) => p.distanceM > 0 && p.timeS > 0);
   if (pts.length === 0) return null;
 
@@ -63,7 +60,9 @@ export function fitRiegel(
     // Fallback: generic k, a = median(T / D^k) so predictions still honour the
     // athlete's actual speed level.
     const k = GENERIC_RIEGEL_K;
-    const as = pts.map((p) => p.timeS / Math.pow(p.distanceM, k)).sort((x, y) => x - y);
+    const as = pts
+      .map((p) => p.timeS / Math.pow(p.distanceM, k))
+      .sort((x, y) => x - y);
     const a = as[Math.floor(as.length / 2)]!;
     return { k, a, r2: 0, n: pts.length, fallback: true };
   }
@@ -108,7 +107,9 @@ export function riegelFromAnchor(
 
 /** Oxygen cost (ml/kg/min) of running at velocity v (m/min). */
 export function velocityToVo2(vMetersPerMin: number): number {
-  return -4.6 + 0.182258 * vMetersPerMin + 0.000104 * vMetersPerMin * vMetersPerMin;
+  return (
+    -4.6 + 0.182258 * vMetersPerMin + 0.000104 * vMetersPerMin * vMetersPerMin
+  );
 }
 
 /** Fraction of VO2max sustainable for an effort of duration t (minutes). */
@@ -134,7 +135,8 @@ export function vdotFromPerformance(distanceM: number, timeS: number): number {
  * VDOT lies outside the achievable range on that bracket.
  */
 export function timeForVdot(distanceM: number, vdot: number): number | null {
-  const g = (tMin: number): number => vdotFromPerformance(distanceM, tMin * 60) - vdot;
+  const g = (tMin: number): number =>
+    vdotFromPerformance(distanceM, tMin * 60) - vdot;
   let lo = 0.3; // ~18 s, faster than any human — high VDOT
   let hi = 1000; // ~16.7 h — very low VDOT
   const gLo = g(lo);
@@ -170,7 +172,8 @@ export function referenceVdot(
 ): VdotReference | null {
   let best: VdotReference | null = null;
   for (const p of pairs) {
-    if (p.distanceM <= 0 || p.timeS < minDurationS || p.timeS > maxDurationS) continue;
+    if (p.distanceM <= 0 || p.timeS < minDurationS || p.timeS > maxDurationS)
+      continue;
     const vdot = vdotFromPerformance(p.distanceM, p.timeS);
     if (!best || vdot > best.vdot) best = { vdot, from: p };
   }
@@ -206,6 +209,7 @@ export const DEFAULT_TARGETS: RaceTarget[] = [
   { label: 'Half-Marathon', distanceM: 21097 },
   { label: 'Marathon', distanceM: 42195 },
   { label: '70K', distanceM: 70000 },
+  { label: '100K', distanceM: 100000 },
 ];
 
 export interface RacePrediction {
@@ -251,7 +255,9 @@ export function predictRaces(
   const predictions: RacePrediction[] = targets.map((t) => {
     const riegelSelfS = fit ? Math.round(riegelFromFit(fit, t.distanceM)) : 0;
     const riegelGenericS = vdotRef
-      ? Math.round(riegelFromAnchor(vdotRef.from, t.distanceM, GENERIC_RIEGEL_K))
+      ? Math.round(
+          riegelFromAnchor(vdotRef.from, t.distanceM, GENERIC_RIEGEL_K),
+        )
       : null;
     const vRaw = vdotRef ? timeForVdot(t.distanceM, vdotRef.vdot) : null;
     const vdotS = vRaw != null ? Math.round(vRaw) : null;

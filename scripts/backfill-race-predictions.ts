@@ -34,13 +34,18 @@ function fmt(s: number): string {
 async function main(): Promise<void> {
   loadEnv();
   const { write } = parseArgs(process.argv.slice(2));
-  logger.info('starting race-prediction backfill', { job: 'race-prediction', write });
+  logger.info('starting race-prediction backfill', {
+    job: 'race-prediction',
+    write,
+  });
 
   const pairs = await loadBestEffortPairs();
   if (pairs.length === 0) {
     logger.warn('no best-effort pairs', { job: 'race-prediction' });
     // eslint-disable-next-line no-console
-    console.log('\nNo run_best_efforts rows. Run `pnpm be:backfill --write` first.\n');
+    console.log(
+      '\nNo run_best_efforts rows. Run `pnpm be:backfill --write` first.\n',
+    );
     return;
   }
 
@@ -99,7 +104,7 @@ async function main(): Promise<void> {
   }
   out.push('');
   out.push(
-    '  Note: 70K is an extrapolation well beyond the longest best effort (Half). Riegel/VDOT',
+    '  Note: 70K and 100K are extrapolations well beyond the longest best effort (Half). Riegel/VDOT',
   );
   out.push(
     '  degrade badly past the marathon (ultra performance is dominated by fueling, durability,',
@@ -119,7 +124,11 @@ async function main(): Promise<void> {
 
 main()
   .catch((err) => {
-    logger.error('race-prediction backfill failed', { job: 'race-prediction' }, err);
+    logger.error(
+      'race-prediction backfill failed',
+      { job: 'race-prediction' },
+      err,
+    );
     process.exitCode = 1;
   })
   .finally(() => closeDbPool());

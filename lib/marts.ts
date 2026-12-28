@@ -67,7 +67,7 @@ export interface RacePrediction {
   /**
    * The athlete's actual realized best effort at this exact distance, from
    * fct_run_best_efforts (source-agnostic, net-pace-corrected). Null when no
-   * best-effort bucket pairs with this prediction row (e.g. 70K — a pure
+   * best-effort bucket pairs with this prediction row (e.g. 70K or 100K — a pure
    * extrapolation with nothing in STANDARD_EFFORT_DISTANCES).
    */
   verified: VerifiedBestEffort | null;

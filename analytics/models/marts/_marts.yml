@@ -47,7 +47,7 @@ models:
       One row per target distance. See lib/racePrediction.ts.
     columns:
       - name: label
-        description: Target distance label (1K, 5K, 10K, Half-Marathon, Marathon, 70K).
+        description: Target distance label (1K, 5K, 10K, Half-Marathon, Marathon, 70K, 100K).
         tests:
           - not_null
           - unique
