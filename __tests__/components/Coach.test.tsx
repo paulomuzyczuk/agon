@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MessageList } from '@/components/coach/MessageList';
 import { ModelPicker, kindLabel } from '@/components/coach/ModelPicker';
 import { ThreadList } from '@/components/coach/ThreadList';
+import { optimisticPair } from '@/components/coach/useCoach';
 import type { CoachMessage } from '@/lib/coach';
 import type { ModelStatus } from '@/lib/coachModels';
 import type { CoachProposalView } from '@/lib/coachProposal';
@@ -131,7 +132,7 @@ const view = (over: Partial<CoachProposalView> = {}, conflict: string | null = n
 describe('ProposalCard in the transcript (MZY-663)', () => {
   it('shows the exact change, the reason, the evidence and Apply / Not now while it is pending', () => {
     const out = renderToStaticMarkup(<MessageList messages={[msg({ proposal: view() })]} onDecide={() => undefined} />);
-    expect(out).toContain('Proposed change · Long run');
+    expect(out).toContain('Proposed change · Long run · 2031-06-07');
     expect(out).toContain('Day: 2031-06-07 → 2031-06-08');
     expect(out).toContain('Distance: 20 km → 12 km');
     expect(out).toContain('Note: Hold-back week');
@@ -153,7 +154,7 @@ describe('ProposalCard in the transcript (MZY-663)', () => {
   it.each([
     ['applied', 'Applied. The calendar follows on the next sync.'],
     ['dismissed', 'Not now. Nothing was changed.'],
-    ['stale', 'The session changed after this was proposed. Nothing was written.'],
+    ['stale', 'This changed after it was proposed. Nothing was written.'],
   ] as const)('a %s card has no buttons and says what happened', (status, text) => {
     const out = renderToStaticMarkup(<MessageList messages={[msg({ proposal: view({ status, decidedAt: '2031-06-01T10:00:00.000Z' }) })]} />);
     expect(out).toContain(text);
@@ -163,5 +164,85 @@ describe('ProposalCard in the transcript (MZY-663)', () => {
   it('disables the buttons while a decision is on its way', () => {
     const out = renderToStaticMarkup(<MessageList messages={[msg({ proposal: view() })]} deciding="zz-prop" onDecide={() => undefined} />);
     expect(out.match(/disabled=""/g)?.length).toBe(2);
+  });
+});
+
+describe('ProposalCard for goals and meals (MZY-662)', () => {
+  const goal: CoachProposalView = {
+    id: 'zz-goal',
+    status: 'pending',
+    decidedAt: null,
+    proposal: {
+      kind: 'nutrition_goal',
+      goalKey: 'zz_kcal_min',
+      unit: 'kcal',
+      from: 2400,
+      to: 2500,
+      reason: 'More energy in a heavy week.',
+      sources: ['zz/fuel'],
+      conflict: 'This touches your health records (medication: zz-med). This is a log and a coach, not medical advice; check with a professional before changing it.',
+    },
+  };
+  const swap: CoachProposalView = {
+    id: 'zz-meal',
+    status: 'pending',
+    decidedAt: null,
+    proposal: {
+      kind: 'meal_item',
+      action: 'swap',
+      item: { ref: 'M1', itemId: 'zz-i', templateId: 'zz-t', templateName: 'Training day', slot: 'breakfast' },
+      from: { foodId: 'zz-a', foodName: 'Egg', quantity: 3 },
+      to: { foodId: 'zz-b', foodName: 'Oats', quantity: 2 },
+      reason: 'Oats at breakfast.',
+      sources: ['zz/fuel'],
+      conflict: null,
+    },
+  };
+
+  it('shows a goal change as before and after in its unit, with the health note', () => {
+    const out = renderToStaticMarkup(<MessageList messages={[msg({ proposal: goal })]} onDecide={() => undefined} />);
+    expect(out).toContain('Proposed goal · zz_kcal_min');
+    expect(out).toContain('zz_kcal_min: 2400 kcal → 2500 kcal');
+    expect(out).toContain('data-testid="proposal-conflict"');
+    expect(out).toContain('check with a professional');
+    expect(out).toContain('>Apply<');
+  });
+
+  it('shows a swap and an add, and says an applied meal change leaves the Meals calendar alone', () => {
+    const sw = renderToStaticMarkup(<MessageList messages={[msg({ proposal: swap })]} />);
+    expect(sw).toContain('Proposed meal change · Training day · breakfast');
+    expect(sw).toContain('Swap: Egg × 3 → Oats × 2');
+    const add = { ...swap, proposal: { ...swap.proposal, action: 'add' as const, from: null } } as CoachProposalView;
+    expect(renderToStaticMarkup(<MessageList messages={[msg({ proposal: add })]} />)).toContain('Add: Oats × 2');
+    const done = renderToStaticMarkup(<MessageList messages={[msg({ proposal: { ...swap, status: 'applied', decidedAt: '2031-06-01T10:00:00.000Z' } })]} />);
+    expect(done).toContain('The Agon Meals calendar is not changed.');
+    expect(done).not.toContain('>Apply<');
+  });
+
+  it('says a re-seed will not undo an applied goal', () => {
+    const done = renderToStaticMarkup(<MessageList messages={[msg({ proposal: { ...goal, status: 'applied', decidedAt: '2031-06-01T10:00:00.000Z' } })]} />);
+    expect(done).toContain('a re-seed of the goals file will not undo it');
+  });
+});
+
+describe('the first answer in flight (found on the phone: a blank screen for over a minute)', () => {
+  const model = { id: 'ollama/zz-local', provider: 'ollama', model: 'zz-local', remote: false } as ModelStatus;
+
+  it('shows the question and a pending reply that names the model picked', () => {
+    const out = renderToStaticMarkup(<MessageList messages={optimisticPair('How hard are easy runs?', model)} />);
+    expect(out).toContain('How hard are easy runs?');
+    expect(out).toContain('data-testid="reply-pending"');
+    expect(out).toContain('Thinking…');
+    expect(out).toContain('Leonidas · zz-local · local');
+  });
+
+  it('marks a remote model as remote while it thinks', () => {
+    const out = renderToStaticMarkup(<MessageList messages={optimisticPair('Q here', { ...model, provider: 'anthropic', model: 'zz-remote', remote: true })} />);
+    expect(out).toContain('Leonidas · zz-remote · remote (anthropic)');
+  });
+
+  it('keeps line breaks in an answer, so a dropped-proposal note sits on its own line', () => {
+    const out = renderToStaticMarkup(<MessageList messages={[msg({ content: 'An answer.\n\nNo proposal attached: it cites no vault page that was sent.' })]} />);
+    expect(out).toContain('class="coach-text"');
   });
 });

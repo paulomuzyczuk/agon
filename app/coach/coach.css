@@ -342,3 +342,7 @@
 .coach-apply:disabled {
   opacity: 0.5;
 }
+/* The answer keeps its line breaks: a dropped-proposal note sits on its own line. */
+.coach-text {
+  white-space: pre-line;
+}

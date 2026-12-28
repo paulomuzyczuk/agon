@@ -1,6 +1,7 @@
 import type { VaultExcerpt } from '@/lib/ask';
 import {
   buildCoachInput,
+  COACH_DATA_BUDGET_DIET_CHARS,
   searchTerms,
   threadTitle,
   unsupportedNumbers,
@@ -12,11 +13,12 @@ import {
   type CoachMessageRequest,
 } from '@/lib/coach';
 import type { ModelEntry, ModelStatus } from '@/lib/coachModels';
+import { wantsDiet } from '@/lib/coachDiet';
 import {
   coachAnswerSchema,
   proposalDroppedNote,
-  validatePlanProposal,
-  type StoredPlanProposal,
+  validateProposal,
+  type StoredProposal,
 } from '@/lib/coachProposal';
 import { loadCoachContext, type CoachContext, type CoachContextLoader } from '@/services/coachContext';
 import { storeProposal } from '@/services/coachProposals';
@@ -102,7 +104,7 @@ interface ModelResult {
   outcome: 'answered' | 'withheld';
   content: string;
   sources: string[];
-  proposal: StoredPlanProposal | null;
+  proposal: StoredProposal | null;
 }
 
 async function runModel(args: {
@@ -120,6 +122,7 @@ async function runModel(args: {
     excerpts,
     blocks: context.blocks,
     today: context.today,
+    dataBudget: context.diet ? COACH_DATA_BUDGET_DIET_CHARS : undefined,
   });
   const client = (deps.clientFor ?? ((e) => getCompletionClient(completionConfigFor(e, deps.env))))(model);
   const raw = await withTimeout(
@@ -136,13 +139,13 @@ async function runModel(args: {
   if (bad.length > 0) return { outcome: 'withheld', content: withheldReply(bad), sources: [], proposal: null };
 
   let content = raw.answer;
-  let proposal: StoredPlanProposal | null = null;
+  let proposal: StoredProposal | null = null;
   if (raw.proposal) {
-    const verdict = validatePlanProposal({
-      draft: raw.proposal,
+    const verdict = validateProposal(raw.proposal, {
       sessions: context.sessions,
       conditions: context.conditions,
       today: context.today,
+      diet: context.diet,
       excerptsSent,
       supportingTexts: supporting,
     });
@@ -168,7 +171,7 @@ async function replyVaultEmpty(base: Omit<AssistantStart, 'provider' | 'model' |
 }
 
 /** A proposal that cannot be stored is logged, not fatal: the answer is already written. */
-async function keepProposal(messageId: string, proposal: StoredPlanProposal): Promise<void> {
+async function keepProposal(messageId: string, proposal: StoredProposal): Promise<void> {
   try {
     await storeProposal(messageId, proposal);
   } catch (err) {
@@ -193,7 +196,7 @@ export async function askLeonidas(req: CoachMessageRequest, deps: CoachDeps = {}
   }
 
   const today = req.date ?? new Date().toISOString().slice(0, 10);
-  const context = await (deps.context ?? loadCoachContext)(today);
+  const context = await (deps.context ?? loadCoachContext)(today, { diet: wantsDiet(req.question, history) });
   const id = await startAssistantMessage({
     ...base,
     provider: model.provider,

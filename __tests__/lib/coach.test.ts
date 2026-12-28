@@ -107,11 +107,18 @@ describe('unsupportedNumbers and dates', () => {
     expect(unsupportedNumbers('Do 12 km.', data)).toEqual(['12']);
     expect(unsupportedNumbers('Do 8 km on 2026-12-28.', data)).toEqual([]);
   });
+
+  it('does not let the digit of a session or meal ref vouch for a number (found on the phone: "S4" made "4 km" look sourced)', () => {
+    const plan = ['S4 | Thu 2026-12-31 | bike | Easy ride | 20 km', 'M12 | Training day | lunch | Pasta x 1'];
+    expect(unsupportedNumbers('Reduce it to 4 km.', plan)).toEqual(['4']);
+    expect(unsupportedNumbers('Reduce it to 12 km.', plan)).toEqual(['12']);
+    expect(unsupportedNumbers('Change S4 to 20 km, or M12.', plan)).toEqual([]);
+  });
 });
 
 describe('leonidasPrompt', () => {
   it('is versioned and carries the persona and the guards', () => {
-    expect(leonidasPrompt).toMatchObject({ id: 'leonidas', version: 'v2' });
+    expect(leonidasPrompt).toMatchObject({ id: 'leonidas', version: 'v3' });
     const s = leonidasPrompt.system;
     expect(s).toContain('You are Leonidas');
     expect(s).toMatch(/No cheerleading/);
@@ -124,10 +131,12 @@ describe('leonidasPrompt', () => {
 
   it('keeps a proposal a suggestion: refs only, never a higher load, evidence required, nothing changes until Apply', () => {
     const s = leonidasPrompt.system;
-    expect(s).toMatch(/ref \(S1, S2/);
+    expect(s).toMatch(/"session" is a ref from the plan list/);
     expect(s).toMatch(/Never raise a load/);
-    expect(s).toMatch(/a proposal without a supporting note is not allowed/);
+    expect(s).toMatch(/No supporting note, no proposal/);
     expect(s).toMatch(/nothing changes until the athlete taps Apply/);
-    expect(s).toMatch(/cannot see their diet/);
+    expect(s).toMatch(/Diet data appears only when the question is about food/);
+    expect(s).toMatch(/exactly as written in the food catalog/);
+    expect(s).toMatch(/allergy or medication, suggest a professional/);
   });
 });

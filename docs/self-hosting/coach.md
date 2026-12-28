@@ -2,9 +2,9 @@
 
 A chat in the app (bottom menu, **Coach**) that answers sports-science questions
 from your private vault, cites the pages it used, can see your plan, recovery and
-open illness or injury, and can suggest a change to your training plan. It writes
-nothing by itself: a suggestion is a card, and only your tap on **Apply** changes the
-plan. It cannot see your diet yet.
+open illness or injury, sees your nutrition when you ask about food, and can suggest a
+change to your training plan, a nutrition goal or a usual meal. It writes nothing by
+itself: a suggestion is a card, and only your tap on **Apply** changes anything.
 
 ## Models: chosen per answer
 
@@ -29,7 +29,7 @@ Unset, the list is the single model of `AGON_LLM_PROVIDER` / `AGON_LLM_MODEL`.
 
 The question you typed, up to the last 6 turns of the thread (300 characters each),
 up to 8 short excerpts (220 characters each) of vault pages, and a summary of your
-data, at most 3,200 characters, rebuilt for every question:
+data, at most 2,400 characters (3,600 for a question about food), rebuilt for every question:
 
 - your planned sessions for the next 14 days (day, kind, title, distance target);
 - the open illnesses and injuries: kind or body part, status, severity, onset date;
@@ -38,11 +38,20 @@ data, at most 3,200 characters, rebuilt for every question:
 - your 28-day run, ride and lift totals.
 
 Not sent, by construction: illness and injury notes and symptoms, session detail
-lines, lab results, meals, body measurements, anything from Telegram. A local model
+lines, lab results, anything from Telegram, and (outside a question about food) meals
+and weight. A local model
 (Ollama) gets the same summary and it stays on the machine. Vault text is
 copyrighted: check the terms of the provider you pick.
 
+For a question about food (eat, meal, kcal, protein, creatine, water, weight, ...) the
+summary also holds, in place of the recovery and 28-day totals: your nutrition goals
+(key, value, unit), your usual meals, the food catalog names, the last 7 days of logged
+intake and your last four weigh-ins. Not sent: goal and meal notes, and your health
+records (allergies, conditions, medications), which the app checks itself.
+
 The chat tells you before you choose a remote model that this summary goes with it.
+The input is kept near 7,000 characters so a local model keeps the start of its prompt
+(Ollama's default window is 4,096 tokens); raise `num_ctx` before raising that.
 
 ## Proposed changes to the plan
 
@@ -81,3 +90,30 @@ after), why, and the vault page behind it.
 `coach_threads` / `coach_messages` / `coach_proposals`: server-only (not synced to the
 phone) and not readable by `mcp_reader`, `dbt_writer` or `lightdash_reader`. Delete a thread from
 the Threads list to remove it for good. The question and answer text are never logged.
+
+## Proposed changes to your diet
+
+On a question about food Leonidas can propose one of two changes, as a card with the
+before and after, the reason and the vault page behind it:
+
+- **A nutrition goal**: one of the goals he was shown, by at most 20 percent in one
+  proposal, to a number that is in your data or the vault page. A minimum never ends
+  above its maximum. Apply sets the goal; it is marked as changed by the coach, so
+  `pnpm seed:nutrition-goals` keeps it and says which goals it kept (set `source` back to
+  `'seed'` on that row to take the file's value again).
+- **A usual meal**: swap a food for another, or add one, in a meal of one of your meal
+  templates. The food must be in the food catalog by its exact name. Apply changes the
+  template and marks it, so `pnpm seed:meals` keeps it (set `coach_edited_at` to NULL to
+  re-seed it).
+
+The same rules as plan proposals: Not now writes nothing, Apply twice writes once, and
+a card goes stale, writing nothing, if the goal or meal changed in the meantime.
+
+Health records: a proposal that names an allergy, condition or medication on record, or
+that changes a supplement target while a medication or condition is on record, carries a
+note (written by the app) to check with a professional. A proposal that would **add** a
+food named like an allergy is refused. This is a log and a coach, not medical advice.
+
+**What Apply does not do:** the Agon Meals calendar is not changed. Its standing meal
+events come from `scripts/mealCalendarSlots.ts`, not from your meal templates, so a meal
+change updates what Agon shows and logs from the template, not those calendar events.

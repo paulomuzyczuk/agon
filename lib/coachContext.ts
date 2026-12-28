@@ -1,4 +1,5 @@
 import { clip, type ContextBlock } from './ask';
+import type { CatalogFood, GoalTarget, MealItemTarget } from './coachDiet';
 import { describeConditions, type ActiveConditions, type SessionTarget } from './coachProposal';
 import type { Readiness } from './readiness';
 
@@ -77,5 +78,48 @@ export function formatCoachContext(d: CoachContextData): ContextBlock[] {
   const recovery = recoveryBlock(d);
   if (recovery) blocks.push(recovery);
   if (d.trainingLines) blocks.push({ title: 'training done, last 28 days', text: d.trainingLines });
+  return blocks;
+}
+
+export interface DietContextData {
+  goals: GoalTarget[];
+  items: MealItemTarget[];
+  foods: CatalogFood[];
+  /** Per day with at least one logged meal, newest first. A day with none is absent, not zero. */
+  intake: { date: string; kcal: number; proteinG: number; carbsG: number; fatG: number }[];
+  /** Newest first. */
+  weights: { date: string; kg: number }[];
+}
+
+/**
+ * The nutrition blocks (MZY-662), sent only for a question about food. Goals as key, value,
+ * unit (the notes are the athlete's own and stay out); the usual meals with refs; the catalog
+ * names a change may use; what was logged; the weigh-ins. No health records: those are
+ * matched on the server and never shown to a model.
+ */
+export function formatDietContext(d: DietContextData): ContextBlock[] {
+  const blocks: ContextBlock[] = [
+    {
+      title: 'nutrition goals (a change may only name a goal key from this list)',
+      text: d.goals.length ? d.goals.map((g) => `${g.goalKey} | ${g.value} ${g.unit}`).join('\n') : 'no goals are set',
+    },
+    {
+      title: 'usual meals (a change names an item by its ref)',
+      text: d.items.length
+        ? d.items.map((i) => `${i.ref} | ${clip(i.templateName, 40)} | ${i.slot} | ${i.foodName} x ${i.quantity}`).join('\n')
+        : 'no usual meals are set',
+    },
+    { title: 'food catalog (a food must be named exactly as written)', text: d.foods.map((f) => f.name).join('; ') },
+  ];
+  blocks.push({
+    title: 'intake, last 7 days (newest first)',
+    text: d.intake.length
+      ? d.intake
+          .map((i) => `${i.date}: ${i.kcal} kcal, protein ${i.proteinG} g, carbs ${i.carbsG} g, fat ${i.fatG} g`)
+          .join('\n')
+      : 'nothing was logged',
+  });
+  if (d.weights.length)
+    blocks.push({ title: 'body weight (newest first)', text: d.weights.map((w) => `${w.date}: ${w.kg} kg`).join('\n') });
   return blocks;
 }

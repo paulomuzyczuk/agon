@@ -1,5 +1,6 @@
 import { tablesToLines } from '@/lib/askContext';
-import { formatCoachContext, type SleepNight } from '@/lib/coachContext';
+import { formatCoachContext, formatDietContext, type SleepNight } from '@/lib/coachContext';
+import type { DietTargets } from '@/lib/coachDiet';
 import type { ContextBlock } from '@/lib/ask';
 import {
   PROPOSAL_WINDOW_DAYS,
@@ -12,6 +13,7 @@ import { listIllnesses } from '@/services/illnesses';
 import { listInjuries } from '@/services/injuries';
 import { logger } from '@/services/logger';
 import { trainingSummary } from '@/services/mcp/curated';
+import { loadDiet, type DietLoad } from '@/services/coachDiet';
 import { listProposableSessions } from '@/services/coachProposals';
 import { resolveSessionRow } from '@/services/plannedSessionView';
 
@@ -26,9 +28,16 @@ export interface CoachContext {
   /** The sessions a proposal may name by ref; empty when the plan could not be read. */
   sessions: SessionTarget[];
   conditions: ActiveConditions;
+  /** The goals, usual meals, catalog and health records a diet proposal is checked against; null unless the question was about food. */
+  diet: DietTargets | null;
 }
 
-export type CoachContextLoader = (today: string) => Promise<CoachContext>;
+export interface ContextOptions {
+  /** True for a question about food: nutrition data is added, recovery and 28-day totals are left out to make room. */
+  diet?: boolean;
+}
+
+export type CoachContextLoader = (today: string, opts?: ContextOptions) => Promise<CoachContext>;
 
 const addDays = (date: string, n: number): string => {
   const d = new Date(`${date}T12:00:00Z`);
@@ -87,16 +96,26 @@ async function loadConditions(): Promise<ActiveConditions> {
   };
 }
 
-export const loadCoachContext: CoachContextLoader = async (today) => {
-  const [sessions, readiness, sleep, training, conditions] = await Promise.all([
+const FOOD_QUESTION_DROPS = ['recovery', 'training done'];
+
+/** The data blocks for a question about food: the plan stays (the week's training), the nutrition is added. */
+function withDiet(blocks: ContextBlock[], diet: DietLoad | null): ContextBlock[] {
+  const kept = blocks.filter((b) => !FOOD_QUESTION_DROPS.some((t) => b.title.startsWith(t)));
+  if (!diet) return [...kept, { title: 'nutrition', text: 'could not be read; say so and do not guess' }];
+  return [...kept, ...formatDietContext(diet.data)];
+}
+
+export const loadCoachContext: CoachContextLoader = async (today, opts = {}) => {
+  const [sessions, readiness, sleep, training, conditions, diet] = await Promise.all([
     attempt('plan', () => loadSessions(today)),
     attempt('readiness', () => getReadiness(today)),
     attempt('sleep', () => loadSleep(today)),
     attempt('training', async () => tablesToLines(await trainingSummary(addDays(today, -28), today))),
     attempt('conditions', loadConditions),
+    opts.diet ? attempt('diet', () => loadDiet(today)) : Promise.resolve(null),
   ]);
   const known = conditions ?? { illnesses: [], injuries: [] };
-  const blocks = formatCoachContext({
+  const base = formatCoachContext({
     today,
     sessions,
     trainingLines: training,
@@ -109,5 +128,6 @@ export const loadCoachContext: CoachContextLoader = async (today) => {
       ? { ...b, text: 'could not be read; do not assume none' }
       : b,
   );
-  return { today, blocks, sessions: sessions ?? [], conditions: known };
+  const blocks = opts.diet ? withDiet(base, diet) : base;
+  return { today, blocks, sessions: sessions ?? [], conditions: known, diet: diet?.targets ?? null };
 };

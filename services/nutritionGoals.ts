@@ -17,15 +17,21 @@ import { getAthleteProfile } from '../lib/athleteProfile';
 // in the DB-backed inputs: the goal's base value, planned exercise for the day,
 // and the athlete's current sweat rate / recent pace).
 
-/** Upsert one goal (idempotent on goal_key). Used by the seed script. */
-export async function upsertNutritionGoal(g: NutritionGoalSpec): Promise<void> {
-  await query(
+/**
+ * Upsert one goal (idempotent on goal_key). Used by the seed script. A goal an applied
+ * Leonidas proposal changed (source 'coach', MZY-662) is left alone, so a re-seed cannot
+ * quietly undo it; returns false for such a skipped goal.
+ */
+export async function upsertNutritionGoal(g: NutritionGoalSpec): Promise<boolean> {
+  const { rowCount } = await query(
     `INSERT INTO public.nutrition_goals (goal_key, value, unit, notes)
      VALUES ($1,$2,$3,$4)
      ON CONFLICT (goal_key) DO UPDATE SET
-       value = EXCLUDED.value, unit = EXCLUDED.unit, notes = EXCLUDED.notes`,
+       value = EXCLUDED.value, unit = EXCLUDED.unit, notes = EXCLUDED.notes
+     WHERE public.nutrition_goals.source = 'seed'`,
     [g.goalKey, g.value, g.unit, g.notes ?? null],
   );
+  return (rowCount ?? 0) > 0;
 }
 
 /** Current value of one goal, or null if it hasn't been seeded. */

@@ -37,6 +37,11 @@ current-state design reference for anyone touching this code.
   day's totals (`getDailyNutritionTotals`) and lists each logged meal
   (`listMealLogsForDate`) for display + undo (`deleteMealLog`, cascades to
   items).
+- **Coach-applied changes survive a re-seed (MZY-662).** `nutrition_goals.source`
+  is `'seed'` or `'coach'`; `meal_templates.coach_edited_at` is set when an applied
+  Leonidas proposal changed a template. `upsertNutritionGoal` and `upsertMealTemplate`
+  skip such rows (and return false), and the seed scripts report what they kept. See
+  `.claude/rules/coach.md`.
 - **`nutrition_goals`** — **modular by design**: `goal_key` is open TEXT, not
   a CHECK-constrained vocabulary, so a new goal is a seed-data change, never
   a migration. `lib/nutritionGoals.ts` documents the keys the app currently
