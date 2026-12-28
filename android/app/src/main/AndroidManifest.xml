@@ -59,4 +59,12 @@
          on REQUEST_IGNORE_BATTERY_OPTIMIZATIONS doesn't apply). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Reminders as phone notifications (MZY-654, @capacitor/local-notifications, MIT).
+         The plugin declares POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM and the boot
+         receiver; USE_EXACT_ALARM is added so an exact alarm is granted without
+         sending the athlete to the "Alarms & reminders" settings. Reminders are
+         calendar-like and this APK is sideloaded, so Play's policy on this
+         permission does not apply. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 </manifest>

@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import {
+  CHANNEL_LABELS,
   LINK_CHOICES,
   SKIP_CHOICES,
   WEEKDAY_LABELS,
   checkReminder,
   clock,
+  type Channel,
   type ReminderRule,
   type ScheduleMode,
   type SkipRule,
@@ -90,6 +92,7 @@ interface Initial {
   timeOfDay: string;
   skipIf: SkipRule;
   link: string | null;
+  channels: Channel[];
 }
 
 /** The form's starting values: a rule being edited, or the defaults for a new one. */
@@ -104,6 +107,7 @@ function initialValues(r: ReminderRule | null): Initial {
       timeOfDay: '09:00',
       skipIf: 'none',
       link: null,
+      channels: ['telegram'],
     };
   }
   return {
@@ -115,6 +119,7 @@ function initialValues(r: ReminderRule | null): Initial {
     timeOfDay: clock(r.timeOfDay),
     skipIf: r.skipIf,
     link: r.link,
+    channels: r.channels,
   };
 }
 
@@ -139,9 +144,14 @@ export function ReminderForm({
   const [timeOfDay, setTimeOfDay] = useState(init.timeOfDay);
   const [skipIf, setSkipIf] = useState<SkipRule>(init.skipIf);
   const [link, setLink] = useState<string | null>(init.link);
+  const [channels, setChannels] = useState<Channel[]>(init.channels);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const toggleChannel = (c: Channel) =>
+    setChannels((cur) =>
+      cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c],
+    );
   const toggleDay = (d: number) =>
     setDays((cur) =>
       cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d],
@@ -155,6 +165,7 @@ export function ReminderForm({
       days,
       onceDate,
       timeOfDay,
+      channels,
     });
     if (problem) return setError(problem);
     setBusy(true);
@@ -171,6 +182,7 @@ export function ReminderForm({
             timeOfDay,
             skipIf,
             link,
+            channels,
             enabled: editing?.enabled ?? true,
           },
           editing?.id ?? null,
@@ -261,8 +273,24 @@ export function ReminderForm({
           ))}
         </select>
       </div>
+      <div className="hc-field">
+        <label>Notify me on</label>
+        <div className="ill-chips" role="group" aria-label="Notify me on">
+          {(['telegram', 'device'] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`ill-chip${channels.includes(c) ? ' on' : ''}`}
+              aria-pressed={channels.includes(c)}
+              onClick={() => toggleChannel(c)}
+            >
+              {CHANNEL_LABELS[c]}
+            </button>
+          ))}
+        </div>
+      </div>
       <p className="muted small" style={{ margin: '0.6rem 0 0' }}>
-        Sent on Telegram, at your local time.
+        At your local time. Choose both to be told twice.
       </p>
       <SubmitRow
         busy={busy}

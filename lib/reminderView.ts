@@ -1,4 +1,4 @@
-import { clock, type ReminderRule, type SkipRule } from './reminders';
+import { clock, type Channel, type ReminderRule, type SkipRule } from './reminders';
 import { live, type ReplicaTables } from './sync/replicaState';
 
 // Reminder rules rebuilt from the device replica (MZY-649), newest first, so the
@@ -26,6 +26,7 @@ export function rulesView(tables: ReplicaTables): ReminderRule[] {
       timeOfDay: clock(String(r.time_of_day)),
       skipIf: (r.skip_if as SkipRule) ?? 'none',
       link: r.link == null ? null : String(r.link),
+      channels: Array.isArray(r.channels) && r.channels.length > 0 ? (r.channels as Channel[]) : ['telegram'],
       enabled: r.enabled !== false,
     }));
 }

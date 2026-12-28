@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ReminderForm } from '@/components/ReminderForm';
+import { PhoneNotifications } from '@/components/PhoneNotifications';
 import { ReminderList } from '@/components/ReminderList';
 import { rulesView, type HistoryEntry } from '@/lib/reminderView';
 import { useReplica } from '@/lib/sync/useReplica';
@@ -31,8 +32,10 @@ export default function RemindersPage() {
           ← Agon
         </Link>
         <h1>Reminders</h1>
-        <p className="sub">Your own, sent on Telegram</p>
+        <p className="sub">Your own, on Telegram or on this phone</p>
       </header>
+
+      <PhoneNotifications />
 
       <ReminderList rules={rules} onEdit={(r) => { setEditing(r); document.getElementById('reminder-form')?.scrollIntoView(); }} />
       <ReminderForm key={editing?.id ?? 'new'} editing={editing} onDone={() => setEditing(null)} />

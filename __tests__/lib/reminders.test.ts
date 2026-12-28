@@ -22,6 +22,7 @@ const rule = (over: Partial<ReminderRule> = {}): ReminderRule => ({
   timeOfDay: '09:00',
   skipIf: 'none',
   link: null,
+  channels: ['telegram'],
   enabled: true,
   ...over,
 });
@@ -121,7 +122,7 @@ describe('text', () => {
 });
 
 describe('checkReminder', () => {
-  const ok = { title: 'Weigh in', message: '', mode: 'weekly' as const, days: [3], onceDate: '2031-06-10', timeOfDay: '19:00' };
+  const ok = { title: 'Weigh in', message: '', mode: 'weekly' as const, days: [3], onceDate: '2031-06-10', timeOfDay: '19:00', channels: ['telegram' as const] };
   it('accepts a complete draft', () => {
     expect(checkReminder(ok)).toBeNull();
     expect(checkReminder({ ...ok, mode: 'daily', days: [] })).toBeNull();
@@ -134,6 +135,7 @@ describe('checkReminder', () => {
     expect(checkReminder({ ...ok, timeOfDay: '7pm' })).toBe('Time must be HH:MM, got "7pm".');
     expect(checkReminder({ ...ok, timeOfDay: '24:00' })).toContain('"24:00"');
     expect(checkReminder({ ...ok, days: [] })).toBe('Choose at least one day of the week.');
+    expect(checkReminder({ ...ok, channels: [] })).toContain('Choose where to be notified');
     expect(checkReminder({ ...ok, mode: 'once', onceDate: '' })).toContain('got ""');
   });
 });

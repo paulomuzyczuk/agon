@@ -5,6 +5,12 @@
 // daylight saving; nothing here reads the system clock or zone.
 
 export type SkipRule = 'none' | 'sleep_logged' | 'weight_logged';
+export type Channel = 'telegram' | 'device';
+
+export const CHANNEL_LABELS: Record<Channel, string> = {
+  telegram: 'Telegram',
+  device: 'This phone (Agon app)',
+};
 
 export interface ReminderRule {
   id: string;
@@ -17,6 +23,8 @@ export interface ReminderRule {
   timeOfDay: string;
   skipIf: SkipRule;
   link: string | null;
+  /** Where it is delivered: the bot's Telegram message, a notification on the phone, or both. */
+  channels: Channel[];
   enabled: boolean;
 }
 
@@ -166,6 +174,7 @@ export interface ReminderDraft {
   days: number[];
   onceDate: string;
   timeOfDay: string;
+  channels: Channel[];
 }
 
 /** What is wrong with a draft, in words that say what was received; null when it can be saved. */
@@ -174,6 +183,7 @@ export function checkReminder(d: ReminderDraft): string | null {
   if (d.title.trim().length > 120) return `The title is ${d.title.trim().length} characters; the limit is 120.`;
   if (d.message.trim().length > 500) return `The message is ${d.message.trim().length} characters; the limit is 500.`;
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.timeOfDay)) return `Time must be HH:MM, got "${d.timeOfDay}".`;
+  if (d.channels.length === 0) return 'Choose where to be notified: Telegram, this phone, or both.';
   if (d.mode === 'weekly' && d.days.length === 0) return 'Choose at least one day of the week.';
   if (d.mode === 'once' && !/^\d{4}-\d{2}-\d{2}$/.test(d.onceDate)) {
     return `Choose the date, got "${d.onceDate}".`;

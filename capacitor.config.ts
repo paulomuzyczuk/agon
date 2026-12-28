@@ -40,6 +40,14 @@ const config: CapacitorConfig = {
     // any buffered recordings). Off by default.
     webContentsDebuggingEnabled: process.env.AGON_ANDROID_WEBVIEW_DEBUG === '1',
   },
+  plugins: {
+    // Reminder notifications (MZY-654): the status-bar icon is the drawable
+    // android/app/src/main/res/drawable/ic_stat_agon.xml, tinted in the brand accent.
+    LocalNotifications: {
+      smallIcon: 'ic_stat_agon',
+      iconColor: '#C67139',
+    },
+  },
 };
 
 export default config;
