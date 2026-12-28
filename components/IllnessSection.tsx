@@ -5,12 +5,10 @@ import {
   ILLNESS_KIND_LABELS,
   illnessDayCount,
   illnessLengthDays,
-  type IllnessStatus,
   type IllnessSummary,
 } from '@/lib/illness';
-import { submitRows } from '@/lib/sync/client';
-import { illnessUpdateRows } from '@/lib/sync/entryRows';
-import { SubmitRow, todayISO } from './generalHealthForm';
+import { IllnessUpdateForm } from './IllnessUpdateForm';
+import { todayISO } from './generalHealthForm';
 
 // Illnesses on the Health page (MZY-647): the active ones on top with the day
 // count since onset, then the history. Follows the injury cards' look.
@@ -88,8 +86,9 @@ function ActiveIllness({
       {illnessDetail(i) && <p className="small ill-line">{illnessDetail(i)}</p>}
       {i.notes && <p className="small muted ill-line">{i.notes}</p>}
       {open ? (
-        <UpdateForm
+        <IllnessUpdateForm
           i={i}
+          onCancel={() => setOpen(false)}
           onDone={() => {
             setOpen(false);
             onChanged();
@@ -100,87 +99,6 @@ function ActiveIllness({
           Add update
         </button>
       )}
-    </div>
-  );
-}
-
-function UpdateForm({
-  i,
-  onDone,
-}: {
-  i: IllnessSummary;
-  onDone: () => void;
-}) {
-  const [status, setStatus] = useState<IllnessStatus>(
-    i.status === 'active' ? 'improving' : 'resolved',
-  );
-  const [severity, setSeverity] = useState('');
-  const [notes, setNotes] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit() {
-    const sev = severity ? Number(severity) : undefined;
-    if (sev != null && (Number.isNaN(sev) || sev < 1 || sev > 10)) {
-      return setError('Severity must be between 1 and 10.');
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await submitRows({
-        label: `Illness update: ${ILLNESS_KIND_LABELS[i.kind]}`,
-        rows: illnessUpdateRows(
-          {
-            illnessId: i.id,
-            date: todayISO(),
-            severity: sev,
-            status,
-            notes: notes || undefined,
-            currentSeverity: i.severity,
-          },
-          () => crypto.randomUUID(),
-        ),
-      });
-      if (result.state === 'rejected') throw new Error(result.error);
-      onDone();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'save failed');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div>
-      <div className="hc-row">
-        <div className="hc-field">
-          <label>Status today</label>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value as IllnessStatus)}
-          >
-            <option value="active">Still active</option>
-            <option value="improving">Improving</option>
-            <option value="resolved">Resolved</option>
-          </select>
-        </div>
-        <div className="hc-field" style={{ flex: 0.6 }}>
-          <label>Severity (1-10)</label>
-          <input
-            type="number"
-            min="1"
-            max="10"
-            inputMode="numeric"
-            value={severity}
-            onChange={(e) => setSeverity(e.target.value)}
-          />
-        </div>
-      </div>
-      <div className="hc-field">
-        <label>Notes (optional)</label>
-        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
-      </div>
-      <SubmitRow busy={busy} error={error} onSubmit={submit} label="Save update" />
     </div>
   );
 }

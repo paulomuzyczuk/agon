@@ -125,3 +125,31 @@ export function illnessContextLine(i: IllnessSummary, today: string): string {
       : `since ${i.onsetDate} (day ${illnessDayCount(i.onsetDate, today)}, ${i.status})`;
   return `${kind} ${when}${parts.length ? `: ${parts.join('; ')}` : ''}`;
 }
+
+/**
+ * Why a check-in date cannot be used, or null when it can: it must be a real
+ * YYYY-MM-DD date and not before the illness began (MZY-650).
+ */
+export function checkUpdateDate(date: string, onsetDate: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return `Update date must be YYYY-MM-DD, got "${date}".`;
+  }
+  if (date < onsetDate) {
+    return `Update date ${date} is before the illness began on ${onsetDate}.`;
+  }
+  return null;
+}
+
+/** Validates the update form's raw inputs: an optional 1-10 severity and the date. */
+export function checkUpdateInput(
+  severityRaw: string,
+  date: string,
+  onsetDate: string,
+): { severity?: number; error?: string } {
+  const severity = severityRaw ? Number(severityRaw) : undefined;
+  if (severity != null && (Number.isNaN(severity) || severity < 1 || severity > 10)) {
+    return { error: 'Severity must be between 1 and 10.' };
+  }
+  const dateError = checkUpdateDate(date, onsetDate);
+  return dateError ? { error: dateError } : { severity };
+}
