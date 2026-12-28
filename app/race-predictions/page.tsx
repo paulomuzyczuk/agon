@@ -29,8 +29,7 @@ export default function RacePredictionsPage() {
       .then((data) => live && setState({ kind: 'ready', data }))
       .catch(
         (err) =>
-          live &&
-          setState({ kind: 'error', message: err.message ?? 'failed' }),
+          live && setState({ kind: 'error', message: err.message ?? 'failed' }),
       );
     return () => {
       live = false;
@@ -49,7 +48,9 @@ export default function RacePredictionsPage() {
 
       {state.kind === 'loading' && <p className="muted">Loading…</p>}
       {state.kind === 'error' && (
-        <p className="muted">Couldn’t load race predictions ({state.message}).</p>
+        <p className="muted">
+          Couldn’t load race predictions ({state.message}).
+        </p>
       )}
 
       {state.kind === 'ready' && (
@@ -64,10 +65,7 @@ export default function RacePredictionsPage() {
                 label="Riegel k (self)"
                 value={state.data.fit.fitK.toFixed(2)}
               />
-              <FitStat
-                label="Fit R²"
-                value={state.data.fit.fitR2.toFixed(3)}
-              />
+              <FitStat label="Fit R²" value={state.data.fit.fitR2.toFixed(3)} />
               <FitStat
                 label="Ref VDOT"
                 value={
@@ -90,9 +88,13 @@ export default function RacePredictionsPage() {
                 this athlete fades harder over distance)
               </>
             ) : (
-              <> (fell back to the generic k = 1.06 — not enough best-effort pairs yet)</>
+              <>
+                {' '}
+                (fell back to the generic k = 1.06 — not enough best-effort
+                pairs yet)
+              </>
             )}
-            . Daniels VDOT is a cross-check. The Marathon and 70K rows are{' '}
+            . Daniels VDOT is a cross-check. The Marathon, 70K and 100K rows are{' '}
             <strong>extrapolations</strong> beyond the longest real effort —
             shown with a wide error band, never as a confident single number.
           </p>

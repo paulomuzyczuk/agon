@@ -45,8 +45,9 @@ interface BestEffortRow {
  * Maps a fct_race_predictions.label to the fct_run_best_efforts.effort_name
  * it should be verified against. Deliberately explicit, not a string-equality
  * assumption — the two marts spell distances differently (`Half-Marathon` vs
- * `Half_Marathon`), and 70K has no bucket at all in STANDARD_EFFORT_DISTANCES
- * (lib/bestEfforts.ts) — it's a pure extrapolation with no verified PR possible.
+ * `Half_Marathon`), and 70K and 100K have no bucket at all in
+ * STANDARD_EFFORT_DISTANCES (lib/bestEfforts.ts) — they are pure extrapolations
+ * with no verified PR possible.
  */
 const EFFORT_NAME_BY_PREDICTION_LABEL: Record<string, string> = {
   '1K': '1K',

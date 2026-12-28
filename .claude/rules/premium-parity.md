@@ -28,11 +28,11 @@ on Agon's own data. Full build/verification narrative: tracked in Linear.
    (`AGON_HOME_LAT`/`LNG` in `.env.local`, shared with route planning —
    `homeLocationOrNull()`), flagged `weather_location_estimated`,
    and is re-fetched at the real start once it gains GPS.
-2. **PR predictions** for 1k/5k/10k/21.1k/42.2k/70k (`lib/racePrediction.ts`,
+2. **PR predictions** for 1k/5k/10k/21.1k/42.2k/70k/100k (`lib/racePrediction.ts`,
    → `fct_race_predictions`). Headline: Riegel power law with the exponent
    **recalibrated from the athlete's own best-effort pairs** via a log-log
    least-squares fit (generic k=1.06 kept as fallback); Daniels VDOT as a
-   cross-check. 70k is an extrapolation with wide error bands — never a
+   cross-check. 70k and 100k are extrapolations with wide error bands — never a
    single number. Best-effort pairs come from `lib/bestEfforts.ts` — a
    two-pointer sliding-window search over any distance-bearing
    `run_streams` row (source-agnostic, not Strava-only), with a "beat the
