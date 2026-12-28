@@ -45,7 +45,7 @@ export async function wellnessRows(
                     END AS sleep_efficiency,
                     SUM(deep_min) AS deep_min, SUM(light_min) AS light_min,
                     SUM(rem_min) AS rem_min, SUM(wake_min) AS wake_min
-               FROM public.sleep_sessions GROUP BY date
+               FROM public.sleep_sessions_effective GROUP BY date
             ) s ON s.date = d.date
       WHERE d.date >= $1
       ORDER BY d.date DESC LIMIT $2`,

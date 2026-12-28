@@ -143,6 +143,27 @@ export const SYNC_TABLES = {
     refs: { illness_id: 'illnesses' },
     pushable: true,
   },
+  sleep_sessions: {
+    // Ingested nights (fitbit, google_health) are replicated for reading only: a
+    // device may write nothing but source 'manual' (MZY-652), so the whitelist
+    // rejects any other. The ingest-only columns (log_id, external_id, efficiency,
+    // stages) are not syncable.
+    fields: {
+      date,
+      source: z.literal('manual'),
+      start_at: instant.nullable(),
+      end_at: instant.nullable(),
+      is_main_sleep: z.boolean().nullable(),
+      minutes_asleep: z.number().int().min(0).nullable(),
+      minutes_awake: z.number().int().min(0).nullable(),
+      time_in_bed: z.number().int().min(0).nullable(),
+      notes: nText,
+      ...deletedAt,
+    },
+    required: ['date', 'source'],
+    refs: {},
+    pushable: true,
+  },
   medications: {
     fields: {
       name: text.min(1),

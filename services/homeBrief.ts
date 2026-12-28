@@ -32,17 +32,30 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
         WHERE weight_kg IS NOT NULL AND date <= $1::date`,
       [date],
     ),
-    // Raw sessions rather than the dbt mart: the card must not depend on a dbt
-    // run (and the mart does not exist in a fresh or test database).
-    query<{ date: string; minutes: string }>(
-      `SELECT to_char(date, 'YYYY-MM-DD') AS date, sum(minutes_asleep) AS minutes
-         FROM public.sleep_sessions
+    // The effective-sessions view rather than the dbt mart: the card must not
+    // depend on a dbt run, and the view holds the manual-vs-ingested rule (MZY-652).
+    query<{
+      date: string;
+      minutes: string;
+      start_at: string | null;
+      end_at: string | null;
+      deep: string | null;
+      light: string | null;
+      rem: string | null;
+      manual: boolean;
+    }>(
+      `SELECT to_char(date, 'YYYY-MM-DD') AS date, sum(minutes_asleep) AS minutes,
+              min(start_at) AS start_at, max(end_at) AS end_at,
+              sum(deep_min) AS deep, sum(light_min) AS light, sum(rem_min) AS rem,
+              bool_and(source = 'manual') AS manual
+         FROM public.sleep_sessions_effective
         WHERE date BETWEEN $1::date AND $2::date AND minutes_asleep > 0
         GROUP BY date ORDER BY date DESC LIMIT 1`,
       [since, date],
     ),
   ]);
   const night = sleep.rows[0];
+  const staged = night && night.deep != null && night.light != null && night.rem != null;
   return {
     date,
     planned: planned.rows.map((r) => ({
@@ -51,7 +64,18 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
       startTime: r.start,
       status: r.status,
     })),
-    sleep: night ? { date: night.date, minutes: Number(night.minutes) } : null,
+    sleep: night
+      ? {
+          date: night.date,
+          minutes: Number(night.minutes),
+          startAt: night.start_at ? new Date(night.start_at).toISOString() : null,
+          endAt: night.end_at ? new Date(night.end_at).toISOString() : null,
+          stages: staged
+            ? { deep: Number(night.deep), light: Number(night.light), rem: Number(night.rem) }
+            : null,
+          manual: night.manual,
+        }
+      : null,
     lastWeightDate: weight.rows[0]?.last ?? null,
   };
 }

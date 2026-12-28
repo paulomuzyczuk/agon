@@ -32,6 +32,7 @@ export const RESTORE_ORDER: SyncTableName[] = [
   'injury_updates',
   'illnesses',
   'illness_updates',
+  'sleep_sessions',
   'medications',
   'medication_logs',
   'medical_visits',
@@ -84,31 +85,46 @@ function fallbackStamp(
   };
 }
 
+/**
+ * Ingested sleep nights are re-fetched from the device feed; restoring them
+ * without their external id would make the next ingest add a second copy.
+ */
+function isRestorable(table: string, row: Record<string, unknown>): boolean {
+  return table !== 'sleep_sessions' || row.source === 'manual';
+}
+
+/** The field mutations that rebuild one exported row, each with its original stamp. */
+function rowToMutations(
+  table: SyncTableName,
+  row: Record<string, unknown>,
+  exportedAt: string,
+): FieldMutation[] {
+  const stamps = (row.field_hlc ?? {}) as Record<string, FieldStamp>;
+  // A synced row restores exactly the fields that were ever written (the rest
+  // are column defaults the insert reproduces); a row that never synced has no
+  // stamps, so everything it holds is the athlete's input.
+  const synced = Object.keys(stamps).length > 0;
+  return Object.keys(SYNC_TABLES[table].fields)
+    .filter((field) => field in row && !(synced && !stamps[field]))
+    .map((field) => {
+      const stamp = stamps[field] ?? fallbackStamp(row, exportedAt);
+      return {
+        table,
+        id: String(row.id),
+        field,
+        value: row[field],
+        hlc: stamp.hlc,
+        origin: stamp.origin,
+      };
+    });
+}
+
 export function exportToMutations(exp: DeviceExport): FieldMutation[] {
-  const out: FieldMutation[] = [];
-  for (const table of RESTORE_ORDER) {
-    const fields = Object.keys(SYNC_TABLES[table].fields);
-    for (const row of exp.tables[table] ?? []) {
-      const stamps = (row.field_hlc ?? {}) as Record<string, FieldStamp>;
-      // A synced row restores exactly the fields that were ever written (the
-      // rest are column defaults the insert reproduces); a row that never
-      // synced has no stamps, so everything it holds is the athlete's input.
-      const synced = Object.keys(stamps).length > 0;
-      for (const field of fields) {
-        if (!(field in row) || (synced && !stamps[field])) continue;
-        const stamp = stamps[field] ?? fallbackStamp(row, exp.exportedAt);
-        out.push({
-          table,
-          id: String(row.id),
-          field,
-          value: row[field],
-          hlc: stamp.hlc,
-          origin: stamp.origin,
-        });
-      }
-    }
-  }
-  return out;
+  return RESTORE_ORDER.flatMap((table) =>
+    (exp.tables[table] ?? [])
+      .filter((row) => isRestorable(table, row))
+      .flatMap((row) => rowToMutations(table, row, exp.exportedAt)),
+  );
 }
 
 export interface RestoreSummary {

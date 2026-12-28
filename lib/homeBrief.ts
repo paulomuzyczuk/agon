@@ -12,11 +12,24 @@ export interface PlannedToday {
   status: string;
 }
 
+export interface SleepNight {
+  date: string;
+  /** Minutes asleep, summed over the day's sessions. */
+  minutes: number;
+  /** ISO instants (UTC); shown in the device's own time zone. Null when unknown. */
+  startAt: string | null;
+  endAt: string | null;
+  /** Sleep-stage minutes; null when the source has no staging (a manual night). */
+  stages: { deep: number; light: number; rem: number } | null;
+  /** True for a night entered by hand. */
+  manual: boolean;
+}
+
 export interface HomeBrief {
   date: string;
   planned: PlannedToday[];
   /** The newest night with sleep data in the last 2 days, or null. */
-  sleep: { date: string; minutes: number } | null;
+  sleep: SleepNight | null;
   /** Date of the newest body-weight entry, or null when there is none. */
   lastWeightDate: string | null;
 }
@@ -130,7 +143,7 @@ const DAY_MS = 86_400_000;
 export function buildReminders(brief: HomeBrief): Reminder[] {
   const out: Reminder[] = [];
   if (!brief.sleep) {
-    out.push({ key: 'sleep', label: 'No sleep data for last night', href: '/wellness' });
+    out.push({ key: 'sleep', label: 'No sleep data for last night', href: '/wellness#log-sleep' });
   }
   const age = brief.lastWeightDate
     ? Math.round(

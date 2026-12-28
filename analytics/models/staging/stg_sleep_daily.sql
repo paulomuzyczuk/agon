@@ -3,6 +3,8 @@
 -- null for Google Health, so day-level sleep is the SUM of that day's sessions.
 -- Day efficiency is DERIVED from the summed asleep/in-bed minutes rather than
 -- averaging per-session percentages (there is no reliable per-day summary field).
+-- Reads sleep_sessions_effective (MZY-652): deleted nights are gone and a manual
+-- night counts only for a date with no ingested night, so hours are never doubled.
 -- Grain: one row per day.
 
 select
@@ -19,5 +21,5 @@ select
     sum(rem_min)        as rem_min,
     sum(wake_min)       as wake_min,
     count(*)            as sessions
-from {{ source('agon_raw', 'sleep_sessions') }}
+from {{ source('agon_raw', 'sleep_sessions_effective') }}
 group by date

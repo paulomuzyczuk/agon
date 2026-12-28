@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { WellnessLatestStat, WellnessResponse } from '@/lib/marts';
 import { WellnessChart } from '@/components/WellnessChart';
+import { SleepEntryForm } from '@/components/SleepEntryForm';
 
 // Wellness / recovery view (resting HR, HRV, sleep, active minutes). Read-only:
 // fetches the zod-validated /api/wellness boundary rather than touching the DB,
@@ -48,6 +49,8 @@ export default function WellnessPage() {
         <h1>Wellness &amp; recovery</h1>
         <p className="sub">Resting HR · HRV · sleep — last 60 days</p>
       </header>
+
+      <SleepEntryForm />
 
       {state.kind === 'loading' && <p className="muted">Loading…</p>}
       {state.kind === 'error' && (

@@ -125,11 +125,53 @@ sources:
 
       - name: sleep_sessions
         description: >
-          Sleep sessions from Google Health. Written by `pnpm gh:wellness`.
-          Declared as a source for freshness only.
+          Sleep sessions from Google Health (written by `pnpm gh:wellness`) and nights
+          entered by hand (source = manual, MZY-652). Declared as a source for
+          freshness only; dbt reads sleep_sessions_effective below. A manual night
+          would hide a dead feed here, so a freshness failure is judged on ingested
+          nights: do not read this one as proof the feed is alive.
         loaded_at_field: created_at
         freshness:
           warn_after: { count: 72, period: hour }
+
+      - name: sleep_sessions_effective
+        description: >
+          The sleep sessions that count (view, MZY-652): not deleted, and a manual night
+          only for a date with no ingested night, so the measured night wins and hours
+          are never doubled. Day-level sleep is the sum of a date's rows. Grain: one
+          row per session.
+        freshness: null
+        columns:
+          - name: id
+            description: The sleep_sessions row id.
+            tests: [not_null]
+          - name: date
+            description: Day the sleep belongs to (the morning of waking).
+            tests: [not_null]
+          - name: source
+            description: "Where the session came from: fitbit, google_health or manual."
+          - name: start_at
+            description: When the session began.
+          - name: end_at
+            description: When the session ended.
+          - name: is_main_sleep
+            description: True for the main night, false for a nap; null when the source does not say.
+          - name: minutes_asleep
+            description: Minutes asleep.
+          - name: minutes_awake
+            description: Minutes awake in bed.
+          - name: time_in_bed
+            description: Minutes in bed.
+          - name: efficiency
+            description: Minutes asleep as a percentage of time in bed.
+          - name: deep_min
+            description: Deep sleep minutes (null without staging).
+          - name: light_min
+            description: Light sleep minutes (null without staging).
+          - name: rem_min
+            description: REM sleep minutes (null without staging).
+          - name: wake_min
+            description: Awake minutes during staged sleep (null without staging).
 
       - name: hrv_daily
         description: >
