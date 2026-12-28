@@ -1,4 +1,6 @@
 import {
+  checkUpdateDate,
+  checkUpdateInput,
   cleanSymptoms,
   illnessContextLine,
   illnessDayCount,
@@ -112,5 +114,34 @@ describe('illnessesView (device replica)', () => {
     const view = illnessesView(tables);
     expect(view.map((i) => i.id)).toEqual(['b', 'a']);
     expect(view[0]!.feverCMax).toBe(37.9);
+  });
+});
+
+describe('checkUpdateDate (MZY-650)', () => {
+  it('accepts the onset day and later days, including a past one', () => {
+    expect(checkUpdateDate('2031-03-10', '2031-03-10')).toBeNull();
+    expect(checkUpdateDate('2031-03-14', '2031-03-10')).toBeNull();
+  });
+  it('rejects a day before onset, naming both dates', () => {
+    const msg = checkUpdateDate('2031-03-09', '2031-03-10');
+    expect(msg).toContain('2031-03-09');
+    expect(msg).toContain('2031-03-10');
+  });
+  it('rejects an empty or malformed date', () => {
+    expect(checkUpdateDate('', '2031-03-10')).toContain('YYYY-MM-DD');
+    expect(checkUpdateDate('10/03/2031', '2031-03-10')).toContain('YYYY-MM-DD');
+  });
+});
+
+describe('checkUpdateInput', () => {
+  it('passes a blank severity through as undefined', () => {
+    expect(checkUpdateInput('', '2031-03-12', '2031-03-10')).toEqual({ severity: undefined });
+  });
+  it('rejects a severity outside 1-10 before looking at the date', () => {
+    expect(checkUpdateInput('11', '2031-03-12', '2031-03-10').error).toContain('Severity');
+    expect(checkUpdateInput('x', '2031-03-12', '2031-03-10').error).toContain('Severity');
+  });
+  it('rejects a date before onset', () => {
+    expect(checkUpdateInput('5', '2031-03-01', '2031-03-10').error).toContain('before the illness began');
   });
 });

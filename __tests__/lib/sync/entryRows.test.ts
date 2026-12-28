@@ -217,6 +217,15 @@ describe('illnessUpdateRows (MZY-647)', () => {
     expectValidNewRows([rows[0]!]);
   });
 
+  it('resolves on the chosen past day, not on today (MZY-650)', () => {
+    const rows = illnessUpdateRows(
+      { ...base, date: '2031-03-14', status: 'resolved', currentSeverity: null },
+      ids(),
+    );
+    expect(rows[0]!.values.date).toBe('2031-03-14');
+    expect(rows[1]!.values.resolved_date).toBe('2031-03-14');
+  });
+
   it('a worse severity raises the recorded peak; a milder one does not', () => {
     const worse = illnessUpdateRows(
       { ...base, severity: 8, currentSeverity: 5 },
