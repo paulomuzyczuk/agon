@@ -134,7 +134,10 @@ services:
   # The host ports are variables because a machine often already runs Ollama (11434)
   # or something on 8080 — set OLLAMA_HOST_PORT / ORS_HOST_PORT in .env.local.
   ollama:
-    image: ollama/ollama:latest
+    # Pinned (not :latest) so a recreate never silently changes versions — a GPU
+    # inference server is not something to float. Policy: newest release that is
+    # at least 7 days old (0.40.25 = 2026-12-19). Bump deliberately.
+    image: ollama/ollama:0.40.25
     profiles: ['local-ai']
     ports:
       - '${OLLAMA_HOST_PORT:-11434}:11434'
