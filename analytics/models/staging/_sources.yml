@@ -136,9 +136,10 @@ sources:
 
       - name: sleep_sessions_effective
         description: >
-          The sleep sessions that count (view, MZY-652): not deleted, and a manual night
-          only for a date with no ingested night, so the measured night wins and hours
-          are never doubled. Day-level sleep is the sum of a date's rows. Grain: one
+          The sleep sessions that count (view, MZY-652, MZY-653): not deleted, and a manual
+          session only when no ingested session overlaps it in time, so measured sleep
+          wins and hours are never doubled (a manual nap next to a measured night both
+          count). Day-level sleep is the sum of a date's rows, naps included. Grain: one
           row per session.
         freshness: null
         columns:

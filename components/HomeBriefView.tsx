@@ -62,6 +62,11 @@ function SleepCard({ sleep }: { sleep: SleepNight }) {
           {st ? ` · deep ${fmtHoursMin(st.deep)}` : ''}
         </p>
       )}
+      {sleep.napMinutes > 0 && (
+        <p className="note-text" style={{ marginBottom: 0 }}>
+          + nap {fmtHoursMin(sleep.napMinutes)}
+        </p>
+      )}
     </div>
   );
 }

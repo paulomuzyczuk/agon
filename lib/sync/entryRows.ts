@@ -423,9 +423,10 @@ export function wholeTemplateRows(
 }
 
 /**
- * A night logged by hand (MZY-652). `existingId` is the manual night already on
- * that date, if any: writing to its id updates it in place, so one date never
- * holds two manual nights (their hours would add up).
+ * A night or a nap logged by hand (MZY-652, MZY-653). For a night, `existingId` is
+ * the manual night already on that date, if any: writing to its id updates it in
+ * place, so one date never holds two manual nights (their hours would add up).
+ * A nap always gets a fresh id: a day can hold several.
  */
 export function manualSleepRows(
   input: {
@@ -439,19 +440,21 @@ export function manualSleepRows(
     };
     notes?: string;
     existingId?: string | null;
+    kind?: 'night' | 'nap';
   },
   newId: NewId,
 ): SyncRow[] {
+  const nap = input.kind === 'nap';
   return [
     {
       table: 'sleep_sessions',
-      id: input.existingId ?? newId(),
+      id: nap ? newId() : (input.existingId ?? newId()),
       values: {
         date: input.date,
         source: 'manual',
         start_at: input.night.startAt,
         end_at: input.night.endAt,
-        is_main_sleep: true,
+        is_main_sleep: !nap,
         minutes_asleep: input.night.minutesAsleep,
         minutes_awake: input.night.minutesAwake,
         time_in_bed: input.night.timeInBed,

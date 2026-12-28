@@ -101,6 +101,53 @@ describe('manual versus the device feed', () => {
   });
 });
 
+describe('overlap rule for naps (MZY-653)', () => {
+  const feed = (date: string, from: string, to: string, ext: string, minutes: number, main: boolean | null = null) =>
+    upsertSleepSession({
+      date, source: 'google_health', externalId: ext, logId: null,
+      startAt: `${date}T${from}:00.000Z`, endAt: `${date}T${to}:00.000Z`, isMainSleep: main,
+      minutesAsleep: minutes, minutesAwake: 0, timeInBed: minutes, efficiency: null,
+      deepMin: null, lightMin: null, remMin: null, wakeMin: null,
+    });
+  const manual = (id: string, date: string, from: string, to: string, minutes: number, main: boolean) =>
+    query(
+      `INSERT INTO public.sleep_sessions (id, date, source, start_at, end_at, is_main_sleep, minutes_asleep, time_in_bed)
+       VALUES ($1,$2,'manual',$3,$4,$5,$6,$6)`,
+      [id, date, `${date}T${from}:00.000Z`, `${date}T${to}:00.000Z`, main, minutes],
+    );
+  const N1 = '33333333-3333-4333-8333-aaaaaaaaaaa1';
+  const N2 = '33333333-3333-4333-8333-aaaaaaaaaaa2';
+  const N3 = '33333333-3333-4333-8333-aaaaaaaaaaa3';
+
+  it('a manual nap counts next to a feed night; a manual night counts next to a feed nap', async () => {
+    await feed('2031-08-20', '00:00', '07:00', 'zz-sleep-ov-1', 420);
+    await manual(N1, '2031-08-20', '14:00', '14:30', 30, false);
+    expect(await effective('2031-08-20')).toEqual([
+      { source: 'google_health', minutes_asleep: 420 },
+      { source: 'manual', minutes_asleep: 30 },
+    ]);
+    await feed('2031-08-21', '14:00', '14:20', 'zz-sleep-ov-2', 20, false); // Fitbit marks its naps
+    await manual(N2, '2031-08-21', '02:00', '09:00', 420, true);
+    expect((await effective('2031-08-21')).map((r) => r.minutes_asleep).sort()).toEqual([20, 420]);
+  });
+  it('a manual session the feed also recorded (overlapping span) is dropped, a partial overlap too', async () => {
+    await feed('2031-08-22', '14:00', '14:40', 'zz-sleep-ov-3', 40);
+    await manual(N3, '2031-08-22', '14:30', '15:00', 30, false); // overlaps the last 10 minutes
+    expect(await effective('2031-08-22')).toEqual([{ source: 'google_health', minutes_asleep: 40 }]);
+  });
+  it('the home brief keeps naps out of last night and reports them apart', async () => {
+    const brief = await getHomeBrief('2031-08-20');
+    expect(brief.sleep).toMatchObject({ minutes: 420, manual: false, napMinutes: 30 });
+    const night2 = await getHomeBrief('2031-08-21');
+    expect(night2.sleep).toMatchObject({ minutes: 420, manual: true, napMinutes: 20 }); // the feed's own nap
+  });
+  it('a day with only a nap has no night, so the sleep reminder still asks for it', async () => {
+    await manual('33333333-3333-4333-8333-aaaaaaaaaaa4', '2031-08-25', '15:00', '15:30', 30, false);
+    const brief = await getHomeBrief('2031-08-25');
+    expect(brief.sleep).toBeNull();
+  });
+});
+
 describe('ingestion into the synced table', () => {
   const row = (ext: string) =>
     query<{ seq: string; origin: string; mins: number }>(

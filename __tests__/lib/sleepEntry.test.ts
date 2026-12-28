@@ -1,4 +1,4 @@
-import { computeNight, fmtHoursMin, type LocalInstant } from '@/lib/sleepEntry';
+import { computeNap, computeNight, fmtHoursMin, type LocalInstant } from '@/lib/sleepEntry';
 import { manualSleepRows } from '@/lib/sync/entryRows';
 import { SYNC_TABLES } from '@/lib/sync/schema';
 
@@ -87,10 +87,45 @@ describe('manualSleepRows', () => {
     const rows = manualSleepRows({ date: '2031-06-02', night, existingId: 'old-id' }, () => 'new-id');
     expect(rows[0]!.id).toBe('old-id');
   });
+  it('a nap is not a main sleep and always gets a fresh id, even when a night exists for the date', () => {
+    let n = 0;
+    const rows = manualSleepRows({ date: '2031-06-02', night, kind: 'nap', existingId: 'night-id' }, () => `nap-${++n}`);
+    expect(rows[0]!.id).toBe('nap-1');
+    expect(rows[0]!.values).toMatchObject({ source: 'manual', is_main_sleep: false });
+    const again = manualSleepRows({ date: '2031-06-02', night, kind: 'nap' }, () => `nap-${++n}`);
+    expect(again[0]!.id).toBe('nap-2');
+  });
   it('the whitelist refuses a device-written ingested source', () => {
     const { source } = SYNC_TABLES.sleep_sessions.fields;
     expect(source.safeParse('manual').success).toBe(true);
     expect(source.safeParse('google_health').success).toBe(false);
     expect(source.safeParse('fitbit').success).toBe(false);
+  });
+});
+
+describe('computeNap (MZY-653)', () => {
+  it('a 30 minute nap in the afternoon', () => {
+    expect(computeNap({ date: '2031-06-02', start: '14:00', end: '14:30' }, plusOne)).toEqual({
+      night: {
+        startAt: '2031-06-02T13:00:00.000Z',
+        endAt: '2031-06-02T13:30:00.000Z',
+        timeInBed: 30,
+        minutesAsleep: 30,
+        minutesAwake: 0,
+      },
+    });
+  });
+  it('a nap cannot cross midnight: an end before the start points to a night', () => {
+    const r = computeNap({ date: '2031-06-02', start: '23:30', end: '00:30' }, plusOne);
+    expect(r).toEqual({ error: expect.stringContaining('Log a night instead') });
+    expect(JSON.stringify(r)).toContain('00:30 is before 23:30');
+  });
+  it('is at most 4 hours; exactly 4 is fine', () => {
+    expect(computeNap({ date: '2031-06-02', start: '13:00', end: '17:00' }, plusOne)).toMatchObject({ night: { timeInBed: 240 } });
+    expect(computeNap({ date: '2031-06-02', start: '13:00', end: '17:01' }, plusOne)).toEqual({ error: expect.stringContaining('at most 4 h') });
+  });
+  it('names the fields in its own words and says what it received', () => {
+    expect(computeNap({ date: '2031-06-02', start: '2pm', end: '14:30' })).toEqual({ error: 'Start time must be HH:MM, got "2pm".' });
+    expect(computeNap({ date: '2031-06-02', start: '14:00', end: '14:00' })).toEqual({ error: 'Start time and end time are the same.' });
   });
 });

@@ -85,7 +85,7 @@ describe('buildReminders', () => {
   const base: HomeBrief = {
     date: '2031-06-10',
     planned: [],
-    sleep: { date: '2031-06-10', minutes: 430, startAt: null, endAt: null, stages: null, manual: false },
+    sleep: { date: '2031-06-10', minutes: 430, startAt: null, endAt: null, stages: null, manual: false, napMinutes: 0 },
     lastWeightDate: '2031-06-08',
   };
   it('lists nothing when the data is there', () => {
