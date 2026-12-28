@@ -33,7 +33,13 @@ on Agon's own data. Full build/verification narrative: tracked in Linear.
    **recalibrated from the athlete's own best-effort pairs** via a log-log
    least-squares fit (generic k=1.06 kept as fallback); Daniels VDOT as a
    cross-check. 70k and 100k are extrapolations with wide error bands — never a
-   single number. Best-effort pairs come from `lib/bestEfforts.ts` — a
+   single number. **Weekly history (MZY-645):** the daily sync's `rp:snapshot` step copies the
+   current predictions into `race_prediction_snapshots` on the first run of each ISO week
+   (`ON CONFLICT DO NOTHING`: a later fit never rewrites a week). `pnpm rp:snapshot --backfill
+   --write` reconstructs earlier weeks from the best efforts known before each Monday (needs
+   10+ runs on record), flagged `reconstructed`. UI: `/race-predictions` ("Week by week"),
+   API `/api/race-predictions/history`, MCP tool `race_prediction_history`. Best-effort
+   pairs come from `lib/bestEfforts.ts` — a
    two-pointer sliding-window search over any distance-bearing
    `run_streams` row (source-agnostic, not Strava-only), with a "beat the
    curve" filter so an ordinary training run can't drag the fit slower than

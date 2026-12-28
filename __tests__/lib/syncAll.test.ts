@@ -37,6 +37,7 @@ describe('syncSteps', () => {
       'fueling:backfill',
       'tl:backfill',
       'rp:backfill',
+      'rp:snapshot',
     ]);
   });
 
@@ -54,6 +55,7 @@ describe('syncSteps', () => {
     expect(at('tl:backfill')).toBeGreaterThan(at('re:backfill'));
     expect(at('tl:backfill')).toBeGreaterThan(at('re:backfill-rides'));
     expect(at('rp:backfill')).toBeGreaterThan(at('be:backfill'));
+    expect(at('rp:snapshot')).toBeGreaterThan(at('rp:backfill')); // snapshot what was just refreshed
   });
 
   it('derives after ingest, so new rows are included', () => {

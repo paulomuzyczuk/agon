@@ -13,6 +13,7 @@ import {
 } from './curated';
 import { nutritionSummary } from './curatedNutrition';
 import { wellnessSummary } from './curatedWellness';
+import { racePredictionHistory } from './curatedPredictions';
 import { recentRides, gearSummary } from './curatedRides';
 import { listVaultPages, searchVault, readVaultPage } from './vault';
 import { suggestRoutesText } from './routes';
@@ -200,6 +201,32 @@ export function createMcpServer(): McpServer {
     },
     async ({ from }) =>
       guard('wellness_summary', () => wellnessSummary(from))(),
+  );
+
+  server.registerTool(
+    'race_prediction_history',
+    {
+      title: 'Race prediction history',
+      description:
+        'Weekly snapshots of the race-time predictions (1K to 100K): what was predicted each week, with the band. Extrapolated distances (marathon and longer) are rough guides.',
+      inputSchema: {
+        weeks: z
+          .number()
+          .int()
+          .min(1)
+          .max(104)
+          .describe('How many weeks back (default 12)')
+          .optional(),
+        label: z
+          .string()
+          .describe("One distance, e.g. '10K' or 'Marathon'")
+          .optional(),
+      },
+    },
+    async ({ weeks, label }) =>
+      guard('race_prediction_history', () =>
+        racePredictionHistory(weeks, label),
+      )(),
   );
 
   server.registerTool(

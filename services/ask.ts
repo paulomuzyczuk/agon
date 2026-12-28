@@ -20,6 +20,7 @@ import {
   trainingSummary,
   weeklyPlan,
 } from '@/services/mcp/curated';
+import { racePredictionChanges } from '@/services/mcp/curatedPredictions';
 import { wellnessRows } from '@/services/mcp/curatedWellness';
 import { searchVault } from '@/services/mcp/vault';
 
@@ -92,6 +93,10 @@ export const defaultLoaders: AskLoaders = {
       tryBlock(
         'latest runs',
         lines(() => recentRuns(5)),
+      ),
+      tryBlock(
+        'race predictions: latest week and change',
+        lines(() => racePredictionChanges()),
       ),
     ]);
     return got.filter((b): b is ContextBlock => b !== null);
