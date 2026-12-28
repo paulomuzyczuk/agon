@@ -10,6 +10,8 @@ import {
   parseOwnerChatId,
   type TelegramDeps,
 } from '../services/telegram';
+import { startReminderLoop } from '../services/reminders';
+import { getAthleteProfile } from '../lib/athleteProfile';
 import { getCompletionClient } from '../services/llm/completion';
 import { getTranscriptionClient } from '../services/llm/transcription';
 
@@ -28,6 +30,29 @@ const sleep = (ms: number): Promise<void> =>
 const POLL_RETRY_BASE_MS = 1000;
 const POLL_RETRY_MAX_MS = 30_000;
 
+/**
+ * Reminders the athlete built in the app (MZY-649): the same always-on process
+ * that listens for messages also sends the due ones, in the athlete's time zone.
+ * Returns a stop function, or null when no owner chat is configured.
+ */
+function startReminders(
+  ownerChatId: number | null | undefined,
+  token: string,
+): (() => void) | null {
+  if (ownerChatId === null || ownerChatId === undefined) {
+    logger.warn('reminders disabled: TELEGRAM_OWNER_CHAT_ID is not set', {
+      job: 'telegram-poll',
+    });
+    return null;
+  }
+  return startReminderLoop({
+    now: () => new Date(),
+    tz: getAthleteProfile().timeZone,
+    send: (text) => sendMessage(ownerChatId, text, token),
+    appUrl: process.env.AGON_PUBLIC_URL ?? null,
+  });
+}
+
 async function main(): Promise<void> {
   loadEnv();
   const token = getBotToken();
@@ -40,6 +65,7 @@ async function main(): Promise<void> {
   let running = true;
   process.on('SIGINT', () => {
     running = false;
+    stopReminders?.();
     // eslint-disable-next-line no-console
     console.log('\nStopping…');
   });
@@ -53,6 +79,8 @@ async function main(): Promise<void> {
     getTranscription: () => getTranscriptionClient(),
     ownerChatId: parseOwnerChatId(process.env.TELEGRAM_OWNER_CHAT_ID),
   };
+
+  const stopReminders = startReminders(deps.ownerChatId, token);
 
   // offset = last handled update_id + 1; 0 means "give me everything pending".
   let offset = 0;

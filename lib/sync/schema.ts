@@ -164,6 +164,29 @@ export const SYNC_TABLES = {
     refs: {},
     pushable: true,
   },
+  notification_rules: {
+    // Reminders the athlete builds (MZY-649). The schedule is a local wall-clock
+    // time; the server loop evaluates it in the athlete's time zone.
+    fields: {
+      title: text.min(1).max(120),
+      message: z.string().max(500).nullable(),
+      days_of_week: z.array(z.number().int().min(0).max(6)).max(7),
+      once_date: date.nullable(),
+      time_of_day: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      skip_if: z.enum(['none', 'sleep_logged', 'weight_logged']),
+      // An in-app path only (never a full URL), so a rule cannot point elsewhere.
+      link: z
+        .string()
+        .regex(/^\/[A-Za-z0-9/_#-]*$/)
+        .nullable(),
+      channels: z.array(z.enum(['telegram', 'device'])).min(1),
+      enabled: z.boolean(),
+      ...deletedAt,
+    },
+    required: ['title', 'time_of_day'],
+    refs: {},
+    pushable: true,
+  },
   medications: {
     fields: {
       name: text.min(1),

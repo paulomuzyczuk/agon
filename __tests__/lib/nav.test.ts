@@ -23,6 +23,7 @@ describe('bottom menu map', () => {
       'Nutrition',
       'Wellness',
       'Body comp',
+      'Reminders',
     ]);
     expect(cat('insights').subs.map((s) => s.label)).toEqual([
       'Training load',
@@ -75,6 +76,7 @@ describe('navState', () => {
       category: 'body',
       sub: 'nutrition',
     });
+    expect(navState('/reminders')).toMatchObject({ category: 'body', sub: 'reminders' });
     expect(navState('/body-comp')).toMatchObject({
       category: 'body',
       sub: 'body-comp',

@@ -3,6 +3,8 @@ import {
   deleteRows,
   healthEntryRows,
   illnessUpdateRows,
+  reminderEnabledRows,
+  reminderRows,
   routineDoneRows,
   wholeTemplateRows,
 } from '@/lib/sync/entryRows';
@@ -245,5 +247,52 @@ describe('illnessUpdateRows (MZY-647)', () => {
       ids(),
     );
     expect(rows[1]!.values).toEqual({ status: 'active', resolved_date: null });
+  });
+});
+
+describe('reminder rows (MZY-649)', () => {
+  const input = {
+    title: '  Weigh yourself ',
+    message: '',
+    daysOfWeek: [3, 3, 1],
+    timeOfDay: '19:00',
+    skipIf: 'weight_logged' as const,
+    link: '/body-comp',
+  };
+  it('builds one rule that passes the sync whitelist, tidied', () => {
+    const rows = reminderRows(input, null, ids());
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.table).toBe('notification_rules');
+    expect(rows[0]!.values).toMatchObject({
+      title: 'Weigh yourself',
+      message: null,
+      days_of_week: [1, 3],
+      once_date: null,
+      channels: ['telegram'],
+      enabled: true,
+      deleted_at: null,
+    });
+    expectValidNewRows(rows);
+  });
+  it('a one-off date drops the weekdays; an edit writes to the same id', () => {
+    const rows = reminderRows({ ...input, onceDate: '2031-06-10' }, 'rule-1', ids());
+    expect(rows[0]!.id).toBe('rule-1');
+    expect(rows[0]!.values).toMatchObject({ once_date: '2031-06-10', days_of_week: [] });
+  });
+  it('pausing writes only the enabled flag', () => {
+    expect(reminderEnabledRows('rule-1', false)).toEqual([
+      { table: 'notification_rules', id: 'rule-1', values: { enabled: false } },
+    ]);
+  });
+  it('the whitelist refuses a link that is not an in-app path, and a time that is not HH:MM', () => {
+    const f = SYNC_TABLES.notification_rules.fields;
+    expect(f.link.safeParse('/wellness#log-sleep').success).toBe(true);
+    expect(f.link.safeParse('https://evil.example/x').success).toBe(false);
+    expect(f.link.safeParse('//evil.example').success).toBe(false);
+    expect(f.link.safeParse('/a b').success).toBe(false);
+    expect(f.time_of_day.safeParse('09:00').success).toBe(true);
+    expect(f.time_of_day.safeParse('9:00').success).toBe(false);
+    expect(f.days_of_week.safeParse([7]).success).toBe(false);
+    expect(f.channels.safeParse([]).success).toBe(false);
   });
 });

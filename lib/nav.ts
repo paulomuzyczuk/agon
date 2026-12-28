@@ -44,6 +44,7 @@ export const CATEGORIES: Category[] = [
       { key: 'nutrition', label: 'Nutrition', href: '/nutrition' },
       { key: 'wellness', label: 'Wellness', href: '/wellness' },
       { key: 'body-comp', label: 'Body comp', href: '/body-comp' },
+      { key: 'reminders', label: 'Reminders', href: '/reminders' },
     ],
   },
   {
