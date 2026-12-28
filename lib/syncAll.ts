@@ -46,6 +46,8 @@ export function syncSteps(todayISO: string): SyncStep[] {
     { name: 'fueling:backfill', args: ['fueling:backfill', '--write'] },
     { name: 'tl:backfill', args: ['tl:backfill', '--write'] },
     { name: 'rp:backfill', args: ['rp:backfill', '--write'] },
+    // First run of the week keeps the weekly snapshot; later runs change nothing.
+    { name: 'rp:snapshot', args: ['rp:snapshot', '--write'] },
   ];
 }
 

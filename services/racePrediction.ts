@@ -44,14 +44,15 @@ import {
 //          implies" case this pipeline was built to stop losing) and is kept.
 const FULL_RUN_BIN_KM = 1;
 
-async function loadBucketPairs(): Promise<EffortPair[]> {
+async function loadBucketPairs(asOf?: string): Promise<EffortPair[]> {
   const { rows } = await query<{ distance_m: string; elapsed_time_s: string }>(
     `SELECT DISTINCT ON (effort_name)
             distance_m, elapsed_time_s
        FROM public.run_best_efforts
       WHERE effort_name <> $1
+        AND ($2::date IS NULL OR achieved_at < $2::date)
       ORDER BY effort_name, elapsed_time_s ASC, achieved_at ASC`,
-    [FULL_RUN_EFFORT_NAME],
+    [FULL_RUN_EFFORT_NAME, asOf ?? null],
   );
   return rows.map((r) => ({
     distanceM: Number(r.distance_m),
@@ -59,7 +60,7 @@ async function loadBucketPairs(): Promise<EffortPair[]> {
   }));
 }
 
-async function loadFullRunPairs(): Promise<EffortPair[]> {
+async function loadFullRunPairs(asOf?: string): Promise<EffortPair[]> {
   const { rows } = await query<{ distance_m: string; elapsed_time_s: string }>(
     `SELECT DISTINCT ON (bin) distance_m, elapsed_time_s
        FROM (
@@ -68,9 +69,10 @@ async function loadFullRunPairs(): Promise<EffortPair[]> {
                 elapsed_time_s / distance_m AS pace
            FROM public.run_best_efforts
           WHERE effort_name = $1
+            AND ($3::date IS NULL OR achieved_at < $3::date)
        ) binned
       ORDER BY bin, pace ASC`,
-    [FULL_RUN_EFFORT_NAME, FULL_RUN_BIN_KM],
+    [FULL_RUN_EFFORT_NAME, FULL_RUN_BIN_KM, asOf ?? null],
   );
   return rows.map((r) => ({
     distanceM: Number(r.distance_m),
@@ -82,12 +84,15 @@ async function loadFullRunPairs(): Promise<EffortPair[]> {
  * The athlete's best-effort pairs feeding the Riegel/VDOT fit: named-bucket
  * PRs plus the full-run pairs that beat the bucket-only fatigue curve (see
  * module doc above). Source table is public.run_best_efforts, populated by
- * `pnpm be:backfill`.
+ * `pnpm be:backfill`. With `asOf` (YYYY-MM-DD) only efforts achieved BEFORE that
+ * date count, so a past week's prediction can be reconstructed (MZY-645).
  */
-export async function loadBestEffortPairs(): Promise<EffortPair[]> {
+export async function loadBestEffortPairs(
+  asOf?: string,
+): Promise<EffortPair[]> {
   const [buckets, fullRuns] = await Promise.all([
-    loadBucketPairs(),
-    loadFullRunPairs(),
+    loadBucketPairs(asOf),
+    loadFullRunPairs(asOf),
   ]);
 
   const bucketFit = fitRiegel(buckets);

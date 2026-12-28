@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { RacePredictionsResponse } from '@/lib/marts';
 import { RacePredictionsTable } from '@/components/RacePredictionsTable';
+import { RacePredictionHistory } from '@/components/RacePredictionHistory';
 
 // Race-predictions view. Read-only: fetches the /api/race-predictions boundary
 // rather than touching the DB. Headline is a Riegel power law with the athlete's
@@ -58,6 +59,8 @@ export default function RacePredictionsPage() {
           <section className="card">
             <RacePredictionsTable predictions={state.data.predictions} />
           </section>
+
+          <RacePredictionHistory />
 
           {state.data.fit && (
             <section className="stat-row" style={{ marginTop: '1rem' }}>

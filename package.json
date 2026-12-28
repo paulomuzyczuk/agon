@@ -75,6 +75,7 @@
     "mv:compare": "tsx scripts/compare-moving-methods.ts",
     "tl:backfill": "tsx scripts/backfill-training-load.ts",
     "rp:backfill": "tsx scripts/backfill-race-predictions.ts",
+    "rp:snapshot": "tsx scripts/snapshot-race-predictions.ts",
     "fueling:backfill": "tsx scripts/backfill-fueling-balance.ts",
     "dbt": "bash analytics/dbt.sh",
     "semantic:generate": "bash analytics/dbt.sh parse && tsx scripts/generate-semantic-catalog.ts && prettier --write lib/semanticCatalog.generated.ts",

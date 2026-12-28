@@ -301,3 +301,44 @@ sources:
           - name: predicted_s
             description: Predicted finishing time in seconds (the headline figure is the self-calibrated Riegel fit).
             tests: [not_null]
+
+      - name: race_prediction_snapshots
+        description: >
+          Weekly snapshot of the race predictions (MZY-645): what was predicted in each
+          week, per distance. Written once per (week, distance) by the sync job and never
+          changed by a later fit; rows with reconstructed = true were recomputed later from
+          the best efforts known at that date. Grain: one row per (week, distance).
+        freshness: null
+        columns:
+          - name: snapshot_date
+            description: Monday of the athlete-local week the snapshot stands for.
+            tests: [not_null]
+          - name: label
+            description: "Distance name, for example '10K' or 'Half-Marathon'."
+            tests: [not_null]
+          - name: distance_m
+            description: Distance in metres.
+          - name: predicted_s
+            description: Headline predicted time in seconds (self-calibrated Riegel).
+          - name: low_s
+            description: Fast end of the error band, in seconds.
+          - name: high_s
+            description: Slow end of the error band, in seconds.
+          - name: riegel_self_s
+            description: Riegel time with the athlete's own fitted exponent, in seconds.
+          - name: vdot_s
+            description: Daniels VDOT cross-check time in seconds; null when no VDOT reference existed.
+          - name: extrapolated
+            description: True when the distance is longer than every best effort the fit used.
+          - name: fit_k
+            description: Riegel exponent fitted that week from the athlete's own best efforts.
+          - name: fit_r2
+            description: R-squared of that week's log-log fit (closer to 1 is a tighter fit).
+          - name: n_pairs
+            description: Number of best-effort pairs the fit used.
+          - name: ref_vdot
+            description: Reference VDOT of that week, from the best 5K split; null when unavailable.
+          - name: reconstructed
+            description: True when the row was recomputed afterwards from the best efforts known then, not taken live.
+          - name: created_at
+            description: When the row was written.
