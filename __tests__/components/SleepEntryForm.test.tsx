@@ -1,3 +1,4 @@
+import { NO_READINESS } from '../fixtures/homeReadiness';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SleepEntryForm } from '@/components/SleepEntryForm';
 import { HomeBriefView } from '@/components/HomeBriefView';
@@ -25,7 +26,7 @@ describe('SleepEntryForm', () => {
 });
 
 describe('home sleep card', () => {
-  const base: HomeBrief = { date: '2031-06-02', planned: [], sleep: null, lastWeightDate: '2031-06-01' };
+  const base: HomeBrief = { date: '2031-06-02', planned: [], sleep: null, lastWeightDate: '2031-06-01', readiness: NO_READINESS, week: null, lastActivity: null };
   const render = (b: HomeBrief) => renderToStaticMarkup(<HomeBriefView brief={b} illnesses={[]} hour={9} />);
   it('shows hours and a stage bar for a staged night', () => {
     const out = render({
@@ -43,7 +44,7 @@ describe('home sleep card', () => {
     expect(out).toContain('data-testid="sleep-card"');
     expect(out).toContain('7 h 32 min');
     expect(out).toContain('class="sleep-stages"');
-    expect(out).not.toContain('logged by hand');
+    expect(out).not.toContain('by hand');
   });
   it('a night logged by hand says so and has no stage bar', () => {
     const out = render({
@@ -51,7 +52,7 @@ describe('home sleep card', () => {
       sleep: { date: '2031-06-02', minutes: 420, startAt: null, endAt: null, stages: null, manual: true, napMinutes: 0 },
     });
     expect(out).toContain('7 h 00 min');
-    expect(out).toContain('logged by hand');
+    expect(out).toContain('by hand');
     expect(out).not.toContain('sleep-stages');
   });
   it('says so when naps were taken today, separately from the night', () => {

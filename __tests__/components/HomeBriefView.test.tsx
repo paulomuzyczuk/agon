@@ -1,3 +1,4 @@
+import { NO_READINESS } from '../fixtures/homeReadiness';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HomeBriefView } from '@/components/HomeBriefView';
 import type { HomeBrief } from '@/lib/homeBrief';
@@ -11,6 +12,9 @@ const brief: HomeBrief = {
   ],
   sleep: null,
   lastWeightDate: '2031-05-31',
+  readiness: NO_READINESS,
+  week: null,
+  lastActivity: null,
 };
 const flu: IllnessSummary = {
   id: 'zz-1',

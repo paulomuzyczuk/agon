@@ -1432,3 +1432,84 @@ a {
 .note-dot.off {
   background: var(--muted);
 }
+
+/* Readiness ring + sleep (MZY-615, the Figma home's top card). */
+.ready-card {
+  margin-top: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 1.1rem 1.1rem 0.9rem;
+}
+.ready-row {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+.ready-ring {
+  position: relative;
+  flex: none;
+  width: 104px;
+  height: 104px;
+}
+.ready-ring .ring-track {
+  stroke: var(--raised);
+}
+.ready-ring .ring-arc {
+  stroke: var(--accent-hi);
+}
+.ready-ring .ring-arc.good {
+  stroke: var(--sage-hi);
+}
+.ready-ring .ring-arc.low {
+  stroke: var(--alert-hi);
+}
+.ring-score {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+}
+.ready-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.ready-band {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  line-height: 1.1;
+}
+.ready-tag {
+  font-family: var(--font-ui);
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ready-card .sleep-label {
+  white-space: nowrap;
+}
+.ready-card .sleep-hours {
+  font-size: 1.2rem;
+}
+.ready-muted {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.ready-how {
+  margin-top: 0.7rem;
+  font-size: 0.78rem;
+}
+.ready-how summary {
+  cursor: pointer;
+  color: var(--accent-hi);
+}
+.ready-list {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}

@@ -151,6 +151,13 @@ prints its own).
   (Body menu); a link is an in-app path only (whitelist and CHECK). Optional
   `AGON_PUBLIC_URL` turns the link into a full address in the message. The `device`
   channel is reserved for MZY-654.
+- **Home page** (MZY-615): `GET /api/home?date=` returns the day's brief: the plan,
+  last night's sleep (+ naps), the last weight date, **readiness v0**, this week's
+  run km against the plan, the last activity. **Readiness v0 (`lib/readiness.ts`) is
+  PROVISIONAL and not evidence-based** (owner decision 2026-12-28): your own 28-day
+  baselines for sleep, HRV and resting HR plus training form (TSB), weighted and
+  mapped to 0-100; fewer than two inputs gives no score. The card says so and shows
+  its inputs. It is replaced when MZY-636 has a sourced formula (MZY-651).
 - **`medical_visits`** — doctor/dentist/specialist appointments: provider,
   reason, findings, optional `follow_up_date`. `visit_type` is open text (a
   dental checkup is just a visit_type, not a separate table).
