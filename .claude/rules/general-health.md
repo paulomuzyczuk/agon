@@ -138,6 +138,19 @@ prints its own).
   `/wellness` (`lib/sleepEntry.ts` computes minutes across midnight and DST from
   real instants); the home page shows last night's card and a reminder when absent.
   The Wellness chart and the dbt marts catch up at the next `dbt build`.
+- **Reminders** (MZY-649) — `notification_rules` (synced: title, message, weekdays
+  or a one-off date, a local time, a skip rule, a link, channels, enabled) and the
+  server-written `notification_log`. The bot process (`scripts/telegram-poll.ts`)
+  runs `startReminderLoop` every minute: `lib/reminders.ts` (pure: time zones, DST,
+  weekdays, the 30-minute grace) decides what is due, `services/reminders.ts`
+  claims each occurrence in `notification_log` (unique on rule, instant, channel),
+  applies the skip rule (`sleep_logged`, `weight_logged`) and sends on Telegram.
+  **Delivery is at most once on purpose**: the claim is written before the send, so
+  a crash loses one reminder rather than repeating it, and a bot that was down
+  longer than the grace misses it instead of sending it late. Built on `/reminders`
+  (Body menu); a link is an in-app path only (whitelist and CHECK). Optional
+  `AGON_PUBLIC_URL` turns the link into a full address in the message. The `device`
+  channel is reserved for MZY-654.
 - **`medical_visits`** — doctor/dentist/specialist appointments: provider,
   reason, findings, optional `follow_up_date`. `visit_type` is open text (a
   dental checkup is just a visit_type, not a separate table).

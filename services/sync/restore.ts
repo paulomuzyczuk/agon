@@ -33,6 +33,7 @@ export const RESTORE_ORDER: SyncTableName[] = [
   'illnesses',
   'illness_updates',
   'sleep_sessions',
+  'notification_rules',
   'medications',
   'medication_logs',
   'medical_visits',

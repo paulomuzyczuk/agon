@@ -1427,3 +1427,8 @@ a {
 .sleep-stages .light {
   background: var(--muted);
 }
+
+/* Reminders (MZY-649): a paused reminder's dot is dimmed. */
+.note-dot.off {
+  background: var(--muted);
+}

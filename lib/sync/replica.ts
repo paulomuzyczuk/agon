@@ -24,7 +24,7 @@ import { SYNC_TABLE_NAMES } from './schema';
 
 const DB_NAME = 'agon-replica';
 // Bump when SYNC_TABLES gains a table: onupgradeneeded creates its store.
-const DB_VERSION = 5; // 4: illnesses, illness_updates (MZY-647); 5: sleep_sessions (MZY-652)
+const DB_VERSION = 6; // 4: illnesses (MZY-647); 5: sleep_sessions (MZY-652); 6: notification_rules (MZY-649)
 const META = 'meta';
 const PULL_LIMIT = 1000;
 
