@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CoachMessage, CoachThread } from '@/lib/coach';
 import type { ModelStatus } from '@/lib/coachModels';
+import type { CoachProposalView, ProposalDecision } from '@/lib/coachProposal';
 
 // Client state of the coach chat (MZY-661): the model list, the threads and the
 // open thread. Every send names the model the athlete picked for THAT answer.
@@ -14,6 +15,9 @@ export interface ModelsResponse {
 }
 
 const POLL_MS = 3000;
+
+/** The device's own calendar date, so "today" never depends on the server's time zone. */
+const localDate = (): string => new Date().toLocaleDateString('en-CA');
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
@@ -28,6 +32,7 @@ export function useCoach() {
   const [messages, setMessages] = useState<CoachMessage[]>([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deciding, setDeciding] = useState<string | null>(null);
   const alive = useRef(true);
 
   const loadModels = useCallback(async () => {
@@ -78,7 +83,7 @@ export function useCoach() {
         const res = await fetch('/api/coach/messages', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ question, modelId, threadId: threadId ?? undefined }),
+          body: JSON.stringify({ question, modelId, threadId: threadId ?? undefined, date: localDate() }),
         });
         const body = (await res.json()) as { threadId?: string | null; messages?: CoachMessage[]; error?: string };
         if (body.threadId) {
@@ -101,6 +106,33 @@ export function useCoach() {
     [threadId, loadThread, loadThreads, loadModels],
   );
 
+  // Apply or Not now on a proposal card. The server answers with the stored result, so a
+  // second tap or a retry shows the same card; a refusal (stale, already decided) reloads it.
+  const decide = useCallback(
+    async (id: string, action: ProposalDecision) => {
+      setDeciding(id);
+      setError(null);
+      try {
+        const res = await fetch(`/api/coach/proposals/${id}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action }),
+        });
+        const body = (await res.json()) as { proposal?: CoachProposalView; error?: string };
+        if (!res.ok) setError(body.error ?? `HTTP ${res.status}`);
+        if (res.ok && body.proposal) {
+          const updated = body.proposal;
+          setMessages((ms) => ms.map((m) => (m.proposal?.id === id ? { ...m, proposal: updated } : m)));
+        } else if (threadId) await loadThread(threadId);
+      } catch {
+        setError('the connection dropped; reload the thread to see whether it was applied');
+      } finally {
+        if (alive.current) setDeciding(null);
+      }
+    },
+    [threadId, loadThread],
+  );
+
   const open = useCallback(
     async (id: string | null) => {
       setError(null);
@@ -120,5 +152,5 @@ export function useCoach() {
     [threadId, open, loadThreads],
   );
 
-  return { models, threads, threadId, messages, sending, error, send, open, remove };
+  return { models, threads, threadId, messages, sending, deciding, error, send, open, remove, decide };
 }

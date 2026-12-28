@@ -292,3 +292,53 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.coach-prop {
+  margin-top: 10px;
+  padding: 12px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.coach-prop.applied {
+  border-color: var(--good, var(--accent));
+}
+.coach-prop.dismissed,
+.coach-prop.stale {
+  opacity: 0.8;
+}
+.coach-prop-title {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.coach-prop-changes {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+.coach-prop-reason {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+}
+.coach-prop-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+.coach-apply {
+  background: var(--accent);
+  color: #14120f;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-weight: 700;
+  min-height: 40px;
+}
+.coach-apply:disabled {
+  opacity: 0.5;
+}

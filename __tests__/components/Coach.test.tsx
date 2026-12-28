@@ -4,6 +4,7 @@ import { ModelPicker, kindLabel } from '@/components/coach/ModelPicker';
 import { ThreadList } from '@/components/coach/ThreadList';
 import type { CoachMessage } from '@/lib/coach';
 import type { ModelStatus } from '@/lib/coachModels';
+import type { CoachProposalView } from '@/lib/coachProposal';
 
 // Static renders (MZY-661). Fictional text and model names.
 const msg = (over: Partial<CoachMessage>): CoachMessage => ({
@@ -17,6 +18,7 @@ const msg = (over: Partial<CoachMessage>): CoachMessage => ({
   sources: ['zz/pacing'],
   error: null,
   createdAt: '2031-06-01T10:00:00.000Z',
+  proposal: null,
   ...over,
 });
 
@@ -106,5 +108,60 @@ describe('ThreadList', () => {
     expect(
       renderToStaticMarkup(<ThreadList threads={[]} currentId={null} onOpen={() => {}} onDelete={() => {}} onClose={() => {}} />),
     ).toContain('No conversations yet.');
+  });
+});
+
+const view = (over: Partial<CoachProposalView> = {}, conflict: string | null = null): CoachProposalView => ({
+  id: 'zz-prop',
+  status: 'pending',
+  decidedAt: null,
+  proposal: {
+    kind: 'plan_adjustment',
+    session: { ref: 'S1', plannedSessionId: 'zz-p', kind: 'run', description: 'Long run' },
+    from: { date: '2031-06-07', targetDistanceKm: 20 },
+    to: { date: '2031-06-08', targetDistanceKm: 12 },
+    patch: { date: '2031-06-08', targetDistanceKm: 12, note: 'Hold-back week' },
+    reason: 'A hold-back week fits here.',
+    sources: ['zz/deload'],
+    conflict,
+  },
+  ...over,
+});
+
+describe('ProposalCard in the transcript (MZY-663)', () => {
+  it('shows the exact change, the reason, the evidence and Apply / Not now while it is pending', () => {
+    const out = renderToStaticMarkup(<MessageList messages={[msg({ proposal: view() })]} onDecide={() => undefined} />);
+    expect(out).toContain('Proposed change · Long run');
+    expect(out).toContain('Day: 2031-06-07 → 2031-06-08');
+    expect(out).toContain('Distance: 20 km → 12 km');
+    expect(out).toContain('Note: Hold-back week');
+    expect(out).toContain('A hold-back week fits here.');
+    expect(out).toContain('data-testid="proposal-source"');
+    expect(out).toContain('>Apply<');
+    expect(out).toContain('>Not now<');
+    expect(out).not.toContain('data-testid="proposal-conflict"');
+  });
+
+  it('shows the conflict note when the server set one', () => {
+    const out = renderToStaticMarkup(
+      <MessageList messages={[msg({ proposal: view({}, 'Open: flu since 2031-06-01 (active). This change does not lower the load, so it conflicts with it.') })]} />,
+    );
+    expect(out).toContain('data-testid="proposal-conflict"');
+    expect(out).toContain('flu since 2031-06-01');
+  });
+
+  it.each([
+    ['applied', 'Applied. The calendar follows on the next sync.'],
+    ['dismissed', 'Not now. Nothing was changed.'],
+    ['stale', 'The session changed after this was proposed. Nothing was written.'],
+  ] as const)('a %s card has no buttons and says what happened', (status, text) => {
+    const out = renderToStaticMarkup(<MessageList messages={[msg({ proposal: view({ status, decidedAt: '2031-06-01T10:00:00.000Z' }) })]} />);
+    expect(out).toContain(text);
+    expect(out).not.toContain('>Apply<');
+  });
+
+  it('disables the buttons while a decision is on its way', () => {
+    const out = renderToStaticMarkup(<MessageList messages={[msg({ proposal: view() })]} deciding="zz-prop" onDecide={() => undefined} />);
+    expect(out.match(/disabled=""/g)?.length).toBe(2);
   });
 });

@@ -1,0 +1,195 @@
+import { z } from 'zod';
+import { askAnswerSchema, type VaultExcerpt } from './ask';
+import { unsupportedNumbers, validSources } from './coach';
+
+// Training-plan proposals from Leonidas (MZY-663). A proposal is ONLY a proposal:
+// nothing here, and nothing the model says, changes the plan. The change is applied
+// by services/coachProposals.ts after the athlete taps Apply, through the existing
+// session_adjustments path. Pure functions, no DB, so every rule is unit-tested.
+//
+// What the model may ask for is deliberately narrow: move a session to another day
+// in the next two weeks, lower its distance, or add a note. It never picks a row id
+// (it names a short reference from the plan block, S1, S2, ...), never raises a load,
+// and a number it names must already be in the data or the vault pages it was given.
+
+export const PROPOSAL_WINDOW_DAYS = 14;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_NOTE_CHARS = 160;
+
+/** What the model writes. A malformed proposal is dropped (`catch(null)`), never the whole answer. */
+export const planProposalSchema = z.object({
+  session: z.string().regex(/^S\d{1,2}$/),
+  date: z.string().regex(DATE).nullish(),
+  targetDistanceKm: z.number().positive().max(200).nullish(),
+  note: z.string().trim().max(MAX_NOTE_CHARS).nullish(),
+  reason: z.string().trim().min(3).max(300),
+  sources: z.array(z.string().transform((s) => s.trim().slice(0, 120))).max(4).catch([]),
+});
+export type PlanProposalDraft = z.infer<typeof planProposalSchema>;
+
+export const coachAnswerSchema = askAnswerSchema.extend({
+  proposal: planProposalSchema.nullish().catch(null),
+});
+export type CoachAnswer = z.infer<typeof coachAnswerSchema>;
+
+/** A session the model may propose a change to, as listed in the plan block of its input. */
+export interface SessionTarget {
+  ref: string;
+  plannedSessionId: string;
+  /** Where the session sits now (the adjustment's date when it was moved). */
+  date: string;
+  kind: string;
+  description: string;
+  targetDistanceKm: number | null;
+}
+
+/** Conditions that are still open (status active or improving). Structured fields only, no notes. */
+export interface ActiveConditions {
+  illnesses: { kind: string; status: string; onsetDate: string; severity: number | null }[];
+  injuries: { bodyPart: string; status: string; onsetDate: string; severity: number | null }[];
+}
+
+/** The proposal as stored and shown: validated, with the values it changes spelled out. */
+export interface StoredPlanProposal {
+  kind: 'plan_adjustment';
+  session: { ref: string; plannedSessionId: string; kind: string; description: string };
+  from: { date: string; targetDistanceKm: number | null };
+  to: { date: string; targetDistanceKm: number | null };
+  patch: { date?: string; targetDistanceKm?: number; note?: string };
+  reason: string;
+  sources: string[];
+  /** Set by the server (never by the model) when an open illness or injury is in play. */
+  conflict: string | null;
+}
+
+export type ProposalVerdict = { ok: true; proposal: StoredPlanProposal } | { ok: false; reason: string };
+
+const DAY_MS = 86_400_000;
+const dayNumber = (d: string) => Math.floor(Date.parse(`${d}T00:00:00Z`) / DAY_MS);
+const validDate = (d: string) => DATE.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+
+const label = (c: { severity: number | null }) => (c.severity === null ? '' : `, severity ${c.severity}`);
+
+/** One line naming what is open, e.g. "flu since 2026-12-20 (active), left knee (improving), severity 4". */
+export function describeConditions(c: ActiveConditions): string | null {
+  const parts = [
+    ...c.illnesses.map((i) => `${i.kind.replace(/_/g, ' ')} since ${i.onsetDate} (${i.status}${label(i)})`),
+    ...c.injuries.map((i) => `${i.bodyPart} since ${i.onsetDate} (${i.status}${label(i)})`),
+  ];
+  return parts.length ? parts.join('; ') : null;
+}
+
+/**
+ * The note shown on the card when an illness or injury is open. Computed here from the
+ * data, not written by the model: a change that does not lower the load conflicts with it.
+ */
+export function conflictNote(conditions: ActiveConditions, lowersLoad: boolean): string | null {
+  const open = describeConditions(conditions);
+  if (!open || lowersLoad) return null;
+  return `Open: ${open}. This change does not lower the load, so it conflicts with it; check with a professional before training.`;
+}
+
+export interface ValidateArgs {
+  draft: PlanProposalDraft;
+  sessions: SessionTarget[];
+  conditions: ActiveConditions;
+  /** YYYY-MM-DD, the athlete's local date. */
+  today: string;
+  /** The vault excerpts that were sent: the proposal's evidence must be one of them. */
+  excerptsSent: VaultExcerpt[];
+  /** Everything the model was shown plus what the athlete typed: a number must be in here. */
+  supportingTexts: string[];
+}
+
+const reject = (reason: string): ProposalVerdict => ({ ok: false, reason });
+
+type Step<T> = { ok: true; value: T } | { ok: false; reason: string };
+
+/** A move: a real date, from today to the end of the window, and not where it already is. */
+function moveDate(draftDate: string | null | undefined, target: SessionTarget, today: string): Step<string | null> {
+  if (!draftDate || draftDate === target.date) return { ok: true, value: null };
+  if (!validDate(draftDate)) return { ok: false, reason: `date ${draftDate} is not a date` };
+  const ahead = dayNumber(draftDate) - dayNumber(today);
+  if (ahead < 0 || ahead > PROPOSAL_WINDOW_DAYS)
+    return { ok: false, reason: `date ${draftDate} is outside today to ${PROPOSAL_WINDOW_DAYS} days ahead` };
+  return { ok: true, value: draftDate };
+}
+
+/** A lighter session: only a lower distance than the one planned. */
+function lowerDistance(km: number | null | undefined, target: SessionTarget): Step<number | null> {
+  if (km == null) return { ok: true, value: null };
+  if (target.targetDistanceKm === null) return { ok: false, reason: 'the session has no distance to lower' };
+  if (km >= target.targetDistanceKm) return { ok: false, reason: 'a proposal may only lower a distance, never raise it' };
+  return { ok: true, value: km };
+}
+
+/** What the proposal changes, from the move, the lower distance and the note. */
+function buildPatch(draft: PlanProposalDraft, target: SessionTarget, today: string): Step<StoredPlanProposal['patch']> {
+  const date = moveDate(draft.date, target, today);
+  if (!date.ok) return date;
+  const km = lowerDistance(draft.targetDistanceKm, target);
+  if (!km.ok) return km;
+  const patch: StoredPlanProposal['patch'] = {
+    ...(date.value ? { date: date.value } : {}),
+    ...(km.value !== null ? { targetDistanceKm: km.value } : {}),
+    ...(draft.note ? { note: draft.note } : {}),
+  };
+  return Object.keys(patch).length === 0 ? { ok: false, reason: 'it changes nothing' } : { ok: true, value: patch };
+}
+
+/** The evidence: a vault page that was sent, and no number the model was not given. */
+function checkEvidence(draft: PlanProposalDraft, patch: StoredPlanProposal['patch'], a: ValidateArgs): Step<string[]> {
+  const sources = validSources(draft.sources, a.excerptsSent);
+  if (sources.length === 0) return { ok: false, reason: 'it cites no vault page that was sent' };
+  const written = [draft.reason, draft.note ?? '', patch.targetDistanceKm?.toString() ?? ''].join(' ');
+  const bad = unsupportedNumbers(written, a.supportingTexts);
+  if (bad.length > 0)
+    return { ok: false, reason: `it uses numbers that are not in the data or the vault pages (${bad.join(', ')})` };
+  return { ok: true, value: sources };
+}
+
+/** Check a model's proposal against what it was given. Anything off drops the proposal, with the reason. */
+export function validatePlanProposal(a: ValidateArgs): ProposalVerdict {
+  const { draft } = a;
+  const target = a.sessions.find((s) => s.ref === draft.session);
+  if (!target) return reject(`session ${draft.session} is not in the plan it was shown`);
+  const patch = buildPatch(draft, target, a.today);
+  if (!patch.ok) return reject(patch.reason);
+  const evidence = checkEvidence(draft, patch.value, a);
+  if (!evidence.ok) return reject(evidence.reason);
+  const p = patch.value;
+  return {
+    ok: true,
+    proposal: {
+      kind: 'plan_adjustment',
+      session: {
+        ref: target.ref,
+        plannedSessionId: target.plannedSessionId,
+        kind: target.kind,
+        description: target.description,
+      },
+      from: { date: target.date, targetDistanceKm: target.targetDistanceKm },
+      to: { date: p.date ?? target.date, targetDistanceKm: p.targetDistanceKm ?? target.targetDistanceKm },
+      patch: p,
+      reason: draft.reason,
+      sources: evidence.value,
+      conflict: conflictNote(a.conditions, p.targetDistanceKm !== undefined),
+    },
+  };
+}
+
+/** Shown under the reply when a proposal was dropped, so the athlete knows why there is no card. */
+export const proposalDroppedNote = (reason: string): string => `No proposal attached: ${reason}.`;
+
+// What the API returns for a stored proposal (services/coachProposals.ts fills it in).
+export type ProposalStatus = 'pending' | 'applied' | 'dismissed' | 'stale';
+
+export interface CoachProposalView {
+  id: string;
+  status: ProposalStatus;
+  proposal: StoredPlanProposal;
+  decidedAt: string | null;
+}
+
+export const proposalDecisionSchema = z.object({ action: z.enum(['apply', 'dismiss']) });
+export type ProposalDecision = z.infer<typeof proposalDecisionSchema>['action'];

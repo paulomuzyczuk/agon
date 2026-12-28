@@ -1,4 +1,6 @@
 import type { CoachMessage } from '@/lib/coach';
+import type { ProposalDecision } from '@/lib/coachProposal';
+import { ProposalCard } from './ProposalCard';
 
 // The chat transcript (MZY-661). Static markup, so it renders the same in tests and
 // in the app. Every reply names the model that wrote it, or says none did.
@@ -13,7 +15,12 @@ function Byline({ m }: { m: CoachMessage }) {
   );
 }
 
-function Reply({ m }: { m: CoachMessage }) {
+interface Decisions {
+  deciding: string | null;
+  onDecide?: (id: string, action: ProposalDecision) => void;
+}
+
+function Reply({ m, deciding, onDecide }: { m: CoachMessage } & Decisions) {
   if (m.outcome === 'pending')
     return (
       <div className="coach-msg bot" data-testid="reply-pending" aria-live="polite">
@@ -44,11 +51,16 @@ function Reply({ m }: { m: CoachMessage }) {
         ) : (
           <p className="coach-note">No vault page is cited for this answer.</p>
         ))}
+      {m.proposal && <ProposalCard view={m.proposal} busy={deciding === m.proposal.id} onDecide={onDecide} />}
     </div>
   );
 }
 
-export function MessageList({ messages }: { messages: CoachMessage[] }) {
+export function MessageList({
+  messages,
+  deciding = null,
+  onDecide,
+}: { messages: CoachMessage[] } & Partial<Decisions>) {
   return (
     <div className="coach-list">
       {messages.map((m) =>
@@ -57,7 +69,7 @@ export function MessageList({ messages }: { messages: CoachMessage[] }) {
             <p>{m.content}</p>
           </div>
         ) : (
-          <Reply key={m.id} m={m} />
+          <Reply key={m.id} m={m} deciding={deciding} onDecide={onDecide} />
         ),
       )}
     </div>
