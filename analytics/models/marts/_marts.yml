@@ -234,6 +234,7 @@ models:
       fueling:backfill`); this mart only joins run dims. One row per modelled run.
     columns:
       - name: run_id
+        description: The run (public.runs.id) this fueling balance is for.
         tests: [not_null, unique]
       - name: est_sweat_loss_l
         description: Estimated sweat loss (L ≈ kg body mass).
@@ -259,6 +260,7 @@ models:
       fueling:backfill`); this mart only joins ride dims. One row per modelled ride.
     columns:
       - name: ride_id
+        description: The ride (public.rides.id) this fueling balance is for.
         tests: [not_null, unique]
       - name: est_sweat_loss_l
         description: Estimated sweat loss (L ≈ kg body mass).
@@ -285,6 +287,7 @@ models:
       stays Relative Effort.
     columns:
       - name: ride_id
+        description: The ride (public.rides.id) this power summary is for.
         tests: [not_null, unique]
       - name: power_source
         description: "'device' (power meter), 'estimated' (source model) or 'manual' (hand-logged)."
@@ -335,12 +338,15 @@ models:
         description: Surrogate key ride_id:duration_s.
         tests: [not_null, unique]
       - name: ride_id
+        description: The ride (public.rides.id) the window comes from.
         tests: [not_null]
       - name: duration_s
+        description: Window length in seconds (1 s up to 2 h).
         tests:
           - not_null
           - accepted_values:
               values: [1, 5, 10, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600, 5400, 7200]
               quote: false
       - name: watts
+        description: Best average watts over that window, measured power only.
         tests: [not_null]

@@ -35,12 +35,16 @@ sources:
           deliberately frozen, not stale.
         columns:
           - name: strava_activity_id
+            description: "Strava's own activity id the effort was measured on."
             tests: [not_null]
           - name: effort_name
+            description: "Name of the standard distance, for example '5k' or 'Half-Marathon'."
             tests: [not_null]
           - name: distance_m
+            description: Length of the standard distance, in metres.
             tests: [not_null]
           - name: elapsed_time_s
+            description: Fastest elapsed time Strava reports for that distance in the activity, in seconds.
             tests: [not_null]
       - name: run_best_efforts
         description: >
@@ -57,12 +61,16 @@ sources:
           warn_after: { count: 168, period: hour }
         columns:
           - name: run_id
+            description: The run (public.runs.id) the best effort was found in.
             tests: [not_null]
           - name: effort_name
+            description: "Name of the standard distance, for example '5k' or 'Half-Marathon'."
             tests: [not_null]
           - name: distance_m
+            description: Length of the standard distance, in metres.
             tests: [not_null]
           - name: elapsed_time_s
+            description: "Fastest time over that distance inside the run, in seconds, found by Agon in the run's own stream."
             tests: [not_null]
       - name: runs
         description: Canonical runs (multi-source ingestion). Dims for the RE mart.
@@ -148,8 +156,10 @@ sources:
           warn_after: { count: 168, period: hour }
         columns:
           - name: run_id
+            description: The scored run (public.runs.id).
             tests: [not_null, unique]
           - name: score
+            description: Relative Effort (Banister TRIMP) of the run; higher means harder and longer.
             tests: [not_null]
       - name: ride_relative_effort
         description: >
@@ -165,8 +175,10 @@ sources:
           warn_after: { count: 336, period: hour }
         columns:
           - name: ride_id
+            description: The scored ride (public.rides.id).
             tests: [not_null, unique]
           - name: score
+            description: Relative Effort (Banister TRIMP) of the ride; higher means harder and longer.
             tests: [not_null]
       - name: ride_power_metrics
         description: >
@@ -182,8 +194,10 @@ sources:
         freshness: null
         columns:
           - name: ride_id
+            description: The ride (public.rides.id) the metrics belong to.
             tests: [not_null, unique]
           - name: np_w
+            description: Normalized Power in watts, from device-measured power only.
             tests: [not_null]
       - name: ride_power_curve
         description: >
@@ -192,10 +206,13 @@ sources:
           per (ride, duration).
         columns:
           - name: ride_id
+            description: The ride (public.rides.id) the window comes from.
             tests: [not_null]
           - name: duration_s
+            description: Length of the window in seconds (1 s up to 2 h).
             tests: [not_null]
           - name: watts
+            description: Best average power in watts over that window, from device-measured power only.
             tests: [not_null]
       - name: run_fueling_balance
         description: >
@@ -210,8 +227,10 @@ sources:
           warn_after: { count: 336, period: hour }
         columns:
           - name: run_id
+            description: The run (public.runs.id) the balance is for.
             tests: [not_null, unique]
           - name: est_sweat_loss_l
+            description: Estimated sweat loss in litres (about the same in kg of body mass), from duration, heart-rate intensity and heat.
             tests: [not_null]
       - name: ride_fueling_balance
         description: >
@@ -224,8 +243,10 @@ sources:
           warn_after: { count: 336, period: hour }
         columns:
           - name: ride_id
+            description: The ride (public.rides.id) the balance is for.
             tests: [not_null, unique]
           - name: est_sweat_loss_l
+            description: Estimated sweat loss in litres (about the same in kg of body mass), from duration, heart-rate intensity and heat.
             tests: [not_null]
       - name: training_load_daily
         description: >
@@ -240,14 +261,19 @@ sources:
           warn_after: { count: 168, period: hour }
         columns:
           - name: date
+            description: Calendar day (athlete-local).
             tests: [not_null, unique]
           - name: daily_load
+            description: "Sum of that day's Relative Effort scores; the input of the load model."
             tests: [not_null]
           - name: ctl
+            description: "Chronic training load (fitness): the long-term exponentially weighted average of daily load."
             tests: [not_null]
           - name: atl
+            description: "Acute training load (fatigue): the short-term exponentially weighted average of daily load."
             tests: [not_null]
           - name: tsb
+            description: "Training stress balance (form): fitness minus fatigue; negative means tired, positive means fresh."
             tests: [not_null]
       - name: planned_sessions
         description: >
@@ -258,6 +284,7 @@ sources:
           planned sessions the program caps).
         columns:
           - name: id
+            description: Primary key of the planned session.
             tests: [not_null, unique]
       - name: race_predictions
         description: >
@@ -266,8 +293,11 @@ sources:
           (Strava has no equivalent). Grain: one row per target distance.
         columns:
           - name: label
+            description: "Name of the distance, for example '10K'."
             tests: [not_null, unique]
           - name: distance_m
+            description: Distance in metres.
             tests: [not_null]
           - name: predicted_s
+            description: Predicted finishing time in seconds (the headline figure is the self-calibrated Riegel fit).
             tests: [not_null]
