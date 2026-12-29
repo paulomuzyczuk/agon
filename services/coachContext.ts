@@ -15,6 +15,8 @@ import { logger } from '@/services/logger';
 import { trainingSummary } from '@/services/mcp/curated';
 import { loadDiet, type DietLoad } from '@/services/coachDiet';
 import { listProposableSessions } from '@/services/coachProposals';
+import { listGoalRaces } from '@/services/goalRaces';
+import { toRaceGuard, type RaceGuard } from '@/lib/coachRace';
 import { resolveSessionRow } from '@/services/plannedSessionView';
 
 // What Leonidas may see of the athlete (MZY-663): loaded fresh for every question,
@@ -28,6 +30,8 @@ export interface CoachContext {
   /** The sessions a proposal may name by ref; empty when the plan could not be read. */
   sessions: SessionTarget[];
   conditions: ActiveConditions;
+  /** Upcoming goal races, for the proposal rules (MZY-670): a race session is never proposed for change. */
+  races: RaceGuard[];
   /** The goals, usual meals, catalog and health records a diet proposal is checked against; null unless the question was about food. */
   diet: DietTargets | null;
 }
@@ -106,13 +110,14 @@ function withDiet(blocks: ContextBlock[], diet: DietLoad | null): ContextBlock[]
 }
 
 export const loadCoachContext: CoachContextLoader = async (today, opts = {}) => {
-  const [sessions, readiness, sleep, training, conditions, diet] = await Promise.all([
+  const [sessions, readiness, sleep, training, conditions, diet, races] = await Promise.all([
     attempt('plan', () => loadSessions(today)),
     attempt('readiness', () => getReadiness(today)),
     attempt('sleep', () => loadSleep(today)),
     attempt('training', async () => tablesToLines(await trainingSummary(addDays(today, -28), today))),
     attempt('conditions', loadConditions),
     opts.diet ? attempt('diet', () => loadDiet(today)) : Promise.resolve(null),
+    attempt('races', async () => (await listGoalRaces()).filter((r) => r.status === 'upcoming' && r.date >= today)),
   ]);
   const known = conditions ?? { illnesses: [], injuries: [] };
   const base = formatCoachContext({
@@ -122,6 +127,7 @@ export const loadCoachContext: CoachContextLoader = async (today, opts = {}) => 
     readiness,
     sleep: sleep ?? [],
     conditions: known,
+    races: races ?? [],
   }).map((b) =>
     // Unknown is not "none": say the read failed rather than "none open".
     conditions === null && b.title.startsWith('illness and injury')
@@ -129,5 +135,12 @@ export const loadCoachContext: CoachContextLoader = async (today, opts = {}) => 
       : b,
   );
   const blocks = opts.diet ? withDiet(base, diet) : base;
-  return { today, blocks, sessions: sessions ?? [], conditions: known, diet: diet?.targets ?? null };
+  return {
+    today,
+    blocks,
+    sessions: sessions ?? [],
+    conditions: known,
+    races: (races ?? []).map(toRaceGuard),
+    diet: diet?.targets ?? null,
+  };
 };

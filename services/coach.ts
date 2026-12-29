@@ -144,6 +144,7 @@ async function runModel(args: {
     const verdict = validateProposal(raw.proposal, {
       sessions: context.sessions,
       conditions: context.conditions,
+      races: context.races,
       today: context.today,
       diet: context.diet,
       excerptsSent,

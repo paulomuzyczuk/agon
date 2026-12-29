@@ -114,3 +114,26 @@ describe('coachAnswerSchema', () => {
     expect(r.proposal).toMatchObject({ session: 'S2', date: '2031-06-06' });
   });
 });
+
+describe('validatePlanProposal with a goal race (MZY-670)', () => {
+  const race = { plannedSessionId: 'zz-p3', name: 'Fictional Marathon', date: '2031-06-07', priority: 'A' as const };
+  const withRaces = (d: PlanProposalDraft, races = [race]) =>
+    validatePlanProposal({ draft: d, sessions, conditions: none, today: '2031-06-02', excerptsSent, supportingTexts, races });
+
+  it('refuses to change the race itself, naming it', () => {
+    expect(withRaces(draft())).toEqual({
+      ok: false,
+      reason: 'session is the race Fictional Marathon; only you change a race',
+    });
+  });
+
+  it('adds a server-written note when a change lands in the final week, and still accepts it', () => {
+    const v = withRaces(draft({ session: 'S1', targetDistanceKm: null, date: '2031-06-06', reason: 'The vault suggests a shorter long run in a hold-back week.' }));
+    expect(v).toMatchObject({ ok: true, proposal: { conflict: expect.stringContaining('final week before Fictional Marathon') } });
+  });
+
+  it('leaves a change far from any race as it was', () => {
+    const far = { ...race, plannedSessionId: 'zz-other', date: '2031-09-01' };
+    expect(withRaces(draft(), [far])).toMatchObject({ ok: true, proposal: { conflict: null } });
+  });
+});

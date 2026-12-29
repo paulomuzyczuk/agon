@@ -1,6 +1,8 @@
 import { clip, type ContextBlock } from './ask';
 import type { CatalogFood, GoalTarget, MealItemTarget } from './coachDiet';
 import { describeConditions, type ActiveConditions, type SessionTarget } from './coachProposal';
+import type { GoalRace } from './goalRace';
+import { raceBlock } from './coachRace';
 import type { Readiness } from './readiness';
 
 // What Leonidas is told about the athlete (MZY-663), as labelled plain-text blocks.
@@ -26,6 +28,8 @@ export interface CoachContextData {
   readiness: Readiness | null;
   sleep: SleepNight[];
   conditions: ActiveConditions;
+  /** Goal races (MZY-670), soonest first; only the next two upcoming ones are shown. */
+  races?: GoalRace[];
 }
 
 const weekday = (d: string) =>
@@ -74,7 +78,8 @@ function conditionsBlock(d: CoachContextData): ContextBlock {
 /** The data blocks, most decision-relevant first (a tight budget clips from the end). */
 export function formatCoachContext(d: CoachContextData): ContextBlock[] {
   const plan = planBlock(d);
-  const blocks: ContextBlock[] = [...(plan ? [plan] : []), conditionsBlock(d)];
+  const races = raceBlock(d.today, d.races ?? []);
+  const blocks: ContextBlock[] = [...(plan ? [plan] : []), ...(races ? [races] : []), conditionsBlock(d)];
   const recovery = recoveryBlock(d);
   if (recovery) blocks.push(recovery);
   if (d.trainingLines) blocks.push({ title: 'training done, last 28 days', text: d.trainingLines });
