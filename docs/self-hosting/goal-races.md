@@ -35,6 +35,23 @@ to three days after). The diet plan (MZY-666) reads these; nothing here draws a 
 Taper length by priority (A 21 days, B 14, C 7) and the three days of exclusion after a
 race are named constants, a starting point rather than advice.
 
+## Home, Leonidas and the result (PR 2)
+
+- **Home** shows a note card for the next A-race: days to go and the phase; in race week
+  the start in the race's own clock and the loading days still ahead; from the day before,
+  the race-morning meals (04:00, 06:00, 07:00 for the 08:00 marathon; 19:30, 21:30, 22:30
+  for the 23:30 ultra). `GET /api/home` carries it as `race`.
+- **Leonidas** sees the next two upcoming races as one block: name (clipped), date, start
+  and zone, distance, priority, phase, days to go. Never the goal time or the location.
+  The server refuses a plan proposal that names a race session, and adds a note when a
+  change lands in a race's final week.
+- **After the race**: `pnpm races:settle` (a step of `pnpm sync:all`) links the recorded
+  run that started within [-3 h, +6 h] of the gun and within 15 percent of the distance,
+  marks the race done and keeps its moving time. Matching uses the start instant, so the
+  overnight ultra finds its run though the run's date column says the next day. A DNF or a
+  race run on a watch that died is left open: set `status = 'dns'` by hand. The run is an
+  ordinary run, so its best efforts already feed the race predictions.
+
 ## Not synced to the phone
 
 The table is server-side only: no sync columns, not in `lib/sync/schema.ts`. The athlete
