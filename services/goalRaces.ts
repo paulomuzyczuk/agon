@@ -4,35 +4,20 @@ import { setSessionStartTime } from './plannedSessions';
 import { RESOLVED_DATE } from './plannedSessionView';
 import {
   isValidTimeZone,
+  pickRaceRun,
+  raceRunWindow,
   raceStartInstant,
+  type GoalRace,
   type RaceKind,
   type RacePriority,
   type RaceStatus,
 } from '../lib/goalRace';
 
+export type { GoalRace };
+
 // Goal races (MZY-670), the reader and the one writer. The date and start time are
 // the linked planned session's (resolved with its adjustment), read through the
 // same join the calendar sync uses, so a session moved anywhere moves its race.
-
-export interface GoalRace {
-  id: string;
-  slug: string;
-  name: string;
-  kind: RaceKind;
-  priority: RacePriority;
-  location: string | null;
-  timeZone: string;
-  distanceKm: number;
-  goalTimeS: number | null;
-  status: RaceStatus;
-  plannedSessionId: string;
-  /** The race's local date, as the session resolves it. */
-  date: string;
-  /** Local HH:MM, or null while the session has no start time (then no instant either). */
-  startTime: string | null;
-  /** Absolute start (ISO, UTC), or null without a start time. */
-  startInstant: string | null;
-}
 
 interface RaceRow {
   id: string;
@@ -48,19 +33,23 @@ interface RaceRow {
   planned_session_id: string;
   date: string;
   start_time: string | null;
+  result_run_id: string | null;
+  result_time_s: number | null;
 }
 
 const RACE_SELECT = `
   g.id, g.slug, g.name, g.kind, g.priority, g.location, g.time_zone, g.distance_km,
   g.goal_time_s, g.status, g.planned_session_id,
   to_char(${RESOLVED_DATE}, 'YYYY-MM-DD') AS date,
-  to_char(p.start_time, 'HH24:MI') AS start_time`;
+  to_char(p.start_time, 'HH24:MI') AS start_time,
+  g.result_run_id, r.duration_s AS result_time_s`;
 
 const RACE_FROM = `
   FROM public.goal_races g
   JOIN public.planned_sessions p ON p.id = g.planned_session_id
   LEFT JOIN public.session_adjustments a
-    ON a.planned_session_id = p.id AND a.deleted_at IS NULL`;
+    ON a.planned_session_id = p.id AND a.deleted_at IS NULL
+  LEFT JOIN public.runs r ON r.id = g.result_run_id`;
 
 function toRace(r: RaceRow): GoalRace {
   return {
@@ -80,6 +69,8 @@ function toRace(r: RaceRow): GoalRace {
     startInstant: r.start_time
       ? raceStartInstant({ date: r.date, startTime: r.start_time, timeZone: r.time_zone })
       : null,
+    resultRunId: r.result_run_id,
+    resultTimeS: r.result_time_s,
   };
 }
 
@@ -180,4 +171,39 @@ export async function upsertGoalRace(input: GoalRaceSpec): Promise<GoalRace> {
     [spec.slug],
   );
   return toRace(rows[0] as RaceRow);
+}
+
+const SETTLE_GRACE_H = 2;
+
+/**
+ * Link each upcoming race that has been run to its recorded run, and mark it done.
+ * Idempotent: a settled race is not upcoming any more. A race not yet started, or with
+ * no matching run, is left alone (a did-not-start or a DNF is the athlete's call:
+ * status 'dns' by hand). The run is an ordinary run, so its best efforts already feed the
+ * race predictions; nothing extra is written for them. Returns what it settled.
+ */
+export async function settleGoalRaces(now: Date): Promise<{ slug: string; runId: string }[]> {
+  const settled: { slug: string; runId: string }[] = [];
+  const upcoming = (await listGoalRaces()).filter(
+    (r) => r.status === 'upcoming' && r.startInstant && Date.parse(r.startInstant) + SETTLE_GRACE_H * 3_600_000 <= now.getTime(),
+  );
+  for (const race of upcoming) {
+    const { from, to } = raceRunWindow(race.startInstant as string);
+    const { rows } = await query<{ id: string; started_at: Date; distance_km: string }>(
+      `SELECT id, started_at, distance_km FROM public.runs
+        WHERE started_at BETWEEN $1::timestamptz AND $2::timestamptz`,
+      [from, to],
+    );
+    const run = pickRaceRun(
+      race,
+      rows.map((r) => ({ id: r.id, startedAt: r.started_at.toISOString(), distanceKm: Number(r.distance_km) })),
+    );
+    if (!run) continue;
+    await query(
+      `UPDATE public.goal_races SET result_run_id = $2, status = 'done' WHERE id = $1 AND status = 'upcoming'`,
+      [race.id, run.id],
+    );
+    settled.push({ slug: race.slug, runId: run.id });
+  }
+  return settled;
 }

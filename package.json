@@ -35,6 +35,7 @@
     "seed:commutes": "tsx scripts/seed-commutes.ts",
     "seed:time-trials": "tsx scripts/seed-time-trials.ts",
     "seed:goal-races": "tsx scripts/seed-goal-races.ts",
+    "races:settle": "tsx scripts/settle-goal-races.ts",
     "seed:plan-file": "tsx scripts/seed-plan-file.ts",
     "seed:lift-routines": "tsx scripts/seed-lift-routines.ts",
     "seed:foods": "tsx scripts/seed-foods.ts",

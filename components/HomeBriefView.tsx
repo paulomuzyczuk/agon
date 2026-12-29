@@ -9,7 +9,7 @@ import {
 } from '@/lib/homeBrief';
 import { ILLNESS_KIND_LABELS, illnessDayCount, type IllnessSummary } from '@/lib/illness';
 import { ActiveIllnessNotes } from './ActiveIllnessNote';
-import { LastActivityNote, WeekNote } from './HomeNotes';
+import { LastActivityNote, RaceNote, WeekNote } from './HomeNotes';
 import { ReadinessCard } from './ReadinessCard';
 
 // The home page of approach D (MZY-615, Figma "Agon · App", Home): the date,
@@ -119,6 +119,7 @@ export function HomeBriefView({
       <Reminders brief={brief} />
       {brief && <ReadinessCard readiness={brief.readiness} sleep={brief.sleep} />}
       <div className="home-notes">
+        {brief?.race && <RaceNote race={brief.race} />}
         {sessions.map((s, n) => (
           <SessionNote key={n} s={s} />
         ))}

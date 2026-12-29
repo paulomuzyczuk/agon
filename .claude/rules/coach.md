@@ -14,6 +14,7 @@ paths:
   - "lib/coachDiet.ts"
   - "services/coachDiet.ts"
   - "migrations/20261228110000_coach_diet_markers.sql"
+  - "lib/coachRace.ts"
 ---
 
 # Coach (Leonidas) — MZY-657 / MZY-661 / MZY-663 / MZY-662
@@ -70,3 +71,7 @@ a refactor (each has a test in `__tests__/integration/coach.test.ts` or `coachPr
   must never reach the hosted adapter.
 - Threads are server-only and revoked from the read-only roles; keep new coach
   tables out of MCP/dbt reach the same way.
+- **Goal races (MZY-670).** The race block (`lib/coachRace.ts`) is structured fields only:
+  clipped name, date, start and zone, distance, priority, phase, days to go. No goal time,
+  no location. A proposal naming a race session is refused by the server, and a move into a
+  race's final week gets a server-written note (`raceWeekNote`), never model text.

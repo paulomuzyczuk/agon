@@ -21,6 +21,31 @@ export interface RaceTiming {
   timeZone: string;
 }
 
+/** A goal race as the app reads it: the race's own fields plus the date and start its planned session resolves to. */
+export interface GoalRace {
+  id: string;
+  slug: string;
+  name: string;
+  kind: RaceKind;
+  priority: RacePriority;
+  location: string | null;
+  timeZone: string;
+  distanceKm: number;
+  goalTimeS: number | null;
+  status: RaceStatus;
+  plannedSessionId: string;
+  /** The race's local date, as the session resolves it. */
+  date: string;
+  /** Local HH:MM, or null while the session has no start time (then no instant either). */
+  startTime: string | null;
+  /** Absolute start (ISO, UTC), or null without a start time. */
+  startInstant: string | null;
+  /** The recorded run that was this race (MZY-670), once settled. */
+  resultRunId: string | null;
+  /** That run's moving time in seconds. */
+  resultTimeS: number | null;
+}
+
 /** The race week is the 7 days before race day; race day is its own phase. */
 export const RACE_WEEK_DAYS = 7;
 
@@ -168,4 +193,51 @@ export function isWeighInExcluded(date: string, races: RaceTiming[]): boolean {
     const w = weighInExclusionWindow(r);
     return date >= w.from && date <= w.to;
   });
+}
+
+/** A recorded run that may be the race. */
+export interface RunCandidate {
+  id: string;
+  startedAt: string;
+  distanceKm: number;
+}
+
+/** A recorded start may be a few minutes either side of the gun; the window is generous on purpose. */
+const RUN_START_BEFORE_H = 3;
+const RUN_START_AFTER_H = 6;
+/** A race course is rarely exact on a watch: 15 percent either way is the same race. */
+const RUN_DISTANCE_TOLERANCE = 0.15;
+
+/** The window a race's recorded run must have started in: [start - 3 h, start + 6 h], as ISO instants. */
+export function raceRunWindow(startInstant: string): { from: string; to: string } {
+  const start = Date.parse(startInstant);
+  return {
+    from: new Date(start - RUN_START_BEFORE_H * MS_PER_HOUR).toISOString(),
+    to: new Date(start + RUN_START_AFTER_H * MS_PER_HOUR).toISOString(),
+  };
+}
+
+/**
+ * The run that was the race: started inside the window and within 15 percent of the
+ * distance, the closest distance winning. Null when none qualifies (a DNF stays open
+ * until the athlete decides). Matching on the start INSTANT, not the run's date column,
+ * is what makes an overnight start in another zone find its run.
+ */
+export function pickRaceRun(
+  race: Pick<GoalRace, 'startInstant' | 'distanceKm'>,
+  runs: RunCandidate[],
+): RunCandidate | null {
+  if (!race.startInstant) return null;
+  const { from, to } = raceRunWindow(race.startInstant);
+  const lo = race.distanceKm * (1 - RUN_DISTANCE_TOLERANCE);
+  const hi = race.distanceKm * (1 + RUN_DISTANCE_TOLERANCE);
+  const fits = runs.filter(
+    (r) =>
+      r.startedAt >= from && r.startedAt <= to && r.distanceKm >= lo && r.distanceKm <= hi,
+  );
+  fits.sort(
+    (a, b) =>
+      Math.abs(a.distanceKm - race.distanceKm) - Math.abs(b.distanceKm - race.distanceKm),
+  );
+  return fits[0] ?? null;
 }

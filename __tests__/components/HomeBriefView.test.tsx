@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { HomeBriefView } from '@/components/HomeBriefView';
 import type { HomeBrief } from '@/lib/homeBrief';
 import type { IllnessSummary } from '@/lib/illness';
+import { buildHomeRace } from '@/lib/homeRace';
+import { JEREZ } from '../fixtures/goalRace';
 
 // MZY-615: the home page's structure. Fictional fixtures, far-future date.
 const brief: HomeBrief = {
@@ -15,6 +17,7 @@ const brief: HomeBrief = {
   readiness: NO_READINESS,
   week: null,
   lastActivity: null,
+  race: null,
 };
 const flu: IllnessSummary = {
   id: 'zz-1',
@@ -62,5 +65,23 @@ describe('HomeBriefView', () => {
   });
   it('has no destination tiles any more', () => {
     expect(html(brief)).not.toContain('class="tile"');
+  });
+});
+
+describe('race countdown (MZY-670)', () => {
+  const render = (b: HomeBrief) => renderToStaticMarkup(<HomeBriefView brief={b} illnesses={[]} hour={9} />);
+
+  it('shows the countdown, phase and race-week rules as the first note', () => {
+    const race = buildHomeRace('2027-04-17', JEREZ)!;
+    const out = render({ ...brief, date: '2027-04-17', race });
+    expect(out).toContain('data-testid="race-countdown"');
+    expect(out).toContain('Fictional City Marathon in 1 day');
+    expect(out).toContain('Race week.');
+    expect(out).toContain('Race morning: 04:00 (2 g/kg)');
+    expect(out.indexOf('race-countdown')).toBeLessThan(out.indexOf('planned-session'));
+  });
+
+  it('renders nothing for the race when there is none', () => {
+    expect(render(brief)).not.toContain('race-countdown');
   });
 });

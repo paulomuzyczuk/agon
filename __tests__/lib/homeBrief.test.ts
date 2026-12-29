@@ -91,6 +91,7 @@ describe('buildReminders', () => {
     readiness: NO_READINESS,
     week: null,
     lastActivity: null,
+    race: null,
   };
   it('lists nothing when the data is there', () => {
     expect(buildReminders(base)).toEqual([]);

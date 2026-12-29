@@ -1,7 +1,8 @@
 import { loadEnv } from '@/scripts/loadEnv';
 import { query, closeDbPool } from '@/services/db';
 import { closeReadPool } from '@/services/mcp/readonlyDb';
-import { listGoalRaces, nextGoalRace, upsertGoalRace, type GoalRaceSpec } from '@/services/goalRaces';
+import { listGoalRaces, nextGoalRace, settleGoalRaces, upsertGoalRace, type GoalRaceSpec } from '@/services/goalRaces';
+import { loadCoachContext } from '@/services/coachContext';
 import { getSessionsToSync, setSessionStartTime, upsertPlannedSession } from '@/services/plannedSessions';
 import { upsertAdjustment } from '@/services/sessionAdjustments';
 import { mapSessionToEvent } from '@/services/googleCalendar/eventMap';
@@ -140,5 +141,54 @@ describe('nextGoalRace', () => {
     expect((await nextGoalRace('2031-05-05'))?.slug).toBe('zz-b-race');
     await query(`UPDATE public.goal_races SET status = 'dns' WHERE slug = 'zz-b-race'`);
     expect(await nextGoalRace('2031-05-05')).toBeNull();
+  });
+});
+
+describe('settling a race (MZY-670)', () => {
+  const insertRun = async (startedAt: string, km: number, durationS: number): Promise<string> => {
+    const { rows } = await query<{ id: string }>(
+      `INSERT INTO public.runs (date, distance_km, duration_s, source, external_id, started_at)
+       VALUES ($1::timestamptz::date, $2, $3, 'manual', $4, $1::timestamptz) RETURNING id`,
+      [startedAt, km, durationS, `zz-race-${startedAt}`],
+    );
+    return (rows[0] as { id: string }).id;
+  };
+  afterEach(async () => {
+    await query(`UPDATE public.goal_races SET result_run_id = NULL WHERE slug LIKE 'zz-%'`);
+    await query(`DELETE FROM public.runs WHERE external_id LIKE 'zz-race-%'`);
+  });
+
+  it('links the run that started at the gun, marks the race done and keeps the moving time', async () => {
+    await upsertGoalRace(spec); // 2031-05-04 23:30 Maceio = 2031-05-05T02:30Z
+    const id = await insertRun('2031-05-05T02:31:00Z', 69.6, 38_000);
+    await insertRun('2031-05-04T17:00:00Z', 9, 3000); // an easy run the same evening
+    const settled = await settleGoalRaces(new Date('2031-05-05T20:00:00Z'));
+    expect(settled).toEqual([{ slug: spec.slug, runId: id }]);
+    const race = (await listGoalRaces()).find((r) => r.slug === spec.slug);
+    expect(race).toMatchObject({ status: 'done', resultRunId: id, resultTimeS: 38_000 });
+    expect(await settleGoalRaces(new Date('2031-05-06T20:00:00Z'))).toEqual([]); // idempotent
+  });
+
+  it('leaves a race that has not started, or has no matching run, upcoming', async () => {
+    await upsertGoalRace(spec);
+    await insertRun('2031-05-05T02:31:00Z', 69.6, 38_000);
+    expect(await settleGoalRaces(new Date('2031-05-04T12:00:00Z'))).toEqual([]); // before the start
+    await query(`DELETE FROM public.runs WHERE external_id LIKE 'zz-race-%'`);
+    await insertRun('2031-05-05T02:31:00Z', 40, 20_000); // a DNF at 40 km
+    expect(await settleGoalRaces(new Date('2031-05-06T12:00:00Z'))).toEqual([]);
+    expect((await listGoalRaces()).find((r) => r.slug === spec.slug)?.status).toBe('upcoming');
+  });
+});
+
+describe("Leonidas's context (MZY-670)", () => {
+  it('holds the next race as structured fields and nothing else personal about it', async () => {
+    await upsertGoalRace(spec);
+    const ctx = await loadCoachContext('2031-04-20');
+    const block = ctx.blocks.find((b) => b.title.startsWith('goal races'));
+    expect(block?.text).toContain('Fictional Night Ultra | 2031-05-04 | 23:30 America/Maceio | 70 km | priority A | taper | 14 days to go');
+    const sent = JSON.stringify(ctx.blocks);
+    expect(sent).not.toContain('Nowhere'); // the location
+    expect(sent).not.toContain('39600'); // the goal time
+    expect(ctx.races.map((r) => r.name)).toContain('Fictional Night Ultra');
   });
 });

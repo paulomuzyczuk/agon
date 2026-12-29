@@ -10,6 +10,7 @@ import {
   type StoredGoalProposal,
   type StoredMealProposal,
 } from './coachDiet';
+import { raceRefusal, raceWeekNote, type RaceGuard } from './coachRace';
 
 // Training-plan proposals from Leonidas (MZY-663). A proposal is ONLY a proposal:
 // nothing here, and nothing the model says, changes the plan. The change is applied
@@ -107,8 +108,16 @@ export function conflictNote(conditions: ActiveConditions, lowersLoad: boolean):
   return `Open: ${open}. This change does not lower the load, so it conflicts with it; check with a professional before training.`;
 }
 
+/** The server-written notes that apply, joined; null when there are none. */
+function joinNotes(notes: (string | null)[]): string | null {
+  const kept = notes.filter((n): n is string => n !== null);
+  return kept.length ? kept.join(' ') : null;
+}
+
 export interface ValidateArgs {
   draft: PlanProposalDraft;
+  /** Goal races (MZY-670): a race session is never proposed for change; a move into a race's final week is flagged. */
+  races?: RaceGuard[];
   sessions: SessionTarget[];
   conditions: ActiveConditions;
   /** YYYY-MM-DD, the athlete's local date. */
@@ -171,6 +180,8 @@ export function validatePlanProposal(a: ValidateArgs): ProposalVerdict {
   const { draft } = a;
   const target = a.sessions.find((s) => s.ref === draft.session);
   if (!target) return reject(`session ${draft.session} is not in the plan it was shown`);
+  const refusal = raceRefusal(target.plannedSessionId, a.races ?? []);
+  if (refusal) return reject(refusal);
   const patch = buildPatch(draft, target, a.today);
   if (!patch.ok) return reject(patch.reason);
   const evidence = checkEvidence(draft, patch.value, a);
@@ -191,13 +202,17 @@ export function validatePlanProposal(a: ValidateArgs): ProposalVerdict {
       patch: p,
       reason: draft.reason,
       sources: evidence.value,
-      conflict: conflictNote(a.conditions, p.targetDistanceKm !== undefined),
+      conflict: joinNotes([
+        conflictNote(a.conditions, p.targetDistanceKm !== undefined),
+        raceWeekNote(p.date ?? target.date, a.races ?? []),
+      ]),
     },
   };
 }
 
 export interface ProposalContext {
   sessions: SessionTarget[];
+  races?: RaceGuard[];
   conditions: ActiveConditions;
   today: string;
   /** Only for a question about food; a diet proposal without it is refused. */
@@ -212,6 +227,7 @@ export function validateProposal(draft: ProposalDraft, c: ProposalContext): Prop
     return validatePlanProposal({
       draft,
       sessions: c.sessions,
+      races: c.races,
       conditions: c.conditions,
       today: c.today,
       excerptsSent: c.excerptsSent,

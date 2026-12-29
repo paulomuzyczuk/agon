@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { raceNote, type HomeRace } from '@/lib/homeRace';
 import {
   dateLine,
   lastActivityText,
@@ -44,6 +45,26 @@ export function LastActivityNote({ activity }: { activity: LastActivity }) {
       <p className="note-text">{dateLine(activity.date)}</p>
       <Link href={chip.href} className="note-chip">
         {chip.label}
+      </Link>
+    </div>
+  );
+}
+
+export function RaceNote({ race }: { race: HomeRace }) {
+  const n = raceNote(race);
+  return (
+    <div className="note-card" data-testid="race-countdown">
+      <p className="note-title">
+        <span className={`note-dot${race.phase === 'race_week' || race.phase === 'race_day' ? '' : ' ok'}`} aria-hidden />
+        {n.title}
+      </p>
+      {n.lines.map((line, i) => (
+        <p key={i} className="note-text">
+          {line}
+        </p>
+      ))}
+      <Link href="/run-compliance" className="note-chip">
+        Open the plan →
       </Link>
     </div>
   );
