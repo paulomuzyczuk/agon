@@ -1,3 +1,4 @@
+import type { HomeRace } from './homeRace';
 import type { Readiness } from './readiness';
 
 // Home page brief (MZY-615, approach D): the date line, a one-sentence verdict
@@ -55,6 +56,8 @@ export interface HomeBrief {
   readiness: Readiness;
   week: WeekDistance | null;
   lastActivity: LastActivity | null;
+  /** The next A-race (MZY-670): countdown, phase and the race-week rules; null when none is ahead. */
+  race: HomeRace | null;
 }
 
 export interface IllnessToday {
