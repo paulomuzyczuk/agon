@@ -49,3 +49,8 @@ shell (needs an APK rebuild) are not yet in the brand; there is no light theme.
 - Summary is `/lift/summary?id=` instead of `/lift/summary/[id]` (offline precache).
 - The bottom menu is Home · Sports · Body · Insights · Coach (MZY-661: five equal tabs, Coach last, no chip row: its threads open inside the page), with a chip row of sub-categories above it (Sports: Lift, Run, Ride, Record, Gear · Body: Health, Nutrition, Wellness, Body comp · Insights: Training load, Race predictions, Relative effort, Run compliance). It is hidden in the live workout, its summary, the recorder and the login. The sync status ("Synced … Sync now · Export") is a footer at the end of each page, above the menu, with a dot on Home when something is queued (accent) or failed (clay red).
 - Physio has no separate "Daily" section (one Mon/Wed/Fri list).
+- The route on the run and ride detail pages is a real map (MZY-629), not the flat shape the
+  design system's readme specifies ("flat shapes, no map tile"): the owner decided it
+  2026-12-27. Warm near-black ground, terracotta `#c67139` line, sage start, clay-red finish,
+  no labels yet. The flat line (`components/RunRoute.tsx`) is the fallback outside the
+  installed region. The Figma Home file has no frame for it.
