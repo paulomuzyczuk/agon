@@ -35,6 +35,7 @@ function row(over: Partial<SessionRow> = {}): SessionRow {
     start_time: '14:00',
     start_time_priority: null,
     start_time_reason: null,
+    race_time_zone: null,
     adj_date: null,
     adj_description: null,
     adj_target_distance_km: null,

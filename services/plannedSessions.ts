@@ -81,6 +81,7 @@ function toCalendarSyncRow(r: SessionRow): CalendarSyncRow {
     startTime: r.start_time,
     startTimePriority: r.start_time_priority,
     startTimeReason: r.start_time_reason,
+    timeZone: r.race_time_zone,
     adjustmentNote: note,
     detail: resolved.detail,
   };

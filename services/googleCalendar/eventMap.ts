@@ -65,6 +65,12 @@ export interface PlannedSessionForEvent {
   /** Why this session wants a different time — always shown when a time is set. */
   startTimeReason?: string | null;
   /**
+   * IANA zone the session's clock time is read in (a goal race away from home,
+   * MZY-670). Null/absent → the sync's zone (the athlete's). Without it a 23:30
+   * start in America/Maceio was sent as 23:30 Berlin, five hours early.
+   */
+  timeZone?: string | null;
+  /**
    * Pre-rendered line explaining how this session deviates from the seeded
    * program ("📝 moved from 2026-08-22 — rest day swap"), or null when it matches.
    * Built by lib/training/sessionOverlay's adjustmentNote from the session_adjustments
@@ -282,7 +288,7 @@ export function mapSessionToEvent(
   s: PlannedSessionForEvent,
   opts: EventMapOptions = {},
 ): CalendarEventInput {
-  const timeZone = opts.timeZone ?? DEFAULT_TIME_ZONE;
+  const timeZone = s.timeZone ?? opts.timeZone ?? DEFAULT_TIME_ZONE;
 
   const base = defaultStart(s, opts);
   const { hour: startHour, minute: startMinute } = effectiveStart(s, opts);
