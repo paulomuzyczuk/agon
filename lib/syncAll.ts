@@ -45,6 +45,8 @@ export function syncSteps(todayISO: string): SyncStep[] {
     { name: 'be:backfill', args: ['be:backfill', '--write'] },
     { name: 'fueling:backfill', args: ['fueling:backfill', '--write'] },
     { name: 'tl:backfill', args: ['tl:backfill', '--write'] },
+    // After the ingest steps (the race run has to exist), before the predictions.
+    { name: 'races:settle', args: ['races:settle'] },
     { name: 'rp:backfill', args: ['rp:backfill', '--write'] },
     // First run of the week keeps the weekly snapshot; later runs change nothing.
     { name: 'rp:snapshot', args: ['rp:snapshot', '--write'] },
