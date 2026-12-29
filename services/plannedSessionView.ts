@@ -36,6 +36,8 @@ export interface SessionRow {
   start_time: string | null;
   start_time_priority: 'strong' | 'suggested' | null;
   start_time_reason: string | null;
+  /** Venue zone when this session is a goal race (MZY-670), else null. */
+  race_time_zone: string | null;
   adj_date: string | null;
   adj_description: string | null;
   adj_target_distance_km: string | null;
@@ -58,6 +60,7 @@ export const SESSION_SELECT = `
   p.target_session_type, p.gcal_event_id, p.gcal_fueling_event_id, p.gcal_pushed, p.outcome,
   to_char(p.start_time, 'HH24:MI') AS start_time,
   p.start_time_priority, p.start_time_reason,
+  (SELECT g.time_zone FROM public.goal_races g WHERE g.planned_session_id = p.id) AS race_time_zone,
   to_char(a.date, 'YYYY-MM-DD') AS adj_date,
   a.description             AS adj_description,
   a.target_distance_km      AS adj_target_distance_km,
