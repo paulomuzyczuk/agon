@@ -1518,3 +1518,36 @@ a {
   margin: 0.4rem 0 0;
   padding-left: 1.1rem;
 }
+
+/* Route map (MZY-629): the map box of a run or ride, over the self-hosted tiles. */
+.route-map {
+  position: relative;
+  height: 340px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #14120f;
+}
+.route-map-canvas {
+  position: absolute;
+  inset: 0;
+}
+.route-map-fit {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #c67139;
+  background: rgba(20, 18, 15, 0.82);
+  color: #f6a06b;
+  font: inherit;
+  font-size: 0.8rem;
+}
+.route-map .maplibregl-ctrl-attrib {
+  background: rgba(20, 18, 15, 0.78);
+  color: #a79c8a;
+}
+.route-map .maplibregl-ctrl-attrib a {
+  color: #f6a06b;
+}

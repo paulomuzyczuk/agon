@@ -1,5 +1,8 @@
-// Inline-SVG GPS route — no mapping library (the repo stays dependency-light,
-// same call as WellnessChart/TrainingLoadChart). Equirectangular projection
+// Inline-SVG GPS route, now the FALLBACK of components/RouteMap.tsx (MZY-629): a track
+// outside the installed map extract, no tiles, no WebGL or a map that failed to load.
+// The detail pages show the real map by default; the "flat shapes, no map tile" rule
+// of the design system is superseded there. This file itself still uses no mapping
+// library (the repo stays dependency-light, same call as WellnessChart/TrainingLoadChart). Equirectangular projection
 // (lng scaled by cos(avg lat), so a route near Berlin isn't visibly stretched
 // east-west) normalized to a uniform-scale viewBox — a square run reads as a
 // square, not a rectangle.
