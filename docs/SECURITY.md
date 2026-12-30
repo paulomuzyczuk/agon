@@ -65,6 +65,51 @@ for completions on the owner's usage; Anthropic receives the excerpts and the da
 for that answer; the secret is plain text in two files (mode 600 for the service's).
 Revisit if the service ever gets a second user or a non-loopback listener beyond the bridge.
 
+## Token usage returned by the Claude host service and logged (MZY-764)
+
+**What are we building?** The host service's reply gains one field, `usage`: four integer token
+counts (input, output, cache read, cache creation) taken from the CLI's JSON envelope. The app
+stores them with the model id, the remote flag, the outcome and the duration in `coach_usage`,
+one row per Coach model call (local Ollama calls too, flagged local). Agon shows nothing; a
+separate app will read the table later. This changes what crosses the app-to-host process boundary.
+
+**What can go wrong?**
+
+- The reply becomes a channel for more than numbers: the CLI's cost estimate (read as spend), the
+  model's text, or a field a compromised service adds.
+- A non-numeric, negative or absurd value is stored and corrupts totals or breaks a query.
+- Content leaks into the usage table (question, excerpt, answer), which is outside the thread
+  deletion and the read-only-role hiding that protect the chat.
+- A missing count is stored as 0 and passes for "free", or a failed call is counted as used.
+- A write failure to the log loses the answer, or logging slows or blocks answering.
+- The counts are read as the plan's meter: they are not (the plan meter cannot be read).
+
+**What will we do about it?**
+
+- `tokenUsageSchema` is strict: four fields, integers from 0 to 1e9, nothing else. The service
+  re-parses every reply through `completeReplySchema` before sending (extra keys such as cost are
+  stripped), and the app parses it again on receipt (a bad value fails the call). The CLI block is
+  read field by field and only the four named keys; junk counts as 0 or as "not reported".
+- The table has numeric columns, a model id, a boolean and an outcome: no text column holds a
+  question or answer. Its CHECK constraints refuse negatives and a half-filled count set. It is
+  server-only, not synced, revoked from `mcp_reader`, `dbt_writer` and `lightdash_reader`, with
+  the same test as the other coach tables.
+- Unreported counts are NULL and tallied apart ("counted" versus "answers"); failures and
+  usage-limit replies carry no usage. Tokens of a reply our schema rejected are kept: they were used.
+- A usage write that fails is logged and swallowed after the answer is stored. One insert, no
+  extra network call.
+- Docs and the table comment say the counts are Agon's own, not the plan's meter; no money figure
+  exists anywhere.
+
+**Did we do a good job?** Unit tests pin the parser (present, partial, absent, junk), the strict
+schema (strings, negatives, fractions, NaN, over the ceiling, unknown fields rejected), the
+service stripping a cost field and the adapter callback (including a reply our schema rejects).
+Integration tests show a stored row holds only the expected columns and none of the question or
+answer text, NULL for unreported, totals by model and month, survival of a thread deletion, and
+an answer surviving a failed usage write. Residual: anything that can reach the service secret can
+still ask for completions on the owner's usage (see above), and the counts depend on what the CLI
+reports; a CLI change of the envelope shows up as "not reported", not as wrong numbers.
+
 ## Nutrient values in the Coach's food context (MZY-762)
 
 **What are we building?** For a question about food, the data summary sent to the model (local or,

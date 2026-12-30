@@ -76,6 +76,15 @@ How it is wired, and why:
 - **If the host is down** the Claude entry is disabled with the reason and sending is
   refused. Logs hold sizes and timings, never a question or an answer.
 
+## Token usage log (MZY-764)
+
+Every Coach model call writes one row to `coach_usage`: model, local or remote, outcome,
+duration and the token counts the model reported (input, output, cache read, cache creation).
+Nothing about the question or the answer is stored there, and there is no money figure: the
+Claude CLI's cost is an estimate and is dropped on the host. The counts are Agon's own, not your
+plan's meter (it cannot be read). Agon does not display them; read the table directly or from a
+separate app. A count the model did not report is empty, not zero.
+
 ## What leaves the machine with a remote model
 
 The question you typed, up to the last 6 turns of the thread (300 characters each),
