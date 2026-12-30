@@ -2,19 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { MAX_COACH_QUESTION_CHARS } from '@/lib/coach';
+import { EMPTY_STATE } from '@/lib/coachCopy';
 import type { ModelStatus } from '@/lib/coachModels';
 import { MessageList } from './MessageList';
 import { ModelPicker } from './ModelPicker';
 import { ThreadList } from './ThreadList';
 import { useCoach } from './useCoach';
 
-// Coach (MZY-661, MZY-663): a chat with threads. Answers rest on the sports-science
-// vault and may use your plan and recovery data; a proposed change is a card that
+// Coach (MZY-661, MZY-663): a chat with threads. Answers rest on excerpts of books and
+// papers, which it names, and may use your plan and recovery data; a proposed change is a card that
 // applies only when you tap Apply. The model is chosen for EACH answer. The choice falls
 // back to the local default after every send, so a remote model is never "left on".
-
-const EMPTY =
-  'Ask a sports-science question, or about your plan, recovery or food. Leonidas answers from the vault and cites its pages. He sees your plan, recovery and open illness or injury, and your nutrition when you ask about food. A change he suggests is a card: nothing changes until you tap Apply.';
 
 /** The model for the next answer: what was picked while it is still usable, else the local default. */
 function useModelChoice(models: ModelStatus[]) {
@@ -143,7 +141,7 @@ export function CoachScreen() {
         />
       )}
       {coach.messages.length === 0 ? (
-        <p className="coach-empty">{EMPTY}</p>
+        <p className="coach-empty">{EMPTY_STATE}</p>
       ) : (
         <MessageList
           messages={coach.messages}

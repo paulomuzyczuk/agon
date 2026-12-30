@@ -57,14 +57,15 @@ shell (needs an APK rebuild) are not yet in the brand; there is no light theme.
 
 ## Screen ↔ route
 
-| Design                                    | Route / component                                                                                     |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 01 Today                                  | `/lift` — `components/lift/TodayScreen.tsx`                                                           |
-| 02 Session overview                       | `/lift/[code]` — `OverviewScreen.tsx`                                                                 |
-| 03 Log a set, 04 Rest timer, 05 Timed set | `/lift/session` — `WorkoutScreen.tsx`, `ExercisePanel`, `RestTimerRing`, `TimedSetTimer`, `SetLogger` |
-| 06 Summary                                | `/lift/summary?id=` — `SummaryScreen.tsx` (query string so it can be precached offline)               |
-| 07 Home physio                            | `/lift/physio` — `PhysioScreen.tsx`                                                                   |
-| 08 Exercise history                       | not built yet (milestone 5)                                                                           |
+| Design                                                                                                        | Route / component                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 01 Today                                                                                                      | `/lift` — `components/lift/TodayScreen.tsx`                                                                                         |
+| 02 Session overview                                                                                           | `/lift/[code]` — `OverviewScreen.tsx`                                                                                               |
+| 03 Log a set, 04 Rest timer, 05 Timed set                                                                     | `/lift/session` — `WorkoutScreen.tsx`, `ExercisePanel`, `RestTimerRing`, `TimedSetTimer`, `SetLogger`                               |
+| 06 Summary                                                                                                    | `/lift/summary?id=` — `SummaryScreen.tsx` (query string so it can be precached offline)                                             |
+| 07 Home physio                                                                                                | `/lift/physio` — `PhysioScreen.tsx`                                                                                                 |
+| Coach (empty state, answer with Sources, proposal card source line, remote warning, dropped-proposal reasons) | `/coach` — `components/coach/` (frames in "Agon · Coach", Section "Leonidas copy and sources", MZY-667; copy in `lib/coachCopy.ts`) |
+| 08 Exercise history                                                                                           | not built yet (milestone 5)                                                                                                         |
 
 ## Intentional deviations (do not re-report)
 

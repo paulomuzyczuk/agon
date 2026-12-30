@@ -48,7 +48,11 @@ type ProposalRow = {
 const toView = (r: ProposalRow): CoachProposalView => ({
   id: r.id,
   status: r.status,
-  proposal: r.payload,
+  // Before MZY-667 a source was a wiki page name; those are not works, so they are not shown.
+  proposal: {
+    ...r.payload,
+    sources: (r.payload.sources ?? []).filter((s) => !s.startsWith('wiki/')),
+  },
   decidedAt: r.decided_at ? new Date(r.decided_at).toISOString() : null,
 });
 

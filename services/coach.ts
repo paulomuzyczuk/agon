@@ -6,7 +6,7 @@ import {
   threadTitle,
   unsupportedNumbers,
   validSources,
-  VAULT_EMPTY_REPLY,
+  NO_SOURCE_REPLY,
   withheldReply,
   type ChatTurn,
   type CoachMessage,
@@ -46,8 +46,8 @@ import { getCompletionClient, type LlmCompletionClient } from '@/services/llm';
 import { leonidasPrompt } from '@/services/llm/prompts';
 import { logger } from '@/services/logger';
 
-// Leonidas (MZY-661, MZY-663): one question in a thread, one answer from the sports-
-// science vault and the athlete's own data, written by the model the athlete picked
+// Leonidas (MZY-661, MZY-663): one question in a thread, one answer from book and paper
+// excerpts and the athlete's own data, written by the model the athlete picked
 // for THIS answer. It may carry a proposed plan change; it never makes one.
 //
 // The rules that matter, all enforced here and tested:
@@ -56,8 +56,8 @@ import { logger } from '@/services/logger';
 //    model is therefore only reached when the athlete picked it.
 //  - the reply row is written before the call, so a remote attempt is counted
 //    (and capped) even if it never returns.
-//  - with no vault page on the question, no model is called at all.
-//  - only vault pages, the typed questions, the conversation and the bounded data
+//  - with no excerpt that has a recorded source, no model is called at all.
+//  - only source excerpts, the typed questions, the conversation and the bounded data
 //    blocks of lib/coachContext.ts are sent; with a remote model that is the trust
 //    boundary, crossed only because the athlete picked that model for this answer.
 //  - a proposal is stored as pending and changes nothing; Apply is a separate request
@@ -218,7 +218,7 @@ async function preflight(
   return model;
 }
 
-async function replyVaultEmpty(
+async function replyNoSource(
   base: Omit<AssistantStart, 'provider' | 'model' | 'remote'>,
 ): Promise<void> {
   const id = await startAssistantMessage({
@@ -229,7 +229,7 @@ async function replyVaultEmpty(
   });
   await finishAssistantMessage(id, {
     outcome: 'vault_empty',
-    content: VAULT_EMPTY_REPLY,
+    content: NO_SOURCE_REPLY,
   });
 }
 
@@ -262,16 +262,19 @@ export async function askLeonidas(
     .map((m) => ({ role: m.role, content: m.content }));
   await addUserMessage(threadId, req.question);
 
-  const excerpts = await (deps.loaders ?? defaultLoaders).vault(
-    searchTerms(req.question, history),
-  );
+  const excerpts = (
+    await (deps.loaders ?? defaultLoaders).vault(
+      searchTerms(req.question, history),
+      { requireSource: true },
+    )
+  ).filter((e) => (e.sources ?? []).length > 0);
   const base = {
     threadId,
     promptId: leonidasPrompt.id,
     promptVersion: leonidasPrompt.version,
   };
   if (excerpts.length === 0) {
-    await replyVaultEmpty(base);
+    await replyNoSource(base);
     return { threadId, messages: await getMessages(threadId) };
   }
 

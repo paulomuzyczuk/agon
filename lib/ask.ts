@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { CoachSource } from './coachSources';
 
 // Pure parts of "Ask Agon" (MZY-635): request/answer schemas, picking search
 // terms out of a question, and rendering the model input within a fixed budget.
@@ -48,6 +49,8 @@ export interface ContextBlock {
 export interface VaultExcerpt {
   page: string;
   text: string;
+  /** The works behind the line (MZY-667), read from its inline citations; empty or missing when none is recorded. */
+  sources?: CoachSource[];
 }
 
 const STOPWORDS = new Set(

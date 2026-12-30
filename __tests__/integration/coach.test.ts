@@ -27,11 +27,23 @@ const probes: ModelProbes = {
   claudeCliInstalled: async () => true,
 };
 const excerpts = [
-  { page: 'zz/pacing', text: 'Easy runs stay below 80 percent of the cap.' },
+  {
+    page: 'zz/pacing',
+    text: 'Easy runs stay below 80 percent of the cap.',
+    sources: [
+      {
+        work: 'zz-book',
+        authors: 'Zz & Yy',
+        year: 2001,
+        title: 'The Zz Book of Training',
+        pages: ['12-14'],
+      },
+    ],
+  },
 ];
 const good = {
   answer: 'Keep easy runs below 80 percent of the cap.',
-  sources: ['zz/pacing', 'zz/invented'],
+  sources: ['E1', 'E9'],
 };
 
 function deps(
@@ -91,7 +103,7 @@ describe('askLeonidas', () => {
       modelId: 'zz-local',
       remote: false,
       content: good.answer,
-      sources: ['zz/pacing'], // the invented page is dropped
+      sources: ['Zz & Yy (2001), The Zz Book of Training, pp. 12-14'], // the invented id is dropped
     });
     expect((await listThreads()).some((t) => t.id === r.threadId)).toBe(true);
   });
@@ -170,24 +182,66 @@ describe('askLeonidas', () => {
     expect(d.calls).toEqual([]);
   });
 
-  it('says the vault has nothing, and calls no model, when no page matches', async () => {
+  it('says it has no reliable source, and calls no model, when no excerpt matches', async () => {
     const before = await remoteAnswersThisMonth();
     const d = deps({ loaders: { vault: async () => [] } });
-    const r = await ask('zz-Something the vault lacks', REMOTE, d);
+    const r = await ask('zz-Something nobody wrote about', REMOTE, d);
     expect(d.calls).toEqual([]);
     expect(r.messages.at(-1)).toMatchObject({
       outcome: 'vault_empty',
       modelId: null,
       remote: null,
-      content: expect.stringContaining('The vault has nothing on this'),
+      content: expect.stringContaining(
+        "I can't find a reliable source for this",
+      ),
     });
     expect(await remoteAnswersThisMonth()).toBe(before); // asking for a remote model with nothing to say costs nothing
   });
 
-  it('withholds an answer whose numbers are not in the vault pages', async () => {
+  it('treats an excerpt with no recorded source as no excerpt: no model is called (strict)', async () => {
+    const before = await remoteAnswersThisMonth();
+    const d = deps({
+      loaders: {
+        vault: async () => [
+          {
+            page: 'zz/own-note',
+            text: 'A claim the athlete wrote themselves.',
+            sources: [],
+          },
+          { page: 'zz/old', text: 'A claim with no source field at all.' },
+        ],
+      },
+    });
+    const r = await ask('zz-Something only an own note covers', REMOTE, d);
+    expect(d.calls).toEqual([]);
+    expect(r.messages.at(-1)).toMatchObject({
+      outcome: 'vault_empty',
+      modelId: null,
+    });
+    expect(await remoteAnswersThisMonth()).toBe(before);
+  });
+
+  it('sends the excerpt by id and never the page name or a bibliographic detail', async () => {
+    const inputs: string[] = [];
+    const spy = new FakeCompletionClient((r) => {
+      inputs.push(r.input);
+      return good;
+    });
+    await ask(
+      'zz-How hard are easy runs?',
+      LOCAL,
+      deps({ responses: { [LOCAL]: spy } }),
+    );
+    expect(inputs[0]).toContain('[E1] Easy runs stay below 80 percent');
+    expect(inputs[0]).not.toContain('zz/pacing');
+    expect(inputs[0]).not.toContain('Zz Book');
+    expect(inputs[0]).not.toContain('Zz & Yy');
+  });
+
+  it('withholds an answer whose numbers are not in your data, what you wrote or the sources', async () => {
     const invented = new FakeCompletionClient(() => ({
       answer: 'Run 12 times at 77 percent.',
-      sources: ['zz/pacing'],
+      sources: ['E1'],
     }));
     const r = await ask(
       'zz-Give me numbers',
@@ -199,6 +253,9 @@ describe('askLeonidas', () => {
       sources: [],
     });
     expect(r.messages.at(-1)!.content).toContain('(12, 77)');
+    expect(r.messages.at(-1)!.content).toContain(
+      'not in your data, what you wrote or the sources',
+    );
     expect(r.messages.at(-1)!.content).not.toContain('Run 12 times');
   });
 

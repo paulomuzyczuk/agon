@@ -112,9 +112,9 @@ describe('buildCoachInput with data blocks', () => {
       today: base.today,
     });
     expect(text.indexOf("THE ATHLETE'S DATA")).toBeLessThan(
-      text.indexOf('NOTES'),
+      text.indexOf('SOURCES ('),
     );
-    expect(text.indexOf('NOTES')).toBeLessThan(text.indexOf('QUESTION'));
+    expect(text.indexOf('SOURCES (')).toBeLessThan(text.indexOf('QUESTION'));
     expect(text).toContain("Today is 2031-06-02 (athlete's local date).");
     expect(dataSent.join(' ')).toContain('S1 | Tue 2031-06-03');
   });
@@ -157,6 +157,9 @@ describe("the prompt budget (Ollama's default window is 4096 tokens, the persona
   const excerpts = Array.from({ length: 8 }, (_, i) => ({
     page: `zz/p${i}`,
     text: 'e'.repeat(300),
+    sources: [
+      { work: `zz-${i}`, authors: 'Zz', year: 2001, title: 'Zz', pages: [] },
+    ],
   }));
 
   it('stays within the cap in the worst case (full conversation, longest question, a food question) and still sends vault notes', () => {

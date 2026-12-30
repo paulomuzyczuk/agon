@@ -1,5 +1,6 @@
 import type { CoachMessage } from '@/lib/coach';
 import type { ProposalDecision } from '@/lib/coachProposal';
+import { NO_SOURCE_NOTE, SOURCES_HEADING } from '@/lib/coachCopy';
 import { ProposalCard } from './ProposalCard';
 
 // The chat transcript (MZY-661). Static markup, so it renders the same in tests and
@@ -50,15 +51,16 @@ function Reply({ m, deciding, onDecide }: { m: CoachMessage } & Decisions) {
       <p className="coach-text">{m.content}</p>
       {m.outcome === 'answered' &&
         (m.sources.length > 0 ? (
-          <div className="coach-sources" aria-label="Vault pages cited">
+          <div className="coach-sources" aria-label={SOURCES_HEADING}>
+            <p className="coach-sources-title">{SOURCES_HEADING}</p>
             {m.sources.map((s) => (
-              <span key={s} className="coach-source" data-testid="source">
+              <p key={s} className="coach-source" data-testid="source">
                 {s}
-              </span>
+              </p>
             ))}
           </div>
         ) : (
-          <p className="coach-note">No vault page is cited for this answer.</p>
+          <p className="coach-note">{NO_SOURCE_NOTE}</p>
         ))}
       {m.proposal && (
         <ProposalCard

@@ -23,7 +23,14 @@ import {
 import { illnessContext } from '@/services/mcp/curatedIllness';
 import { racePredictionChanges } from '@/services/mcp/curatedPredictions';
 import { wellnessRows } from '@/services/mcp/curatedWellness';
-import { searchVault } from '@/services/mcp/vault';
+import type { CoachSource } from '@/lib/coachSources';
+import { searchVault, type VaultMatch } from '@/services/mcp/vault';
+import {
+  loadBookIndex,
+  pageSources,
+  sourcesFor,
+  type BookIndex,
+} from '@/services/coachSources';
 
 // "Ask Agon" (MZY-635). One question in, one grounded answer out, from a LOCAL
 // model (Ollama on the tower by default): no health data leaves the machine.
@@ -37,7 +44,11 @@ export interface AskLoaders {
   /** Read-only data blocks about the athlete. A failing block is skipped. */
   blocks(date?: string): Promise<ContextBlock[]>;
   /** Sports-science notes matching the question terms; [] if no vault. */
-  vault(terms: string[]): Promise<VaultExcerpt[]>;
+  vault(
+    terms: string[],
+    /** Coach (MZY-667): keep only lines with a recorded source, so the 8 slots are not spent on lines that cannot be evidence. */
+    opts?: { requireSource?: boolean },
+  ): Promise<VaultExcerpt[]>;
 }
 
 export interface AskResult extends AskAnswer {
@@ -68,6 +79,54 @@ function daysAgo(date: string | undefined, n: number): string {
   const d = date ? new Date(`${date}T12:00:00Z`) : new Date();
   d.setUTCDate(d.getUTCDate() - n);
   return d.toISOString().slice(0, 10);
+}
+
+const MAX_EXCERPTS = 8;
+const MAX_PER_PAGE = 2;
+
+/** Add the usable lines of `matches` to `out` (at most 2 per page, 8 in all); the sources come from each line's citations. */
+function collectLines(
+  matches: VaultMatch[],
+  out: VaultExcerpt[],
+  perPage: Map<string, number>,
+  books: BookIndex,
+  requireSource: boolean,
+  fromPage: Map<string, CoachSource[]>,
+): void {
+  for (const m of matches) {
+    if (out.length >= MAX_EXCERPTS) return;
+    const n = perPage.get(m.page) ?? 0;
+    if (n >= MAX_PER_PAGE || m.text.length < 25) continue;
+    const sources = sourcesFor(m.page, m.text, books, fromPage.get(m.page));
+    if (requireSource && sources.length === 0) continue;
+    perPage.set(m.page, n + 1);
+    out.push({ page: m.page, text: m.text, sources });
+  }
+}
+
+/** Up to 8 matching lines of curated pages, each with the works its citations name; [] when no vault is configured. */
+async function searchExcerpts(
+  terms: string[],
+  requireSource: boolean,
+): Promise<VaultExcerpt[]> {
+  const out: VaultExcerpt[] = [];
+  const perPage = new Map<string, number>();
+  const fromPage = new Map<string, CoachSource[]>();
+  try {
+    const books = await loadBookIndex();
+    for (const term of terms) {
+      // Curated pages only (`wiki/`); the raw inputs stay out of answers.
+      const matches = await searchVault(term, requireSource ? 40 : 8, 'wiki');
+      for (const m of matches)
+        if (!fromPage.has(m.page))
+          fromPage.set(m.page, await pageSources(m.page, books));
+      collectLines(matches, out, perPage, books, requireSource, fromPage);
+      if (out.length >= MAX_EXCERPTS) break;
+    }
+  } catch {
+    return []; // no vault configured on this machine
+  }
+  return out;
 }
 
 export const defaultLoaders: AskLoaders = {
@@ -105,27 +164,7 @@ export const defaultLoaders: AskLoaders = {
     ]);
     return got.filter((b): b is ContextBlock => b !== null);
   },
-  async vault(terms) {
-    const out: VaultExcerpt[] = [];
-    const perPage = new Map<string, number>();
-    for (const term of terms) {
-      let matches;
-      try {
-        // Curated pages only (`wiki/`); the raw inputs stay out of answers.
-        matches = await searchVault(term, 8, 'wiki');
-      } catch {
-        return []; // no vault configured on this machine
-      }
-      for (const m of matches) {
-        const n = perPage.get(m.page) ?? 0;
-        if (n >= 2 || m.text.length < 25) continue;
-        perPage.set(m.page, n + 1);
-        out.push({ page: m.page, text: m.text });
-        if (out.length >= 8) return out;
-      }
-    }
-    return out;
-  },
+  vault: (terms, opts) => searchExcerpts(terms, opts?.requireSource === true),
 };
 
 /** The completion client for Ask: AGON_ASK_MODEL overrides the shared model. */

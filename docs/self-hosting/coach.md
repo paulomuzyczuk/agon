@@ -1,7 +1,7 @@
 # Coach (Leonidas)
 
 A chat in the app (bottom menu, **Coach**) that answers sports-science questions
-from your private vault, cites the pages it used, can see your plan, recovery and
+from your private vault and names the books and papers it used (authors, year, title, pages), can see your plan, recovery and
 open illness or injury, sees your nutrition when you ask about food, and can suggest a
 change to your training plan, a nutrition goal or a usual meal. It writes nothing by
 itself: a suggestion is a card, and only your tap on **Apply** changes anything.
@@ -28,7 +28,7 @@ Unset, the list is the single model of `AGON_LLM_PROVIDER` / `AGON_LLM_MODEL`.
 ## What leaves the machine with a remote model
 
 The question you typed, up to the last 6 turns of the thread (300 characters each),
-up to 8 short excerpts (220 characters each) of vault pages, and a summary of your
+up to 8 short excerpts (220 characters each) of vault pages (each given a short id such as E1; the page name is not sent), and a summary of your
 data, at most 2,400 characters (3,600 for a question about food), rebuilt for every question:
 
 - your planned sessions for the next 14 days (day, kind, title, distance target);
@@ -55,13 +55,13 @@ The input is kept near 7,000 characters so a local model keeps the start of its 
 
 ## Proposed changes to the plan
 
-When you ask for a change, or your data and a vault page clearly call for one,
+When you ask for a change, or your data and a source clearly call for one,
 Leonidas can attach one proposal to his answer: move a session to a day in the next 14
 days, lower its distance, add a note, or rest it. A rest moves the session off its day
 onto a later day in that window and records it in a note the app writes (never the
 model); the plan and Calendar show the session on the new day, with the note, after the
 next sync. It is applied, replay-safe and stale-checked like the others. The card shows what changes (before and
-after), why, and the vault page behind it.
+after), why, and the book or paper behind it.
 
 - **Apply** writes it as a hand edit through the plan-adjustment path
   (`session_adjustments`, as `pnpm session:adjust` does); the calendar follows on the
@@ -70,8 +70,8 @@ after), why, and the vault page behind it.
   is added after your own note, not over it.
 - **Not now** discards it and writes nothing.
 - A proposal is dropped, with the reason shown under the answer, when it names a
-  session he was not shown, raises a distance, leaves the 14-day window, cites no page
-  that was sent, or uses a number that is in neither your data nor the vault pages.
+  session he was not shown, raises a distance, leaves the 14-day window, names no source
+  that was used, or uses a number that is in neither your data nor the sources.
 - With an illness or injury open, a proposal that does not lower the load carries a
   note saying it conflicts with it and suggesting a professional. That note is written
   by the app from your data, not by the model.
@@ -79,10 +79,20 @@ after), why, and the vault page behind it.
 
 ## Answers
 
-- From curated vault pages (`wiki/`) only. With no matching page the reply says the
-  vault has nothing and **no model is called**.
-- A cited page must be one that was sent to the model; others are dropped.
-- A number must appear in the sent pages, in your data summary or in what you wrote,
+- From curated vault pages (`wiki/`) only. With no matching excerpt the reply says it
+  cannot find a reliable source and **no model is called** (outcome `vault_empty`).
+- **Sources are works, not pages.** `lib/coachSources.ts` reads the inline citations
+  `([Authors Year](path/work.pdf#page=N), pp. X-Y)` of each excerpt, plus the book
+  metadata pages in `wiki/entities/books/` (title; the PDF file name is the key of the
+  work), on the server. An excerpt whose line carries no citation, and is not on a
+  book's own page, has **no recorded source and is dropped**: it is never sent and
+  cannot be evidence. The model cites an excerpt by its id (`E1`...), never by a
+  bibliographic detail; the server maps the id to the work, an invented id is dropped,
+  and one work is shown once with all its pages ("Haff & Triplett (2027), NSCA
+  Essentials..., pp. 580-585"). Rows written before this change kept wiki page names:
+  they are not shown.
+- A cited excerpt id must be one that was sent to the model; others are dropped.
+- A number must appear in the sent excerpts, in your data summary or in what you wrote,
   else the answer is withheld with the numbers named. Dates do not count as sources
   for numbers.
 - No diagnosis: for pain, illness or injury the persona prompt
@@ -100,7 +110,7 @@ On a question about food Leonidas can propose one of two changes, as a card with
 before and after, the reason and the vault page behind it:
 
 - **A nutrition goal**: one of the goals he was shown, by at most 20 percent in one
-  proposal, to a number that is in your data or the vault page. A minimum never ends
+  proposal, to a number that is in your data or a source. A minimum never ends
   above its maximum. Apply sets the goal; it is marked as changed by the coach, so
   `pnpm seed:nutrition-goals` keeps it and says which goals it kept (set `source` back to
   `'seed'` on that row to take the file's value again).

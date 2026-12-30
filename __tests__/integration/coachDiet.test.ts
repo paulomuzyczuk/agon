@@ -23,6 +23,15 @@ const probes: ModelProbes = {
 const page = {
   page: 'zz/fuel',
   text: 'Raise energy to 2500 kcal in a heavy week. Add oats at breakfast, 2 servings. Zinc to 11 mg is fine.',
+  sources: [
+    {
+      work: 'zz-book',
+      authors: 'Zz & Yy',
+      year: 2001,
+      title: 'The Zz Book of Training',
+      pages: ['12-14'],
+    },
+  ],
 };
 const TEMPLATE = 'zz-coach Training day';
 const FOOD = {
@@ -50,7 +59,7 @@ function deps(
     inputs.push(r.input);
     return {
       answer: 'A suggestion. Nothing changes until you tap Apply.',
-      sources: ['zz/fuel'],
+      sources: ['E1'],
       proposal: make(r.input),
     };
   });
@@ -70,8 +79,8 @@ const goalDraft =
       kind: 'nutrition_goal',
       goalKey: 'zz_coach_kcal_min',
       value: 2500,
-      reason: 'The vault supports more energy in a heavy week.',
-      sources: ['zz/fuel'],
+      reason: 'The sources support more energy in a heavy week.',
+      sources: ['E1'],
       ...over,
     }) as ProposalDraft;
 const mealDraft =
@@ -83,8 +92,8 @@ const mealDraft =
       item: ref(input, 'breakfast'),
       food: 'zz Oats',
       quantity: 2,
-      reason: 'The vault suggests oats at breakfast.',
-      sources: ['zz/fuel'],
+      reason: 'The sources suggest oats at breakfast.',
+      sources: ['E1'],
       ...over,
     }) as ProposalDraft;
 
@@ -184,7 +193,7 @@ describe('what the model is shown', () => {
     expect(d.inputs[0]).not.toContain('nutrition goals');
     expect(reply.proposal).toBeNull();
     expect(reply.content).toContain(
-      'No proposal attached: nutrition data was not part of this question',
+      'No suggestion attached: nutrition data was not part of this question',
     );
   });
 });
@@ -267,7 +276,7 @@ describe('a goal proposal', () => {
   it('is refused when it moves the goal by more than the step, or to a number nobody gave', async () => {
     const big = await ask(goalDraft({ value: 3200 }));
     expect(big.reply.proposal).toBeNull();
-    expect(big.reply.content).toContain('No proposal attached');
+    expect(big.reply.content).toContain('No suggestion attached');
     const invented = await ask(goalDraft({ value: 2450 }));
     expect(invented.reply.proposal).toBeNull();
   });

@@ -27,8 +27,17 @@ a refactor (each has a test in `__tests__/integration/coach.test.ts` or `coachPr
   no scheduled caller. Remote = any provider except `ollama` (`lib/coachModels.ts`).
 - **The reply row is written before the call** (`pending`), so a remote attempt is
   counted and capped even if it never returns.
-- **No vault page, no model call** (`vault_empty`).
-- **What goes to a model** is the typed question, the thread, vault excerpts and the
+- **No sourced excerpt, no model call** (`vault_empty`). An excerpt counts only if its
+  underlying work is recorded (MZY-667); one with no recorded source (no inline citation,
+  not a book metadata page) is dropped before the model sees it.
+- **Sources are works, and the model never writes one** (`lib/coachSources.ts`). Excerpts
+  are sent as `[E1]`, `[E2]`...; the model cites ids, the server maps them to
+  authors/year/title/pages parsed from the page's own citations, an invented id is dropped,
+  one work is shown once. The page name is never sent or shown.
+- **No internal names in what a user reads**: no "vault" or "sports-science" in any
+  user-facing string or in the prompt (`__tests__/lib/coachCopy.test.ts` and the component
+  test). `AGON_VAULT_PATH`, `vault_empty` and file names are internal and may stay.
+- **What goes to a model** is the typed question, the thread, source excerpts and the
   bounded data blocks of `lib/coachContext.ts` (plan titles and targets, load totals,
   readiness inputs, sleep minutes, kind/status/severity/onset of open illness and
   injury). Structured fields only: no illness or injury notes, symptoms, session
@@ -39,8 +48,8 @@ a refactor (each has a test in `__tests__/integration/coach.test.ts` or `coachPr
 - **A proposal changes nothing.** The model names a session by ref (S1, S2, ...) from
   the plan block, never a row id. `validatePlanProposal` (lib/coachProposal.ts) drops
   it unless: the ref was shown, a move is within today..+14 days, a distance is only
-  lowered, a vault page that was sent is cited, and every number is in the data, the
-  pages or the question. A rest proposal (MZY-665) moves the session off its day onto a
+  lowered, an excerpt that was sent (with a recorded source) is cited, and every number is in the
+  data, the excerpts or the question. A rest proposal (MZY-665) moves the session off its day onto a
   later day in the same window (a date is required; no new outcome value, no distance
   change) and its note is `restNote`, written by the server: the model's note is dropped.
   It keeps the illness conflict note, since the session still happens later. The conflict note for an open illness or injury is written by
@@ -66,7 +75,7 @@ a refactor (each has a test in `__tests__/integration/coach.test.ts` or `coachPr
   and the card says so. Do not claim otherwise.
 - **The prompt must fit Ollama's 4096-token window.** The persona prompt is ~2.8k chars
   and the input is capped at `COACH_PROMPT_BUDGET_CHARS` (7000); the data yields to the
-  vault notes (`NOTES_MIN_CHARS`). Raise `num_ctx` before raising a cap; a prompt over
+  excerpts (`NOTES_MIN_CHARS`). Raise `num_ctx` before raising a cap; a prompt over
   the window silently loses its START (the persona and the rules).
 - **ISO dates never vouch for numbers** (`unsupportedNumbers` sets them aside on both
   sides): otherwise the "12" in 2026-12-28 would make any 12 in an answer "sourced".
