@@ -1,6 +1,7 @@
 import type { PoolClient } from 'pg';
 import { query, withTransaction } from './db';
 import type { DietContextData } from '../lib/coachContext';
+import type { Nutrients } from '../lib/coachNutrients';
 import type {
   CatalogFood,
   DietTargets,
@@ -28,6 +29,20 @@ export interface DietLoad {
 
 const num = (v: string | number | null): number => Number(v ?? 0);
 
+/** The foods columns that hold the nutrients of one serving (pg returns NUMERIC as a string). */
+interface NutrientRow {
+  kcal: string;
+  protein_g: string;
+  carbs_g: string;
+  fat_g: string;
+}
+const perServing = (r: NutrientRow): Nutrients => ({
+  kcal: num(r.kcal),
+  proteinG: num(r.protein_g),
+  carbsG: num(r.carbs_g),
+  fatG: num(r.fat_g),
+});
+
 async function loadGoals(): Promise<GoalTarget[]> {
   const { rows } = await query<{
     goal_key: string;
@@ -44,17 +59,20 @@ async function loadGoals(): Promise<GoalTarget[]> {
 }
 
 async function loadItems(): Promise<MealItemTarget[]> {
-  const { rows } = await query<{
-    id: string;
-    template_id: string;
-    template_name: string;
-    meal_slot: string;
-    food_id: string;
-    food_name: string;
-    quantity: string;
-  }>(
+  const { rows } = await query<
+    {
+      id: string;
+      template_id: string;
+      template_name: string;
+      meal_slot: string;
+      food_id: string;
+      food_name: string;
+      quantity: string;
+    } & NutrientRow
+  >(
     `SELECT mti.id, mt.id AS template_id, mt.name AS template_name, mti.meal_slot,
-            f.id AS food_id, f.name AS food_name, mti.quantity
+            f.id AS food_id, f.name AS food_name, mti.quantity,
+            f.kcal, f.protein_g, f.carbs_g, f.fat_g
        FROM public.meal_template_items mti
        JOIN public.meal_templates mt ON mt.id = mti.meal_template_id
        JOIN public.foods f ON f.id = mti.food_id
@@ -70,14 +88,29 @@ async function loadItems(): Promise<MealItemTarget[]> {
     foodId: r.food_id,
     foodName: r.food_name,
     quantity: Number(r.quantity),
+    per: perServing(r),
   }));
 }
 
 async function loadFoods(): Promise<CatalogFood[]> {
-  const { rows } = await query<{ id: string; name: string }>(
-    `SELECT id, name FROM public.foods ORDER BY name LIMIT ${MAX_FOODS}`,
+  const { rows } = await query<
+    {
+      id: string;
+      name: string;
+      serving_qty: string;
+      serving_unit: string;
+    } & NutrientRow
+  >(
+    `SELECT id, name, serving_qty, serving_unit, kcal, protein_g, carbs_g, fat_g
+       FROM public.foods ORDER BY name LIMIT ${MAX_FOODS}`,
   );
-  return rows;
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    servingQty: Number(r.serving_qty),
+    servingUnit: r.serving_unit,
+    per: perServing(r),
+  }));
 }
 
 /** Names only, for the server-side health guard. Never part of a model's input. */
@@ -136,7 +169,10 @@ async function loadWeights(today: string): Promise<DietContextData['weights']> {
 }
 
 /** Everything for a question about food. A failing read throws: a diet proposal on partial data is worse than none. */
-export async function loadDiet(today: string): Promise<DietLoad> {
+export async function loadDiet(
+  today: string,
+  slot: string | null = null,
+): Promise<DietLoad> {
   const [goals, items, foods, health, intake, weights] = await Promise.all([
     loadGoals(),
     loadItems(),
@@ -147,7 +183,7 @@ export async function loadDiet(today: string): Promise<DietLoad> {
   ]);
   return {
     targets: { goals, items, foods, health },
-    data: { goals, items, foods, intake, weights },
+    data: { goals, items, foods, intake, weights, slot },
   };
 }
 

@@ -45,6 +45,8 @@ export type AskAnswer = z.infer<typeof askAnswerSchema>;
 export interface ContextBlock {
   title: string;
   text: string;
+  /** A larger share than the default for a block that needs it; the caller's total budget still applies. */
+  maxChars?: number;
 }
 export interface VaultExcerpt {
   page: string;

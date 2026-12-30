@@ -11,10 +11,30 @@ import {
 } from '@/lib/coachDiet';
 import type { CoachExcerpt } from '@/lib/coach';
 import { coachAnswerSchema, validateProposal } from '@/lib/coachProposal';
-import { formatDietContext } from '@/lib/coachContext';
+import { CATALOG_BLOCK_CHARS, formatDietContext } from '@/lib/coachContext';
+import {
+  catalogRows,
+  focusSlot,
+  foodLine,
+  mismatchedClaim,
+  type Nutrients,
+} from '@/lib/coachNutrients';
 
 // MZY-662. Fictional goals, foods, pages and health records.
 const none: HealthRecords = { allergies: [], conditions: [], medications: [] };
+const n = (
+  kcal: number,
+  proteinG: number,
+  carbsG: number,
+  fatG: number,
+): Nutrients => ({ kcal, proteinG, carbsG, fatG });
+const food = (
+  id: string,
+  name: string,
+  servingQty: number,
+  servingUnit: string,
+  per: Nutrients,
+) => ({ id, name, servingQty, servingUnit, per });
 const targets = (health = none): DietTargets => ({
   goals: [
     { goalKey: 'zz_kcal_min', value: 2400, unit: 'kcal' },
@@ -32,6 +52,7 @@ const targets = (health = none): DietTargets => ({
       foodId: 'zz-f-egg',
       foodName: 'Egg',
       quantity: 3,
+      per: n(90, 6, 1, 6),
     },
     {
       ref: 'M2',
@@ -42,13 +63,14 @@ const targets = (health = none): DietTargets => ({
       foodId: 'zz-f-pasta',
       foodName: 'Pasta',
       quantity: 1,
+      per: n(350, 12, 70, 2),
     },
   ],
   foods: [
-    { id: 'zz-f-egg', name: 'Egg' },
-    { id: 'zz-f-pasta', name: 'Pasta' },
-    { id: 'zz-f-oats', name: 'Oats' },
-    { id: 'zz-f-peanut', name: 'Peanut butter' },
+    food('zz-f-egg', 'Egg', 1, 'unit', n(90, 6, 1, 6)),
+    food('zz-f-pasta', 'Pasta', 100, 'g', n(350, 12, 70, 2)),
+    food('zz-f-oats', 'Oats', 40, 'g', n(150, 5, 27, 3)),
+    food('zz-f-peanut', 'Peanut butter', 1, 'tbsp', n(95, 4, 3, 8)),
   ],
   health,
 });
@@ -67,8 +89,11 @@ const excerptsSent: CoachExcerpt[] = [
     text: 'Raise intake to 2500 kcal in a heavy week. Add oats at breakfast, 2 servings.',
   },
 ];
+// What the model was shown of the catalog: one row per food (lib/coachNutrients.ts foodLine).
+const catalogText = targets().foods.map(foodLine).join('\n');
 const supportingTexts = [
   excerptsSent[0]!.text,
+  catalogText,
   'zz_kcal_min | 2400 kcal',
   'zz_kcal_max | 2800 kcal',
   'zz_zinc_mg | 10 mg',
@@ -232,7 +257,7 @@ describe('validateMealProposal', () => {
     const a = {
       targets: t,
       excerptsSent: [peanut],
-      supportingTexts: [peanut.text],
+      supportingTexts: [peanut.text, catalogText],
     };
     expect(
       validateMealProposal(meal({ food: 'Peanut butter' }), a),
@@ -251,7 +276,11 @@ describe('validateMealProposal', () => {
       {
         targets: t,
         excerptsSent: [peanut],
-        supportingTexts: [peanut.text, 'M2 | Training day | lunch | Pasta x 1'],
+        supportingTexts: [
+          peanut.text,
+          catalogText,
+          'M2 | Training day | lunch | Pasta x 1',
+        ],
       },
     );
     expect(
@@ -341,10 +370,170 @@ describe('wantsDiet and formatDietContext', () => {
     });
     const text = blocks.map((b) => `${b.title}\n${b.text}`).join('\n');
     expect(text).toContain('zz_kcal_min | 2400 kcal');
-    expect(text).toContain('M1 | Training day | breakfast | Egg x 3');
-    expect(text).toContain('Egg; Pasta; Oats; Peanut butter');
+    expect(text).toContain(
+      'M1 | Training day | breakfast | Egg x 3 | 270 kcal, protein 18 g, carbs 3 g, fat 18 g',
+    );
+    expect(text).toContain('Egg | 1 unit | 90 | 6 | 1 | 6');
+    expect(text).toContain('Peanut butter | 1 tbsp | 95 | 4 | 3 | 8');
     expect(text).toContain('nothing was logged');
     expect(text).toContain('2031-06-01: 78.4 kg');
     expect(text).not.toContain('zz-allergen');
+  });
+});
+
+describe('the catalog block (MZY-762)', () => {
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, i) =>
+      food(
+        `zz-f-${i}`,
+        `zz Food ${String(i).padStart(2, '0')}`,
+        100,
+        'g',
+        n(100 + i, 5, 10, 2),
+      ),
+    );
+  const block = (
+    foods: ReturnType<typeof many>,
+    slot: string | null,
+    items = targets().items,
+  ) =>
+    formatDietContext({
+      goals: [],
+      items,
+      foods,
+      intake: [],
+      weights: [],
+      slot,
+    }).find((b) => b.title.startsWith('food catalog'))!;
+
+  it('gives one row per food: name | serving | kcal | protein | carbs | fat, rounded to one decimal', () => {
+    const b = block(
+      [food('x', 'zz Rice', 150, 'g cooked', n(195.04, 4.26, 42.449, 0.3))],
+      null,
+    );
+    expect(b.text).toContain('zz Rice | 150 g cooked | 195 | 4.3 | 42.4 | 0.3');
+    expect(b.text.split('\n')[0]).toContain(
+      'name | serving | kcal | protein g',
+    );
+  });
+  it('stays inside its room, whole rows only, and says that foods were left out', () => {
+    const b = block(many(80), null);
+    expect(b.text.length).toBeLessThanOrEqual(CATALOG_BLOCK_CHARS);
+    const rows = b.text.split('\n').filter((l) => l.startsWith('zz Food'));
+    expect(rows.length).toBeGreaterThan(10);
+    expect(rows.length).toBeLessThan(80);
+    for (const r of rows) expect(r.split(' | ')).toHaveLength(6);
+    expect(b.text).toContain('more foods exist but are not shown');
+    expect(b.text).not.toContain('not shown'.repeat(2));
+  });
+  it('shows everything, with no truncation note, when it fits', () => {
+    const b = block(many(5), null);
+    expect(b.text).not.toContain('not shown');
+  });
+  it('drops in a fixed order: foods in a usual meal of the question slot, then foods in any usual meal, then the rest, each by name', () => {
+    const foods = many(80);
+    const items = targets().items.map((i) => ({
+      ...i,
+      foodId: 'zz-f-70',
+      slot: 'lunch',
+    }));
+    items[0] = { ...items[0]!, foodId: 'zz-f-75', slot: 'breakfast' };
+    const used = [
+      { foodId: 'zz-f-75', slot: 'breakfast' },
+      { foodId: 'zz-f-70', slot: 'lunch' },
+    ];
+    const { shown } = catalogRows(foods, used, 'breakfast', 600);
+    expect(shown.map((f) => f.id).slice(0, 3)).toEqual([
+      'zz-f-75',
+      'zz-f-70',
+      'zz-f-0',
+    ]);
+    const noSlot = catalogRows(foods, used, null, 600).shown.map((f) => f.id);
+    expect(noSlot.slice(0, 3)).toEqual(['zz-f-70', 'zz-f-75', 'zz-f-0']);
+    // Same input, same output.
+    expect(catalogRows(foods, used, 'breakfast', 600).lines).toEqual(
+      catalogRows([...foods].reverse(), used, 'breakfast', 600).lines,
+    );
+    expect(block(foods, 'breakfast', items).text).toContain('zz Food 75 |');
+  });
+  it('reads the meal slot from the question or the one before it', () => {
+    expect(focusSlot('Swap my breakfast item', [])).toBe('breakfast');
+    expect(
+      focusSlot('and for that?', [
+        { role: 'user', content: 'what about dinner' },
+      ]),
+    ).toBe('dinner');
+    expect(focusSlot('how much protein', [])).toBeNull();
+  });
+});
+
+describe('nutrient numbers in a meal proposal (MZY-762)', () => {
+  // Egg x 3: 270 kcal, 18 g protein. Oats x 2: 300 kcal, 10 g protein. A swap changes protein by 8 g.
+  const swap = (reason: string, over: Partial<MealProposalDraft> = {}) =>
+    mealV(
+      meal({
+        action: 'swap',
+        item: 'M1',
+        food: 'Oats',
+        quantity: 2,
+        reason,
+        ...over,
+      }),
+    );
+
+  it('stores the figures the server computed from the catalog and the quantity', () => {
+    expect(swap('Oats keep the day on the plan.')).toMatchObject({
+      ok: true,
+      proposal: {
+        nutrients: { from: n(270, 18, 3, 18), to: n(300, 10, 54, 6) },
+      },
+    });
+  });
+  it('accepts a reason that quotes the catalog values, per serving, in total, or as the difference', () => {
+    expect(
+      swap('Oats give 10 g protein for 2 servings, against 18 g protein now.')
+        .ok,
+    ).toBe(true);
+    expect(swap('Oats have 5 g protein per serving.').ok).toBe(true);
+    expect(swap('That is 8 g less protein than three eggs.').ok).toBe(true);
+    expect(swap('Roughly 300 kcal.').ok).toBe(true);
+  });
+  it('refuses a swap whose stated protein is not the catalog value, even when the number is somewhere in the data', () => {
+    // 12 is in the data (pasta protein) but it is not the protein of oats or eggs.
+    const bad = swap('Oats match the protein: 12 g protein either way.');
+    expect(bad).toMatchObject({ ok: false });
+    expect((bad as { reason: string }).reason).toContain('12 g protein');
+    expect(swap('Oats have protein of 40 g.').ok).toBe(false);
+    expect(swap('Oats add 25 g more protein.').ok).toBe(false);
+  });
+  it('checks kcal, carbs and fat the same way, in either word order', () => {
+    expect(swap('Oats carry 500 kcal.').ok).toBe(false);
+    expect(swap('Oats: fat 20 g.').ok).toBe(false);
+    expect(swap('Oats have carbs of 54 g.').ok).toBe(true);
+  });
+  it('still refuses a number that is neither in the data nor computed by the server', () => {
+    expect(swap('Oats are a good choice for 99 days.').ok).toBe(false);
+  });
+  it('refuses a food that was not shown to the model', () => {
+    const a = {
+      targets: targets(),
+      excerptsSent,
+      supportingTexts: supportingTexts.filter((t) => t !== catalogText),
+    };
+    expect(validateMealProposal(meal(), a)).toMatchObject({
+      ok: false,
+      reason: "food 'Oats' was not in the catalog it was shown",
+    });
+  });
+  it('mismatchedClaim leaves a reason with no nutrient figure alone', () => {
+    const f = {
+      toPer: n(150, 5, 27, 3),
+      to: n(300, 10, 54, 6),
+      fromPer: null,
+      from: null,
+    };
+    expect(mismatchedClaim('Good for the protein, 2 servings.', f)).toBeNull();
+    expect(mismatchedClaim('10 g of protein', f)).toBeNull();
+    expect(mismatchedClaim('11 g of protein', f)).not.toBeNull();
   });
 });

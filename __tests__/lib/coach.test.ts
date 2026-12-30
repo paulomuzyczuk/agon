@@ -282,3 +282,41 @@ describe('leonidasPrompt', () => {
     expect(s).toMatch(/allergy or medication, suggest a professional/);
   });
 });
+
+describe('data blocks keep their rows (MZY-762)', () => {
+  const rows = Array.from(
+    { length: 60 },
+    (_, i) =>
+      `zz Food ${String(i).padStart(2, '0')} | 100 g | 120 | 10 | 5 | 2`,
+  );
+  it('cuts a block that is too long at a whole row, never inside one, and keeps the rows on separate lines', () => {
+    const { text } = buildCoachInput({
+      question: 'zz-which breakfast food?',
+      history: [],
+      excerpts: [],
+      blocks: [{ title: 'food catalog', text: rows.join('\n'), maxChars: 700 }],
+      dataBudget: 5200,
+    });
+    const body = text
+      .split('<data name="food catalog">\n')[1]!
+      .split('\n</data>')[0]!;
+    const kept = body.split('\n');
+    expect(body.length).toBeLessThanOrEqual(700);
+    expect(kept.length).toBeGreaterThan(5);
+    expect(kept.length).toBeLessThan(60);
+    for (const r of kept) expect(rows).toContain(r);
+  });
+  it('lets a block use its own larger share, but the total data budget still wins', () => {
+    const big = { title: 'a', text: rows.join('\n'), maxChars: 3000 };
+    const room = (dataBudget: number) =>
+      buildCoachInput({
+        question: 'q',
+        history: [],
+        excerpts: [],
+        blocks: [big],
+        dataBudget,
+      }).dataSent[0]!.length;
+    expect(room(5200)).toBeGreaterThan(1400);
+    expect(room(900)).toBeLessThan(900);
+  });
+});

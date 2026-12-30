@@ -7,6 +7,13 @@ import {
 } from './coachProposal';
 import type { GoalRace } from './goalRace';
 import { raceBlock } from './coachRace';
+import {
+  CATALOG_COLUMNS,
+  CATALOG_TRUNCATED,
+  catalogRows,
+  nutrientText,
+  scale,
+} from './coachNutrients';
 import type { Readiness } from './readiness';
 
 // What Leonidas is told about the athlete (MZY-663), as labelled plain-text blocks.
@@ -121,6 +128,51 @@ export interface DietContextData {
   }[];
   /** Newest first. */
   weights: { date: string; kg: number }[];
+  /** The meal slot the question is about (breakfast, lunch, ...), when it names one: those foods are kept first if the catalog must be cut. */
+  slot?: string | null;
+}
+
+/** Room for the usual meals with nutrients, and for the catalog with nutrients (MZY-762). The sum is inside COACH_DATA_BUDGET_DIET_CHARS. */
+export const MEALS_BLOCK_CHARS = 1800;
+export const CATALOG_BLOCK_CHARS = 1800;
+
+function mealsBlock(d: DietContextData): ContextBlock {
+  return {
+    title:
+      'usual meals (a change names an item by its ref; nutrients are for the quantity)',
+    text: d.items.length
+      ? 'Columns: ref | meal | slot | food x servings | nutrients for that quantity\n' +
+        d.items
+          .map(
+            (i) =>
+              `${i.ref} | ${clip(i.templateName, 40)} | ${i.slot} | ${i.foodName} x ${i.quantity} | ${nutrientText(scale(i.per, i.quantity))}`,
+          )
+          .join('\n')
+      : 'no usual meals are set',
+    maxChars: MEALS_BLOCK_CHARS,
+  };
+}
+
+/**
+ * The food catalog with per-serving nutrients, inside its own room. Over it, the lowest-ranked
+ * foods are left out whole (lib/coachNutrients.ts `catalogRows`), and the block says so.
+ */
+function catalogBlock(d: DietContextData): ContextBlock {
+  const { lines, truncated } = catalogRows(
+    d.foods,
+    d.items.map((i) => ({ foodId: i.foodId, slot: i.slot })),
+    d.slot ?? null,
+    CATALOG_BLOCK_CHARS,
+  );
+  return {
+    title: 'food catalog (a food must be named exactly as written)',
+    text: [
+      CATALOG_COLUMNS,
+      ...lines,
+      ...(truncated ? [CATALOG_TRUNCATED] : []),
+    ].join('\n'),
+    maxChars: CATALOG_BLOCK_CHARS,
+  };
 }
 
 /**
@@ -138,21 +190,7 @@ export function formatDietContext(d: DietContextData): ContextBlock[] {
         ? d.goals.map((g) => `${g.goalKey} | ${g.value} ${g.unit}`).join('\n')
         : 'no goals are set',
     },
-    {
-      title: 'usual meals (a change names an item by its ref)',
-      text: d.items.length
-        ? d.items
-            .map(
-              (i) =>
-                `${i.ref} | ${clip(i.templateName, 40)} | ${i.slot} | ${i.foodName} x ${i.quantity}`,
-            )
-            .join('\n')
-        : 'no usual meals are set',
-    },
-    {
-      title: 'food catalog (a food must be named exactly as written)',
-      text: d.foods.map((f) => f.name).join('; '),
-    },
+    mealsBlock(d),
   ];
   blocks.push({
     title: 'intake, last 7 days (newest first)',
@@ -170,5 +208,7 @@ export function formatDietContext(d: DietContextData): ContextBlock[] {
       title: 'body weight (newest first)',
       text: d.weights.map((w) => `${w.date}: ${w.kg} kg`).join('\n'),
     });
+  // Last: when the room is tight, the lowest-ranked catalog rows are the first thing to go.
+  blocks.push(catalogBlock(d));
   return blocks;
 }
