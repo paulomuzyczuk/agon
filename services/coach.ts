@@ -14,6 +14,7 @@ import {
 } from '@/lib/coach';
 import type { ModelEntry, ModelStatus } from '@/lib/coachModels';
 import { wantsDiet } from '@/lib/coachDiet';
+import { focusSlot } from '@/lib/coachNutrients';
 import {
   coachAnswerSchema,
   proposalDroppedNote,
@@ -291,6 +292,7 @@ export async function askLeonidas(
   const today = req.date ?? new Date().toISOString().slice(0, 10);
   const context = await (deps.context ?? loadCoachContext)(today, {
     diet: wantsDiet(req.question, history),
+    slot: focusSlot(req.question, history),
   });
   const id = await startAssistantMessage({
     ...base,

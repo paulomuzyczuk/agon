@@ -8,6 +8,15 @@ import {
   type ChatTurn,
   type CoachExcerpt,
 } from './coach';
+import {
+  figuresText,
+  foodLine,
+  mismatchedClaim,
+  scale,
+  type NutrientFood,
+  type Nutrients,
+  type ProposalNutrients,
+} from './coachNutrients';
 
 // Diet proposals from Leonidas (MZY-662): change one nutrition goal, or swap or add a
 // food in one of the usual meals. Same contract as the plan proposals (lib/coachProposal.ts):
@@ -62,11 +71,11 @@ export interface MealItemTarget {
   foodId: string;
   foodName: string;
   quantity: number;
+  /** The food's nutrients per one serving (the usual-meals block shows them for the quantity). */
+  per: Nutrients;
 }
-export interface CatalogFood {
-  id: string;
-  name: string;
-}
+/** A catalog food with its per-serving nutrients (MZY-762). */
+export type CatalogFood = NutrientFood;
 /** Names only, matched on the server and never sent to a model. */
 export interface HealthRecords {
   allergies: string[];
@@ -104,6 +113,8 @@ export interface StoredMealProposal {
   /** The food and quantity replaced; null for an add. */
   from: { foodId: string; foodName: string; quantity: number } | null;
   to: { foodId: string; foodName: string; quantity: number };
+  /** Computed by the server from the catalog and the quantity (MZY-762); never the model's figures. Absent on older cards. */
+  nutrients?: { from: Nutrients | null; to: Nutrients };
   reason: string;
   sources: string[];
   conflict: string | null;
@@ -260,9 +271,13 @@ function pickFood(
   draft: MealProposalDraft,
   item: MealItemTarget,
   t: DietTargets,
+  shown: string[],
 ): { ok: true; food: CatalogFood } | { ok: false; reason: string } {
   const food = t.foods.find((f) => lower(f.name) === lower(draft.food));
   if (!food) return reject(`food '${draft.food}' is not in the food catalog`);
+  // A food the model was never shown (cut by the budget) has numbers nobody checked it against.
+  if (!shown.some((text) => text.includes(foodLine(food))))
+    return reject(`food '${draft.food}' was not in the catalog it was shown`);
   if (
     draft.action === 'swap' &&
     food.id === item.foodId &&
@@ -284,6 +299,21 @@ function pickFood(
   return { ok: true, food };
 }
 
+/** The figures the server computes for a proposal, from the catalog and the quantity. */
+function proposalNutrients(
+  draft: MealProposalDraft,
+  item: MealItemTarget,
+  food: CatalogFood,
+): ProposalNutrients {
+  const swap = draft.action === 'swap';
+  return {
+    toPer: food.per,
+    to: scale(food.per, draft.quantity),
+    fromPer: swap ? item.per : null,
+    from: swap ? scale(item.per, item.quantity) : null,
+  };
+}
+
 export function validateMealProposal(
   draft: MealProposalDraft,
   a: DietValidateArgs,
@@ -291,15 +321,21 @@ export function validateMealProposal(
   const item = a.targets.items.find((i) => i.ref === draft.item);
   if (!item)
     return reject(`item ${draft.item} is not in the meals it was shown`);
-  const picked = pickFood(draft, item, a.targets);
+  const picked = pickFood(draft, item, a.targets, a.supportingTexts);
   if (!picked.ok) return reject(picked.reason);
+  const { food } = picked;
+  const figures = proposalNutrients(draft, item, food);
+  const off = mismatchedClaim(draft.reason, figures);
+  if (off)
+    return reject(
+      `it says "${off.claim.text}", but the catalog gives ${[...new Set(off.known)].join(', ')} for that`,
+    );
   const evidence = checkEvidence(
     draft.sources,
     `${draft.quantity} ${draft.reason}`,
-    a,
+    { ...a, supportingTexts: [...a.supportingTexts, figuresText(figures)] },
   );
   if (!evidence.ok) return reject(evidence.reason);
-  const { food } = picked;
   return {
     ok: true,
     proposal: {
@@ -321,6 +357,7 @@ export function validateMealProposal(
             }
           : null,
       to: { foodId: food.id, foodName: food.name, quantity: draft.quantity },
+      nutrients: { from: figures.from, to: figures.to },
       reason: draft.reason,
       sources: evidence.sources,
       conflict: healthNote(

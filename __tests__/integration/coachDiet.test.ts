@@ -184,6 +184,21 @@ describe('what the model is shown', () => {
     expect(input).not.toContain('zz-allergen');
   });
 
+  it('sees the nutrients of the catalog foods (per serving) and of each usual meal item (for its quantity), and no more than the budget', async () => {
+    const { d } = await ask(
+      () => null,
+      'zz-Which breakfast food has the most protein?',
+    );
+    const input = d.inputs[0]!;
+    expect(input).toContain('zz Oats | 1 unit | 90 | 5 | 10 | 2');
+    expect(input).toMatch(
+      new RegExp(
+        `M\\d+ \\| ${TEMPLATE} \\| breakfast \\| zz Egg x 3 \\| 270 kcal, protein 15 g, carbs 30 g, fat 6 g`,
+      ),
+    );
+    expect(input.length).toBeLessThanOrEqual(7000);
+  });
+
   it('gets no nutrition data for another question, and a diet proposal it makes anyway is dropped', async () => {
     const { d, reply } = await ask(
       goalDraft(),
@@ -341,6 +356,53 @@ describe('a meal proposal', () => {
     });
     expect(kept).toBe(false);
     expect((await items())[0]!.food).toBe('zz Oats');
+  });
+
+  it('is stored pending with server-computed nutrients and changes nothing until Apply; Apply twice writes once', async () => {
+    const { reply } = await ask(
+      mealDraft({
+        action: 'swap',
+        quantity: 3,
+        reason: 'Oats have 5 g protein per serving, 15 g protein for 3.',
+      }),
+      'zz-Swap my breakfast for something with similar protein',
+    );
+    expect(reply.proposal).toMatchObject({
+      status: 'pending',
+      proposal: {
+        nutrients: {
+          from: { kcal: 270, proteinG: 15, carbsG: 30, fatG: 6 },
+          to: { kcal: 270, proteinG: 15, carbsG: 30, fatG: 6 },
+        },
+      },
+    });
+    expect((await items())[0]).toEqual({
+      food: 'zz Egg',
+      quantity: '3.000',
+      slot: 'breakfast',
+    });
+    const id = reply.proposal!.id;
+    await Promise.all([
+      decideProposal(id, 'apply'),
+      decideProposal(id, 'apply'),
+    ]);
+    expect(await items()).toEqual([
+      { food: 'zz Oats', quantity: '3.000', slot: 'breakfast' },
+      { food: 'zz Egg', quantity: '1.000', slot: 'lunch' },
+    ]);
+  });
+
+  it('is refused when its reason states a protein figure the catalog does not give, and nothing is stored', async () => {
+    const { reply } = await ask(
+      mealDraft({
+        action: 'swap',
+        quantity: 3,
+        reason: 'Oats have 12 g protein per serving.',
+      }),
+    );
+    expect(reply.proposal).toBeNull();
+    expect(reply.content).toContain('but the catalog gives');
+    expect(await items()).toHaveLength(2);
   });
 
   it('goes stale, writing nothing, when the meal item was changed after the card was made', async () => {

@@ -12,6 +12,7 @@ paths:
   - 'lib/coachContext.ts'
   - 'lib/coachProposal.ts'
   - 'lib/coachDiet.ts'
+  - 'lib/coachNutrients.ts'
   - 'services/coachDiet.ts'
   - 'migrations/20261228110000_coach_diet_markers.sql'
   - 'lib/coachRace.ts'
@@ -79,11 +80,24 @@ claude.ai` and the service re-checks at send time. The usage limit is surfaced, 
   `apply`, through `upsertAdjustment` (session_adjustments), replay-safe (claim the
   row `pending -> applied` first), stale-checked against the session as it was.
 - **Diet data goes to a model only for a question about food** (`wantsDiet`): goals
-  (key, value, unit), usual meals with refs, catalog names, 7 days of logged intake,
+  (key, value, unit), usual meals with refs and the nutrients of each item for its
+  quantity, the food catalog with per-serving nutrients (MZY-762), 7 days of logged intake,
   the last 4 weigh-ins. Never goal or meal notes, and never the health records
   (allergies, conditions, medications): those are matched on the server
   (`healthNote`), which adds the card's note and refuses to ADD a food named like an
   allergy. A diet proposal made on a question that was not about food is dropped.
+- **Nutrient values are the catalog's, computed by the server (MZY-762).** The catalog block
+  is `name | serving | kcal | protein g | carbs g | fat g` per serving (one decimal), the
+  usual-meals block adds each item's totals for its quantity (`lib/coachNutrients.ts`).
+  The catalog has its own room (`CATALOG_BLOCK_CHARS`, whole rows only); over it the
+  lowest-ranked foods are left out: first foods in a usual meal of the question's slot,
+  then foods in any usual meal, then the rest, each by name, and the block says foods were left out.
+  A food that was not shown is refused. A swap or add proposal carries `nutrients` computed by the
+  server from the catalog and the quantity; a nutrient figure in the model's reason ("12 g
+  protein", "kcal 300") must equal one of those (per serving, total, or the difference),
+  within 0.55, or the proposal is dropped, even when the number is elsewhere in the data.
+  Never take a nutrient figure from the model. No new field reaches the model beyond the foods
+  table's serving and macro columns; food and meal notes stay out.
 - **Diet proposals have size rails, not targets**: a goal moves by at most
   `GOAL_STEP_MAX` (20 percent) per proposal, a `_min`/`_max` pair never crosses, a food
   must be an exact catalog name, and every number must be in the data or a sent page.
@@ -95,8 +109,8 @@ claude.ai` and the service re-checks at send time. The usage limit is surfaced, 
 - **The Meals calendar follows the `cut_day` templates, but only through `pnpm gcal:sync-meals`.**
   Apply changes the template, not Calendar; the card says so. Do not claim Apply updates Calendar.
 - **The prompt must fit Ollama's 4096-token window.** The persona prompt is ~2.8k chars
-  and the input is capped at `COACH_PROMPT_BUDGET_CHARS` (7000); the data yields to the
-  excerpts (`NOTES_MIN_CHARS`). Raise `num_ctx` before raising a cap; a prompt over
+  and the input is capped at `COACH_PROMPT_BUDGET_CHARS` (7000); the data (5,200 characters
+  for a question about food, 2,400 otherwise) yields to the excerpts (`NOTES_MIN_CHARS`). Raise `num_ctx` before raising a cap; a prompt over
   the window silently loses its START (the persona and the rules).
 - **ISO dates never vouch for numbers** (`unsupportedNumbers` sets them aside on both
   sides): otherwise the "12" in 2026-12-28 would make any 12 in an answer "sourced".

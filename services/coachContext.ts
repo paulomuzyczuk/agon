@@ -43,6 +43,8 @@ export interface CoachContext {
 export interface ContextOptions {
   /** True for a question about food: nutrition data is added, recovery and 28-day totals are left out to make room. */
   diet?: boolean;
+  /** The meal slot the question is about, when it names one: those foods are kept first if the catalog must be cut. */
+  slot?: string | null;
 }
 
 export type CoachContextLoader = (
@@ -161,7 +163,7 @@ export const loadCoachContext: CoachContextLoader = async (
       ),
       attempt('conditions', loadConditions),
       opts.diet
-        ? attempt('diet', () => loadDiet(today))
+        ? attempt('diet', () => loadDiet(today, opts.slot ?? null))
         : Promise.resolve(null),
       attempt('races', async () =>
         (await listGoalRaces()).filter(

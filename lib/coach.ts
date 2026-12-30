@@ -26,7 +26,7 @@ const EXCERPT_CHARS = 220;
 export const COACH_PROMPT_BUDGET_CHARS = 7000;
 /** The athlete's data gets a fixed cap, and a bigger one for a question about food (MZY-662). */
 export const COACH_DATA_BUDGET_CHARS = 2400;
-export const COACH_DATA_BUDGET_DIET_CHARS = 3600;
+export const COACH_DATA_BUDGET_DIET_CHARS = 5200;
 /** The vault notes are the evidence, so the data yields to them: they always keep at least this much. */
 const NOTES_MIN_CHARS = 800;
 
@@ -77,6 +77,23 @@ export function searchTerms(question: string, history: ChatTurn[]): string[] {
   return terms;
 }
 
+/** A block as lines: spaces tidied, rows kept apart, and a block over `max` cut at a whole row so no half row (and no half number) is sent. */
+export function clipBlock(text: string, max: number): string {
+  const lines = text
+    .split('\n')
+    .map((l) => l.replace(/[ \t]+/g, ' ').trim())
+    .filter(Boolean);
+  const all = lines.join('\n');
+  if (all.length <= max) return all;
+  if (lines.length === 1) return clip(all, max);
+  const kept: string[] = [];
+  for (const l of lines) {
+    if ([...kept, l].join('\n').length > max) break;
+    kept.push(l);
+  }
+  return kept.length ? kept.join('\n') : clip(all, max);
+}
+
 /** The athlete's data blocks inside their own cap; a block that no longer fits is left out, never the question. */
 function dataSection(
   blocks: ContextBlock[],
@@ -89,7 +106,7 @@ function dataSection(
   for (const b of blocks) {
     const room = cap - used - b.title.length - 40;
     if (room < 80) break;
-    const body = clip(b.text, Math.min(room, 1400));
+    const body = clipBlock(b.text, Math.min(room, b.maxChars ?? 1400));
     const part = `<data name="${b.title}">\n${body}\n</data>`;
     parts.push(part);
     sent.push(body);

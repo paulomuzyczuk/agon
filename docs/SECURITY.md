@@ -64,3 +64,51 @@ not eliminated); anything on the Docker bridge that learns the secret can ask th
 for completions on the owner's usage; Anthropic receives the excerpts and the data summary
 for that answer; the secret is plain text in two files (mode 600 for the service's).
 Revisit if the service ever gets a second user or a non-loopback listener beyond the bridge.
+
+## Nutrient values in the Coach's food context (MZY-762)
+
+**What are we building?** For a question about food, the data summary sent to the model (local or,
+when a Claude model is picked, Anthropic) gains the foods table's serving and per-serving
+calories, protein, carbs and fat for each catalog food, and the same figures for each item of the
+owner's usual meals at its quantity. The server computes every figure shown or stored; a meal
+proposal stores them and checks the figures the model quotes.
+
+**What can go wrong?**
+
+- More personal diet data leaves the machine for a remote model (the usual-meal totals).
+- A model states a nutrient figure that is wrong or invented, and the owner acts on it.
+- A figure that is present elsewhere in the data (intake, another food) is borrowed to make
+  a swap look matched, passing the "number is in the data" guard.
+- A larger summary pushes the persona out of a local model's window, or crowds out the
+  sourced excerpts.
+- A catalog food the model never saw (cut for room) is named from memory, with figures nobody checked.
+- Free text rides along (food notes, long serving units).
+
+**What will we do about it?**
+
+- Only structured columns are sent: serving quantity, serving unit (clipped to 20 characters),
+  and four numbers. Food and meal notes, health records and goal notes stay out. The meal totals
+  are derivable from the intake summary already sent for food questions, so no new class of
+  data is disclosed.
+- Figures are rounded to one decimal and computed by the server (`lib/coachNutrients.ts`). A
+  nutrient figure in a proposal's reason must match the catalog value, the total for the
+  quantity or the difference between the two foods, within 0.55; otherwise the proposal is
+  dropped with the reason. Numbers the server computed count as "in the data" for the existing
+  number guard; nothing else does.
+- A proposal may name only a food whose row was in what was sent (checked against the sent
+  text), in addition to the exact-name, allergy and quantity checks. Nothing changes until Apply;
+  Apply stays claim-first and stale-checked.
+- The catalog has its own room (1,800 characters, whole rows only), the data total for a food
+  question is 5,200, the prompt input stays at 7,000 and the excerpts keep their 800
+  characters minimum. Low-ranked foods are dropped first and the block says foods were left out.
+- Remote warning: unchanged. It names the plan, recovery, load and illness or injury summary and
+  predates diet data (MZY-662); this change adds values to blocks that were already sent and
+  does not change what the warning is true about. It still does not mention nutrition data
+  for food questions; flagged for the owner.
+
+**Did we do a good job?** Unit tests pin the row format, the room, the drop order, the
+rounding, the rejection of a quoted figure that is not the catalog's (including one that is in
+the data elsewhere) and of a food that was not shown; integration tests show the model the
+figures and keep the proposal pending, unchanged until Apply, replay-safe. Residual: the
+model can still write misleading prose around correct figures, and a remote model receives the
+owner's usual-meal quantities and foods (already the case before this change).

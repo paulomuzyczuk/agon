@@ -80,7 +80,7 @@ How it is wired, and why:
 
 The question you typed, up to the last 6 turns of the thread (300 characters each),
 up to 8 short excerpts (220 characters each) of vault pages (each given a short id such as E1; the page name is not sent), and a summary of your
-data, at most 2,400 characters (3,600 for a question about food), rebuilt for every question:
+data, at most 2,400 characters (5,200 for a question about food), rebuilt for every question:
 
 - your planned sessions for the next 14 days (day, kind, title, distance target);
 - the open illnesses and injuries: kind or body part, status, severity, onset date;
@@ -96,8 +96,11 @@ copyrighted: Anthropic receives excerpts of it when you pick a Claude model; che
 
 For a question about food (eat, meal, kcal, protein, creatine, water, weight, ...) the
 summary also holds, in place of the recovery and 28-day totals: your nutrition goals
-(key, value, unit), your usual meals, the food catalog names, the last 7 days of logged
-intake and your last four weigh-ins. Not sent: goal and meal notes, and your health
+(key, value, unit), your usual meals with the calories, protein, carbs and fat of each item
+for its quantity, the food catalog (name, serving, and calories, protein, carbs and fat per
+serving; when it is too long for its room, foods you do not use in a usual meal are left out
+first, then foods outside the meal the question is about), the last 7 days of logged
+intake and your last four weigh-ins. Not sent: goal and meal notes, food notes, and your health
 records (allergies, conditions, medications), which the app checks itself.
 
 The chat tells you before you choose a remote model that this summary goes with it.
@@ -166,7 +169,8 @@ before and after, the reason and the vault page behind it:
   `pnpm seed:nutrition-goals` keeps it and says which goals it kept (set `source` back to
   `'seed'` on that row to take the file's value again).
 - **A usual meal**: swap a food for another, or add one, in a meal of one of your meal
-  templates. The food must be in the food catalog by its exact name. Apply changes the
+  templates. The food must be in the food catalog by its exact name, and any calorie, protein, carb or fat
+  figure in the reason must match the catalog (the app computes them; a mismatch drops the suggestion). Apply changes the
   template and marks it, so `pnpm seed:meals` keeps it (set `coach_edited_at` to NULL to
   re-seed it).
 
