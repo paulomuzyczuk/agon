@@ -13,6 +13,7 @@
  *                    for ingested data (runs, streams, marts) and reference
  *                    data (goals, foods). Never: /api/sync/* and /api/auth/*.
  *   RSC fetches      network-first (client-side navigation payloads)
+ *   map fonts        /map-fonts/* cache-first: static glyph files, same as /_next/static
  *   map tiles        /api/map/basemap is read with byte ranges; each answer is kept
  *                    under its own range key (MZY-629) and served from there offline
  *
@@ -210,7 +211,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       networkFirst(request, PAGES, path).catch(() => offlinePage()),
     );
-  } else if (path.startsWith('/_next/static/')) {
+  } else if (path.startsWith('/_next/static/') || path.startsWith('/map-fonts/')) {
     event.respondWith(cacheFirst(request));
   } else if (path === TILE_PATH) {
     event.respondWith(tileRange(request));
