@@ -83,6 +83,7 @@ _When a borrow ships, add its commit/PR and flip the row to **Shipped**._
 | [MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) | Draws the map and the route on the run and ride detail pages | BSD-3-Clause | `components/RouteMapCanvas.tsx` (dynamic import, only on a page that shows a map) |
 | [pmtiles](https://github.com/protomaps/PMTiles) (JS) | Reads the tile archive with HTTP range requests; header parsing on the server | BSD-3-Clause | `components/RouteMapCanvas.tsx`, `services/mapTiles.ts` |
 | [@protomaps/basemaps](https://github.com/protomaps/basemaps) | The basemap layer definitions, re-coloured to the Agon palette; its text and icon layers are dropped | BSD-3-Clause | `lib/mapStyle.ts` |
+| [Noto Sans](https://github.com/notofonts) glyph files (PBF, Latin ranges) from [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets) | Street, water and place names on the route map | SIL Open Font License 1.1 (`public/map-fonts/OFL.txt`) | `public/map-fonts/` |
 | [go-pmtiles](https://github.com/protomaps/go-pmtiles) (`pmtiles` CLI) | Build-time tool that cuts the region out of the daily build; not shipped, not a dependency | BSD-3-Clause | `scripts/extract-map-tiles.sh` |
 
 Licences read from each package's npm metadata and the go-pmtiles repository on 2026-12-29.
