@@ -1527,9 +1527,14 @@ a {
   overflow: hidden;
   background: #14120f;
 }
-.route-map-canvas {
+/* Two classes on purpose: MapLibre's own stylesheet sets `.maplibregl-map { position: relative }`
+   on the same element, and with equal specificity it won (the container collapsed to 0 px high
+   and the map was clipped away, MZY-629). */
+.route-map .route-map-canvas {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .route-map-fit {
   position: absolute;
@@ -1544,10 +1549,11 @@ a {
   font: inherit;
   font-size: 0.8rem;
 }
-.route-map .maplibregl-ctrl-attrib {
-  background: rgba(20, 18, 15, 0.78);
+/* Three classes: MapLibre's own attribution rules load after this file and tie on two. */
+.route-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+  background: rgba(20, 18, 15, 0.82);
   color: #a79c8a;
 }
-.route-map .maplibregl-ctrl-attrib a {
+.route-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib a {
   color: #f6a06b;
 }
