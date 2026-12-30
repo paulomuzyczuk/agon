@@ -1,3 +1,4 @@
+import { athleteLocalParts } from './time';
 // Deciding what a Google Calendar event says about a planned session.
 //
 // The sync has always been one-way (DB → Calendar), so moving an event by hand
@@ -32,6 +33,13 @@ export interface SessionState {
    * eventMap.ts's mapSessionToEvent); a lift's never counts as a distance.
    */
   sessionKind: 'run' | 'lift' | 'bike';
+  /**
+   * The IANA zone the session's date and clock are read in (a goal race away from home,
+   * MZY-670). Google reports an event's time in the CALENDAR's offset, so a 23:30 start
+   * in America/Maceio comes back as 04:30 the next day in Berlin: without the zone a
+   * hand edit would be read as a move in the wrong clock. Absent: the literal reading.
+   */
+  timeZone?: string | null;
   /** Resolved target distance (plan + any existing adjustment), km. */
   targetDistanceKm: number | null;
   /**
@@ -155,6 +163,21 @@ export function splitLocalDateTime(
 ): { date: string; time: string } | null {
   const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(dateTime);
   return m ? { date: m[1]!, time: `${m[2]}:${m[3]}` } : null;
+}
+
+/**
+ * The event's day and wall clock as the session reads them: in the session's own zone
+ * when it has one (the instant is converted, DST included), else the literal reading.
+ */
+export function wallClockFor(
+  dateTime: string,
+  timeZone: string | null | undefined,
+): { date: string; time: string } | null {
+  if (!timeZone) return splitLocalDateTime(dateTime);
+  const ms = Date.parse(dateTime);
+  if (Number.isNaN(ms)) return splitLocalDateTime(dateTime);
+  const local = athleteLocalParts(new Date(ms).toISOString(), timeZone);
+  return { date: local.date, time: local.hms.slice(0, 5) };
 }
 
 const TITLE_KM_SUFFIX = /\s*—\s*\d+(?:[.,]\d+)?\s*km\s*$/;
@@ -309,7 +332,7 @@ export function reconcileSession(
 
   // Nothing usable (or unparseable) for date/time — never guess at the
   // athlete's calendar there; content edits are independent and still stand.
-  const split = event.dateTime ? splitLocalDateTime(event.dateTime) : null;
+  const split = event.dateTime ? wallClockFor(event.dateTime, session.timeZone) : null;
   if (!split) return withContent(null, null, []);
 
   // Where Agon left it is not a move, even if today's default slot differs

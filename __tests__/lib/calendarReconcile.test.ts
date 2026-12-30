@@ -342,3 +342,44 @@ describe('reconcileSession — pushed snapshot (MZY-417)', () => {
     });
   });
 });
+
+describe('reconcileSession — a race in another time zone (MZY-670)', () => {
+  // Google returns an event's time in the CALENDAR's offset (Berlin, +02:00 in summer),
+  // whatever zone the event was written in. 23:30 in Maceio (UTC-3) comes back as 04:30
+  // the next day in Berlin: the same instant, a different wall clock.
+  const sergipe: SessionState = {
+    date: '2027-08-21',
+    startTime: '23:30',
+    sessionKind: 'run',
+    targetDistanceKm: 70,
+    timeZone: 'America/Maceio',
+    pushed: { dateTime: '2027-08-22T04:30:00+02:00' },
+  };
+
+  it('does not read the event Agon pushed as a move', () => {
+    const a = reconcileSession(sergipe, { dateTime: '2027-08-22T04:30:00+02:00' });
+    expect(a).toMatchObject({ date: null, startTime: null });
+  });
+
+  it('reads a time moved by hand in the race zone, not the calendar zone', () => {
+    // Moved to 22:30 Maceio = 03:30 the next day in Berlin.
+    const a = reconcileSession(sergipe, { dateTime: '2027-08-22T03:30:00+02:00' });
+    expect(a.startTime).toBe('22:30');
+    expect(a.date).toBeNull(); // still the 21st in Sergipe
+  });
+
+  it('reads a date moved by hand in the race zone', () => {
+    // Moved a day later, same 23:30 Maceio = 2027-08-23T04:30 in Berlin.
+    const a = reconcileSession(sergipe, { dateTime: '2027-08-23T04:30:00+02:00' });
+    expect(a.date).toBe('2027-08-22');
+    expect(a.startTime).toBeNull();
+  });
+
+  it('keeps the literal reading for a session with no zone of its own', () => {
+    const a = reconcileSession(
+      { ...session, pushed: { dateTime: '2026-08-22T12:00:00+02:00' } },
+      { dateTime: '2026-08-22T13:00:00+02:00' },
+    );
+    expect(a.startTime).toBe('13:00');
+  });
+});

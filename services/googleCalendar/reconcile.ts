@@ -173,6 +173,7 @@ export async function reconcileFromCalendar(
         date: s.date,
         startTime: effectiveStartTime(s),
         sessionKind: s.sessionKind,
+        timeZone: s.timeZone,
         targetDistanceKm: s.targetDistanceKm,
         description: s.description,
         targetSessionType: s.targetSessionType,
