@@ -102,8 +102,8 @@ parsing) go through one provider-abstraction module
 models is a config change + at most one adapter file, never a refactor.
 Current adapters — LLM: `ollama` (default — local, free, no vendor account,
 so a fresh self-hosted install is never locked into Anthropic; mirrors the
-sibling Hephaistos project's own default), `claude-cli` (opt-in, this
-project's own dev machine), `anthropic` (opt-in, BYOK). Transcription:
+sibling Hephaistos project's own default), `claude-cli` (opt-in, the owner's own
+Claude subscription through a loopback host service, MZY-668), `anthropic` (opt-in, BYOK). Transcription:
 `mlx-whisper` (default, Apple-Silicon-only), `whisper-cpp` (Linux-tower
 default), `openai` (keyless fallback). Build history: tracked in Linear.
 

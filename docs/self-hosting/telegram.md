@@ -88,6 +88,6 @@ to it. The default `mlx-whisper` is Apple-Silicon-only. Pick one:
 - **Bot on the host, not in Docker** (`deploy/agon-bot.service`): install
   `ffmpeg` and build whisper.cpp on the host instead; no overlay needed.
 
-Swapping the LLM side to `claude-cli` (needs the `claude` CLI installed and
-logged in *on the host running the bot container*, or its credentials mounted
-in) or hosted `anthropic` (BYOK) is always available but never required.
+Swapping the LLM side to `claude-cli` (through the Claude host service on the host
+where `claude` is logged in: `docs/self-hosting/coach.md`; the bot container has no
+`claude` and gets no login) or hosted `anthropic` (BYOK) is always available but never required.
