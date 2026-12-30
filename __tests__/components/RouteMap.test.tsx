@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MapUnavailable, RouteMap } from '@/components/RouteMap';
 import { RunRoute } from '@/components/RunRoute';
@@ -41,5 +43,20 @@ describe('when the map was expected and failed', () => {
     const out = renderToStaticMarkup(<MapUnavailable reason="could not start (WebGL2 not supported)" />);
     expect(out).toContain('data-testid="map-unavailable"');
     expect(out).toContain('Map unavailable: could not start (WebGL2 not supported)');
+  });
+});
+
+describe('the map container keeps its size (MZY-629)', () => {
+  // MapLibre's stylesheet puts `.maplibregl-map { position: relative }` on the container, which
+  // beat a one-class `.route-map-canvas { position: absolute }` and collapsed it to 0 px high:
+  // the map was there and invisible. Jest has no layout engine, so this guards the selector.
+  const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8');
+
+  it('sizes and positions the container with a selector stronger than .maplibregl-map', () => {
+    const rule = /(\.route-map\s+\.route-map-canvas)\s*\{([^}]*)\}/.exec(css);
+    expect(rule).not.toBeNull();
+    expect(rule?.[2]).toMatch(/position:\s*absolute/);
+    expect(rule?.[2]).toMatch(/height:\s*100%/);
+    expect(css).not.toMatch(/^\.route-map-canvas\s*\{/m);
   });
 });
