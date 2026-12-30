@@ -165,6 +165,7 @@ export class ClaudeCliCompletionClient implements LlmCompletionClient {
       user: req.prompt.buildUser(req.input),
     });
     if (!reply.ok) throwFailure(reply);
+    if (reply.usage) req.onUsage?.(reply.usage);
     // Validate the model's JSON against the caller's schema, same boundary as every adapter.
     return req.schema.parse(extractJson(reply.result));
   }

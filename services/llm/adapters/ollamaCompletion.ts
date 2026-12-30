@@ -25,6 +25,9 @@ export const DEFAULT_TIMEOUT_MS = 300_000;
 // Minimal slice of Ollama's /api/chat (non-streaming) response.
 const chatResponseSchema = z.object({
   message: z.object({ content: z.string() }),
+  // Token counts, when Ollama reports them (MZY-764); absent on an error or a cached prompt.
+  prompt_eval_count: z.number().int().min(0).optional(),
+  eval_count: z.number().int().min(0).optional(),
 });
 
 export class OllamaCompletionClient implements LlmCompletionClient {
@@ -77,6 +80,16 @@ export class OllamaCompletionClient implements LlmCompletionClient {
     if (!parsed.message.content.trim()) {
       throw new Error('ollama completion: response had empty content');
     }
+    if (
+      parsed.prompt_eval_count !== undefined ||
+      parsed.eval_count !== undefined
+    )
+      req.onUsage?.({
+        inputTokens: parsed.prompt_eval_count ?? 0,
+        outputTokens: parsed.eval_count ?? 0,
+        cacheReadTokens: 0,
+        cacheCreationTokens: 0,
+      });
     // Isolate the JSON, then validate against the CALLER's schema.
     return req.schema.parse(extractJson(parsed.message.content));
   }

@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { TokenUsage } from '@/services/claudeHost/protocol';
 import type {
   LlmCompletionClient,
   StructuredCompletionRequest,
@@ -21,13 +22,21 @@ export type FakeResponder = (req: StructuredCompletionRequest) => unknown;
 export class FakeCompletionClient implements LlmCompletionClient {
   public calls: StructuredCompletionRequest[] = [];
 
-  constructor(private readonly responder: FakeResponder) {}
+  /**
+   * `usage` is what the fake "provider" reports through `onUsage` (MZY-764), before the
+   * schema runs, like the real adapters: a reply the schema rejects still used tokens.
+   */
+  constructor(
+    private readonly responder: FakeResponder,
+    private readonly usage?: TokenUsage,
+  ) {}
 
   async complete<S extends z.ZodTypeAny>(
     req: StructuredCompletionRequest<S>,
   ): Promise<z.output<S>> {
     this.calls.push(req);
     const raw = this.responder(req);
+    if (this.usage) req.onUsage?.(this.usage);
     // Validate through the caller's schema — same contract as a real adapter.
     return req.schema.parse(raw);
   }

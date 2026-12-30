@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import {
   interpretOutput,
+  parseCliUsage,
   parseResetsAt,
   readAuthStatus,
   runCompletion,
@@ -103,7 +104,99 @@ describe('runCompletion', () => {
   });
 });
 
+describe('parseCliUsage (MZY-764)', () => {
+  it('reads the four counts of a full usage block and ignores every other key', () => {
+    expect(
+      parseCliUsage({
+        input_tokens: 12,
+        output_tokens: 34,
+        cache_read_input_tokens: 5000,
+        cache_creation_input_tokens: 700,
+        service_tier: 'standard',
+        total_cost_usd: 0.42,
+      }),
+    ).toEqual({
+      inputTokens: 12,
+      outputTokens: 34,
+      cacheReadTokens: 5000,
+      cacheCreationTokens: 700,
+    });
+  });
+  it('treats a missing field of a partial block as 0', () => {
+    expect(parseCliUsage({ input_tokens: 9, output_tokens: 3 })).toEqual({
+      inputTokens: 9,
+      outputTokens: 3,
+      cacheReadTokens: 0,
+      cacheCreationTokens: 0,
+    });
+  });
+  it('treats a non-number, negative or fractional field defensively', () => {
+    expect(
+      parseCliUsage({
+        input_tokens: '12',
+        output_tokens: -4,
+        cache_read_input_tokens: 7.9,
+        cache_creation_input_tokens: null,
+      }),
+    ).toEqual({
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 7,
+      cacheCreationTokens: 0,
+    });
+  });
+  it('reports nothing when there is no usable number: absent, empty, wrong type', () => {
+    for (const raw of [undefined, null, {}, [], 'x', 5, { input_tokens: 'a' }])
+      expect(parseCliUsage(raw)).toBeUndefined();
+  });
+});
+
 describe('interpretOutput', () => {
+  it('returns the usage next to the text when the CLI reports it, and omits the key when it does not', () => {
+    const withUsage = interpretOutput(
+      done({
+        stdout: envelope({
+          result: 'hi',
+          total_cost_usd: 0.42,
+          usage: { input_tokens: 3, output_tokens: 4 },
+        }),
+      }),
+    );
+    expect(withUsage).toEqual({
+      ok: true,
+      result: 'hi',
+      usage: {
+        inputTokens: 3,
+        outputTokens: 4,
+        cacheReadTokens: 0,
+        cacheCreationTokens: 0,
+      },
+    });
+    expect(JSON.stringify(withUsage)).not.toMatch(/0\.42|cost/);
+    expect(
+      interpretOutput(done({ stdout: envelope({ result: 'hi' }) })),
+    ).toEqual({ ok: true, result: 'hi' });
+  });
+  it('does not let a junk usage block sink the answer', () => {
+    expect(
+      interpretOutput(
+        done({ stdout: envelope({ result: 'hi', usage: 'lots' }) }),
+      ),
+    ).toEqual({ ok: true, result: 'hi' });
+  });
+  it('gives a failed or limited call no usage', () => {
+    const limited = interpretOutput(
+      done({
+        stdout: envelope({
+          is_error: true,
+          result: 'usage limit reached',
+          usage: { input_tokens: 9 },
+        }),
+      }),
+    );
+    expect(limited).toMatchObject({ ok: false, kind: 'usage_limit' });
+    expect(limited).not.toHaveProperty('usage');
+  });
   it('never returns the CLI cost estimate', () => {
     const out = interpretOutput(
       done({ stdout: envelope({ result: 'hi', total_cost_usd: 0.42 }) }),

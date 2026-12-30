@@ -15,6 +15,73 @@ const schema = z.object({ weight_kg: z.number().nullable() });
 const config = { provider: 'claude-cli', model: 'haiku' };
 const ok = (result: string) => ({ ok: true as const, result });
 
+describe('ClaudeCliCompletionClient usage (MZY-764)', () => {
+  const counts = {
+    inputTokens: 5,
+    outputTokens: 6,
+    cacheReadTokens: 7,
+    cacheCreationTokens: 8,
+  };
+  it('hands the reported counts to onUsage', async () => {
+    const seen: unknown[] = [];
+    const call: ClaudeHostCaller = async () => ({
+      ...ok('{"weight_kg": 70}'),
+      usage: counts,
+    });
+    await new ClaudeCliCompletionClient(config, call).complete({
+      prompt: parseBodyPrompt,
+      input: 'x',
+      schema,
+      onUsage: (u) => seen.push(u),
+    });
+    expect(seen).toEqual([counts]);
+  });
+  it('does not call onUsage when the service reported none', async () => {
+    const onUsage = jest.fn();
+    const call: ClaudeHostCaller = async () => ok('{"weight_kg": 70}');
+    await new ClaudeCliCompletionClient(config, call).complete({
+      prompt: parseBodyPrompt,
+      input: 'x',
+      schema,
+      onUsage,
+    });
+    expect(onUsage).not.toHaveBeenCalled();
+  });
+  it('reports the counts even when the answer then fails our schema (the tokens were used)', async () => {
+    const onUsage = jest.fn();
+    const call: ClaudeHostCaller = async () => ({
+      ...ok('{"weight_kg": "heavy"}'),
+      usage: counts,
+    });
+    await expect(
+      new ClaudeCliCompletionClient(config, call).complete({
+        prompt: parseBodyPrompt,
+        input: 'x',
+        schema,
+        onUsage,
+      }),
+    ).rejects.toThrow();
+    expect(onUsage).toHaveBeenCalledWith(counts);
+  });
+  it('reports nothing for a failure reply', async () => {
+    const onUsage = jest.fn();
+    const call: ClaudeHostCaller = async () => ({
+      ok: false as const,
+      kind: 'failed' as const,
+      message: 'm',
+    });
+    await expect(
+      new ClaudeCliCompletionClient(config, call).complete({
+        prompt: parseBodyPrompt,
+        input: 'x',
+        schema,
+        onUsage,
+      }),
+    ).rejects.toThrow();
+    expect(onUsage).not.toHaveBeenCalled();
+  });
+});
+
 describe('ClaudeCliCompletionClient', () => {
   it('sends only model, system and user, and validates the result JSON', async () => {
     let seen: unknown = null;
