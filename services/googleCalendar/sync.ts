@@ -217,7 +217,7 @@ export async function syncTrainingCalendar(
 
   const token = await deps.getAccessToken();
   // Ensure both dedicated calendars exist. Meals hosts the standing meal-slot
-  // events (scripts/sync-meal-calendar.ts) plus the companion "🧃 Fueling"
+  // events (services/mealCalendar, `gcal:sync-meals`) plus the companion "🧃 Fueling"
   // events this sync creates below.
   const mealsCalendarId = await deps.ensureMealsCalendar(token);
   const calendarId = await deps.ensureTrainingCalendar(token);

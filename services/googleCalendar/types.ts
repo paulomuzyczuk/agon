@@ -49,6 +49,20 @@ export const eventResourceSchema = z.object({
       timeZone: z.string().optional(),
     })
     .optional(),
+  /** End boundary, read by the meal-calendar sync to fingerprint an event. */
+  end: z
+    .object({
+      dateTime: z.string().optional(),
+      date: z.string().optional(),
+      timeZone: z.string().optional(),
+    })
+    .optional(),
+  /** RRULE lines of a recurring master event. */
+  recurrence: z.array(z.string()).optional(),
+  /** Agon's own markers on the event (meal-calendar slot + pushed fingerprint). */
+  extendedProperties: z
+    .object({ private: z.record(z.string(), z.string()).optional() })
+    .optional(),
 });
 export type EventResource = z.infer<typeof eventResourceSchema>;
 
@@ -67,4 +81,6 @@ export interface CalendarEventInput {
   /** RRULE lines (e.g. "RRULE:FREQ=DAILY;UNTIL=..."). Only used by the meal
    * calendar's standing recurring slots — the training sync writes none. */
   recurrence?: string[];
+  /** Private key/values only Agon reads (the meal calendar's slot + fingerprint markers). */
+  extendedProperties?: { private: Record<string, string> };
 }

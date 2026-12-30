@@ -179,5 +179,5 @@ note (written by the app) to check with a professional. A proposal that would **
 food named like an allergy is refused. This is a log and a coach, not medical advice.
 
 **What Apply does not do:** the Agon Meals calendar is not changed. Its standing meal
-events come from `scripts/mealCalendarSlots.ts`, not from your meal templates, so a meal
-change updates what Agon shows and logs from the template, not those calendar events.
+events are generated from your `cut_day` meal templates by `pnpm gcal:sync-meals`, so after a
+meal change run that command to update them (see `google-calendar.md`).

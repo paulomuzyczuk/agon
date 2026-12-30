@@ -32,7 +32,7 @@ export const CALENDAR_SPECS: Record<
   },
   meals: {
     summary: 'Agon Meals',
-    description: 'Nutrition plan, synced from Agon. (Not yet populated.)',
+    description: 'Nutrition plan, synced from Agon.',
     backgroundColor: '#F6BF26', // Banana (yellow)
     foregroundColor: '#000000', // Google only accepts black/white foreground
   },

@@ -205,3 +205,32 @@ export async function listEvents(
   const items = z.array(eventResourceSchema).parse(json.items ?? []);
   return { items, nextPageToken: json.nextPageToken };
 }
+
+/**
+ * Every non-deleted event (recurring masters unexpanded) of a calendar, all
+ * pages. The meal-calendar sync reads this to find the events it owns by their
+ * private markers; the "Agon Meals" calendar is small (5 series plus fueling
+ * reminders), so one full listing is cheap.
+ */
+export async function listAllEvents(
+  accessToken: string,
+  calendarId: string,
+): Promise<EventResource[]> {
+  const out: EventResource[] = [];
+  let pageToken: string | undefined;
+  do {
+    const qs = new URLSearchParams({ maxResults: '250' });
+    if (pageToken) qs.set('pageToken', pageToken);
+    const res = await gcFetch(
+      `/calendars/${encodeURIComponent(calendarId)}/events?${qs.toString()}`,
+      accessToken,
+    );
+    const json = (await res.json()) as {
+      items?: unknown[];
+      nextPageToken?: string;
+    };
+    out.push(...z.array(eventResourceSchema).parse(json.items ?? []));
+    pageToken = json.nextPageToken;
+  } while (pageToken);
+  return out;
+}
