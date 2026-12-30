@@ -1,7 +1,7 @@
 'use client';
 
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { addProtocol, Map as MapLibreMap, type GeoJSONSource } from 'maplibre-gl';
+import { addProtocol, Map as MapLibreMap, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import { Protocol } from 'pmtiles';
 import { useEffect, useRef } from 'react';
 import {
@@ -20,6 +20,12 @@ import { BRAND, buildMapStyle, GLYPH_PATH, isFatalMapError, ROUTE_SOURCE } from 
 // rotation or tilt (a route map wants north up), fit-to-route on open and on the
 // button, panning held inside the extract so nobody scrolls into blank space.
 // Street and place names come from the font files in public/map-fonts.
+
+// MapLibre 6 does its tile work in a web worker and finds it next to its own script by default,
+// which a bundled app breaks: the phone said "Worker failed to load". `new URL(..., import.meta.url)`
+// makes the bundler emit the worker file as a static asset and gives its real URL
+// (the documented setup for webpack and Next.js). Set once, before the first map is created.
+setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).toString());
 
 let protocolRegistered = false;
 function registerPmtiles(): void {
