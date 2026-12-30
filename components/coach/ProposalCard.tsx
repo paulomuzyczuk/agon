@@ -1,3 +1,4 @@
+import { SOURCES_HEADING } from '@/lib/coachCopy';
 import type { StoredGoalProposal, StoredMealProposal } from '@/lib/coachDiet';
 import type {
   CoachProposalView,
@@ -99,18 +100,12 @@ export function ProposalCard({
       )}
       <p className="coach-prop-reason">{p.reason}</p>
       {p.sources.length > 0 && (
-        <div
-          className="coach-sources"
-          aria-label="Vault pages cited for this change"
-        >
+        <div className="coach-sources" aria-label={SOURCES_HEADING}>
+          <p className="coach-sources-title">{SOURCES_HEADING}</p>
           {p.sources.map((s) => (
-            <span
-              key={s}
-              className="coach-source"
-              data-testid="proposal-source"
-            >
+            <p key={s} className="coach-source" data-testid="proposal-source">
               {s}
-            </span>
+            </p>
           ))}
         </div>
       )}

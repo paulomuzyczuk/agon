@@ -3,11 +3,21 @@ import { MessageList } from '@/components/coach/MessageList';
 import { ModelPicker, kindLabel } from '@/components/coach/ModelPicker';
 import { ThreadList } from '@/components/coach/ThreadList';
 import { optimisticPair } from '@/components/coach/useCoach';
-import type { CoachMessage } from '@/lib/coach';
+import { NO_SOURCE_REPLY, type CoachMessage } from '@/lib/coach';
+import { CoachScreen } from '@/components/coach/CoachScreen';
+import {
+  EMPTY_STATE,
+  NO_SOURCE_NOTE,
+  SOURCES_HEADING,
+  remoteWarning,
+} from '@/lib/coachCopy';
 import type { ModelStatus } from '@/lib/coachModels';
 import type { CoachProposalView } from '@/lib/coachProposal';
 
-// Static renders (MZY-661). Fictional text and model names.
+// Static renders (MZY-661, MZY-667). Fictional text and model names.
+const LINE = 'Zz & Yy (2001), The Zz Book of Pacing, 2nd ed., pp. 12-14';
+// The words that mean something only to the owner must not reach the screen (MZY-667).
+const INTERNAL = /vault|sports[- ]science/i;
 const msg = (over: Partial<CoachMessage>): CoachMessage => ({
   id: 'zz-1',
   role: 'assistant',
@@ -16,7 +26,7 @@ const msg = (over: Partial<CoachMessage>): CoachMessage => ({
   modelProvider: 'ollama',
   modelId: 'zz-local',
   remote: false,
-  sources: ['zz/pacing'],
+  sources: ['Zz & Yy (2001), The Zz Book of Pacing, 2nd ed., pp. 12-14'],
   error: null,
   createdAt: '2031-06-01T10:00:00.000Z',
   proposal: null,
@@ -24,11 +34,13 @@ const msg = (over: Partial<CoachMessage>): CoachMessage => ({
 });
 
 describe('MessageList', () => {
-  it('shows the model that wrote an answer, local or remote, with its citations as chips', () => {
+  it('shows the model that wrote an answer, local or remote, with the works it rests on under a Sources heading', () => {
     const local = renderToStaticMarkup(<MessageList messages={[msg({})]} />);
     expect(local).toContain('Leonidas · zz-local · local');
     expect(local).toContain('data-testid="source"');
-    expect(local).toContain('zz/pacing');
+    expect(local).toContain('>Sources<');
+    expect(local).toContain(`>${LINE.replace('&', '&amp;')}<`);
+    expect(local).not.toContain('zz/pacing');
     const remote = renderToStaticMarkup(
       <MessageList
         messages={[
@@ -42,12 +54,21 @@ describe('MessageList', () => {
     );
     expect(remote).toContain('Leonidas · zz-remote · remote (anthropic)');
   });
-  it('says so when an answer cites no page', () => {
-    expect(
-      renderToStaticMarkup(<MessageList messages={[msg({ sources: [] })]} />),
-    ).toContain('No vault page is cited');
+  it('says so when an answer cites no source', () => {
+    const out = renderToStaticMarkup(
+      <MessageList messages={[msg({ sources: [] })]} />,
+    );
+    expect(out).toContain('No source cited for this answer.');
+    expect(out).not.toContain('>Sources<');
   });
-  it('says that no model was used when the vault had nothing', () => {
+  it('wraps a long source line instead of cutting it: one paragraph per work, no pills', () => {
+    const out = renderToStaticMarkup(
+      <MessageList messages={[msg({ sources: [LINE, 'Xx (1999), Notes'] })]} />,
+    );
+    expect(out.match(/data-testid="source"/g)).toHaveLength(2);
+    expect(out).toContain('<p class="coach-source"');
+  });
+  it('says that no model was used when there was no source', () => {
     const out = renderToStaticMarkup(
       <MessageList
         messages={[
@@ -57,13 +78,14 @@ describe('MessageList', () => {
             modelProvider: null,
             remote: null,
             sources: [],
-            content: 'The vault has nothing on this.',
+            content: NO_SOURCE_REPLY,
           }),
         ]}
       />,
     );
     expect(out).toContain('no model used');
-    expect(out).not.toContain('No vault page is cited');
+    expect(out).not.toContain('No source cited for this answer.');
+    expect(out).toContain('I can&#x27;t find a reliable source for this');
   });
   it('shows a thinking state, and a failure with its reason', () => {
     expect(
@@ -151,6 +173,8 @@ describe('ModelPicker', () => {
     );
     expect(out).toContain('data-testid="remote-warning"');
     expect(out).toContain('go to anthropic for this answer only');
+    expect(out).toContain('the passages he drew on');
+    expect(out).not.toMatch(INTERNAL);
   });
   it('labels without choosing a model when none is selected', () => {
     expect(
@@ -222,7 +246,7 @@ const view = (
     to: { date: '2031-06-08', targetDistanceKm: 12 },
     patch: { date: '2031-06-08', targetDistanceKm: 12, note: 'Hold-back week' },
     reason: 'A hold-back week fits here.',
-    sources: ['zz/deload'],
+    sources: ['Zz & Yy (2001), The Zz Book of Pacing, 2nd ed., pp. 12-14'],
     conflict,
   },
   ...over,
@@ -309,7 +333,7 @@ describe('ProposalCard for goals and meals (MZY-662)', () => {
       from: 2400,
       to: 2500,
       reason: 'More energy in a heavy week.',
-      sources: ['zz/fuel'],
+      sources: ['Zz & Yy (2001), The Zz Book of Pacing, 2nd ed., pp. 12-14'],
       conflict:
         'This touches your health records (medication: zz-med). This is a log and a coach, not medical advice; check with a professional before changing it.',
     },
@@ -331,7 +355,7 @@ describe('ProposalCard for goals and meals (MZY-662)', () => {
       from: { foodId: 'zz-a', foodName: 'Egg', quantity: 3 },
       to: { foodId: 'zz-b', foodName: 'Oats', quantity: 2 },
       reason: 'Oats at breakfast.',
-      sources: ['zz/fuel'],
+      sources: ['Zz & Yy (2001), The Zz Book of Pacing, 2nd ed., pp. 12-14'],
       conflict: null,
     },
   };
@@ -438,11 +462,52 @@ describe('the first answer in flight (found on the phone: a blank screen for ove
         messages={[
           msg({
             content:
-              'An answer.\n\nNo proposal attached: it cites no vault page that was sent.',
+              'An answer.\n\nNo suggestion attached: it names no source that was used.',
           }),
         ]}
       />,
     );
     expect(out).toContain('class="coach-text"');
+  });
+});
+
+describe('Coach copy for people who are not the owner (MZY-667)', () => {
+  it('draws the approved empty state, with no internal names', () => {
+    const out = renderToStaticMarkup(<CoachScreen />);
+    expect(out).toContain('Ask about your training, recovery or food.');
+    expect(out).toContain('textbooks and research papers and names them');
+    expect(out).toContain('nothing changes until you tap Apply.');
+    expect(out).not.toMatch(INTERNAL);
+  });
+
+  it('shows the works on a proposal card under a Sources heading, never a page name', () => {
+    const out = renderToStaticMarkup(
+      <MessageList messages={[msg({ proposal: view() })]} />,
+    );
+    expect(out).toContain('data-testid="proposal-source"');
+    expect(out).toContain(`>${LINE.replace('&', '&amp;')}<`);
+    expect(out.match(/>Sources</g)).toHaveLength(2); // the answer and the card
+    expect(out).not.toContain('zz/deload');
+  });
+
+  it('keeps every screen string free of the internal names', () => {
+    for (const text of [
+      EMPTY_STATE,
+      SOURCES_HEADING,
+      NO_SOURCE_NOTE,
+      NO_SOURCE_REPLY,
+      remoteWarning('claude-cli'),
+    ])
+      expect(text).not.toMatch(INTERNAL);
+    expect(
+      renderToStaticMarkup(
+        <MessageList
+          messages={[
+            msg({ proposal: view() }),
+            msg({ id: 'zz-2', sources: [] }),
+          ]}
+        />,
+      ),
+    ).not.toMatch(INTERNAL);
   });
 });

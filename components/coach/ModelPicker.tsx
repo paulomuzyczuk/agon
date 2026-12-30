@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { remoteWarning } from '@/lib/coachCopy';
 import type { ModelStatus } from '@/lib/coachModels';
 
 // The per-answer model dropdown (MZY-661), like the Claude UI's. Local and remote
@@ -121,10 +122,8 @@ export function ModelPicker({
         </div>
       )}
       {selected?.remote && (
-        <p className="coach-warn" data-testid="remote-warning">
-          Remote: this question, the chat so far, the vault excerpts and a
-          summary of your plan, recovery, training load and open illness or
-          injury go to {selected.provider} for this answer only.
+        <p className="coach-warn remote" data-testid="remote-warning">
+          {remoteWarning(selected.provider)}
         </p>
       )}
     </div>

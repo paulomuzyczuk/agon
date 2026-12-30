@@ -5,7 +5,9 @@
   padding: 18px 16px 12px;
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - var(--nav-h) - 2px - env(safe-area-inset-bottom, 0px));
+  min-height: calc(
+    100dvh - var(--nav-h) - 2px - env(safe-area-inset-bottom, 0px)
+  );
 }
 .coach-head {
   display: flex;
@@ -86,21 +88,26 @@
 }
 .coach-sources {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 4px;
   margin-top: 8px;
 }
+.coach-sources-title {
+  margin: 0 !important;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+/* One line per work; a long one wraps instead of being cut (MZY-667). */
 .coach-source {
-  background: var(--raised);
+  margin: 0 !important;
   color: var(--accent-hi);
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .coach-note {
   margin: 6px 0 0;
@@ -243,6 +250,13 @@
   margin: 6px 2px 0;
   font-size: 0.74rem;
   color: var(--accent-hi);
+}
+/* The remote warning is drawn in clay red in the approved frame. */
+.coach-warn.remote {
+  color: var(--alert-hi);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
 }
 /* Threads */
 .coach-threads {
