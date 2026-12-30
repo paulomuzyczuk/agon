@@ -38,7 +38,7 @@ export function resolveVaultPath(root: string, requested: string): string {
 }
 
 /** Recursively collect `.md` files under `dir`, as paths relative to `root`. */
-async function walk(dir: string, root: string): Promise<string[]> {
+export async function walk(dir: string, root: string): Promise<string[]> {
   const entries = await fs.readdir(dir, { withFileTypes: true });
   const out: string[] = [];
   for (const e of entries) {

@@ -63,13 +63,17 @@ export const citedPagesSchema = z
 
 export const threadTitle = (question: string): string => clip(question, 60);
 
+// Lines are scored by how many distinct terms they contain (services/vaultExcerpts.ts), so more
+// terms sharpen the match instead of widening it.
+const SEARCH_TERMS = 6;
+
 /** Search terms from this question plus the one before it, so "and for cycling?" still finds pages. */
 export function searchTerms(question: string, history: ChatTurn[]): string[] {
   const lastAsked =
     [...history].reverse().find((t) => t.role === 'user')?.content ?? '';
-  const terms = questionTerms(question, 4);
+  const terms = questionTerms(question, SEARCH_TERMS);
   for (const t of questionTerms(lastAsked, 2))
-    if (!terms.includes(t) && terms.length < 5) terms.push(t);
+    if (!terms.includes(t) && terms.length < SEARCH_TERMS + 1) terms.push(t);
   return terms;
 }
 

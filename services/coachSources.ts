@@ -4,11 +4,10 @@ import {
   bookSource,
   parseBookPage,
   parseCitations,
-  parseSourcesSection,
   type BookInfo,
   type CoachSource,
 } from '@/lib/coachSources';
-import { readVaultPage, vaultRoot } from '@/services/mcp/vault';
+import { vaultRoot } from '@/services/mcp/vault';
 
 // Reads the book metadata pages of the wiki once per question, so an excerpt's inline
 // citations can be named by their work's full title. Vault content never leaves this
@@ -45,19 +44,6 @@ export async function loadBookIndex(): Promise<BookIndex> {
     index.byLink.set(name.replace(/\.md$/, ''), info);
   }
   return index;
-}
-
-/** The works listed in the page's `## Sources` section, without pages; [] when it has none or cannot be read. */
-export async function pageSources(
-  page: string,
-  index: BookIndex,
-): Promise<CoachSource[]> {
-  try {
-    const md = await readVaultPage(page);
-    return parseSourcesSection(md, index.byWork, (n) => index.byLink.get(n));
-  } catch {
-    return [];
-  }
 }
 
 /**
