@@ -16,6 +16,12 @@ import { extractJson } from '../json';
 
 const DEFAULT_BASE_URL = 'http://localhost:11434';
 
+// A first request can include loading a model into VRAM, and a model that spills
+// to CPU can crawl; without a bound the call (and the bot/app behind it) hangs
+// forever. 300 s is generous for a cold load, finite for a stuck one.
+// Override with AGON_LLM_TIMEOUT_MS (see completionConfigFromEnv).
+export const DEFAULT_TIMEOUT_MS = 300_000;
+
 // Minimal slice of Ollama's /api/chat (non-streaming) response.
 const chatResponseSchema = z.object({
   message: z.object({ content: z.string() }),
@@ -28,20 +34,36 @@ export class OllamaCompletionClient implements LlmCompletionClient {
     req: StructuredCompletionRequest<S>,
   ): Promise<z.output<S>> {
     const base = (this.config.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '');
-    const res = await fetch(`${base}/api/chat`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: this.config.model,
-        stream: false,
-        format: 'json', // nudge JSON-only; we still validate with our schema
-        options: { temperature: 0 }, // deterministic parsing
-        messages: [
-          { role: 'system', content: req.prompt.system },
-          { role: 'user', content: req.prompt.buildUser(req.input) },
-        ],
-      }),
-    });
+    const timeoutMs = this.config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    let res: Response;
+    try {
+      res = await fetch(`${base}/api/chat`, {
+        signal: AbortSignal.timeout(timeoutMs),
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model: this.config.model,
+          stream: false,
+          format: 'json', // nudge JSON-only; we still validate with our schema
+          options: { temperature: 0 }, // deterministic parsing
+          messages: [
+            { role: 'system', content: req.prompt.system },
+            { role: 'user', content: req.prompt.buildUser(req.input) },
+          ],
+        }),
+      });
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        (err.name === 'TimeoutError' || err.name === 'AbortError')
+      ) {
+        throw new Error(
+          `ollama completion: timed out after ${Math.round(timeoutMs / 1000)}s at ${base} ` +
+            `(model '${this.config.model}' may still be loading, or is stuck/offloaded to CPU)`,
+        );
+      }
+      throw err;
+    }
 
     if (!res.ok) {
       const text = await res.text().catch(() => '');

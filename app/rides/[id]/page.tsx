@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import type { RideDetail, RidePower } from '@/lib/rideMarts';
 import { formatPowerMetricsField, formatRidePowerField } from '@/lib/ridePower';
-import { RunRoute } from '@/components/RunRoute';
+import { RouteMap } from '@/components/RouteMap';
 import { RunStreamChart } from '@/components/RunStreamChart';
 import { PowerCurveChart } from '@/components/PowerCurveChart';
 import { PowerZones } from '@/components/PowerZones';
@@ -20,7 +20,7 @@ import { fmtSpeed } from '@/components/RidesList';
 // Ride-detail view: full ride_streams (GPS route, HR-over-distance chart)
 // plus the ride's logged fields, and — only for a power-meter ride — NP/IF/
 // TSS and the power curve (MZY-269). Mirrors app/runs/[id]/page.tsx. Reuses
-// RunRoute/RunStreamChart directly — both are generic over lat/lng/
+// RouteMap/RunStreamChart directly — both are generic over lat/lng/
 // heartrate/distanceM/timeS with no run-specific coupling, so a duplicate
 // RideRoute/RideStreamChart would be pure copy-paste.
 
@@ -188,7 +188,7 @@ function RideDetailBody({
       <section className="card" style={{ marginTop: '1rem' }}>
         <h2 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>Route</h2>
         {ride.stream ? (
-          <RunRoute lat={ride.stream.lat} lng={ride.stream.lng} />
+          <RouteMap lat={ride.stream.lat} lng={ride.stream.lng} />
         ) : (
           <p className="muted small">No stream data for this ride.</p>
         )}

@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "example-city-marathon-2027",
+    "name": "Example City Marathon",
+    "kind": "marathon",
+    "priority": "A",
+    "location": "Example City, Spain",
+    "timeZone": "Europe/Madrid",
+    "distanceKm": 42.2,
+    "goalTimeS": 14400,
+    "sessionDate": "2027-04-18",
+    "startTime": "08:00"
+  },
+  {
+    "slug": "example-night-ultra-2027",
+    "name": "Example Night Ultra 70 km",
+    "kind": "ultra",
+    "priority": "A",
+    "location": "Example Town, Brazil",
+    "timeZone": "America/Maceio",
+    "distanceKm": 70,
+    "goalTimeS": null,
+    "sessionDate": "2027-08-21",
+    "startTime": "23:30"
+  }
+]

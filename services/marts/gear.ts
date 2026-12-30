@@ -1,6 +1,7 @@
 import { query } from '@/services/db';
 import type { GearMileageItem } from '@/lib/rideMarts';
 import { computeDueTasks } from '@/lib/gearMaintenance';
+import { wearLimitKm } from '@/lib/gear';
 import {
   loadMaintenanceTasks,
   loadLastServices,
@@ -23,6 +24,7 @@ interface GearMileageRow {
   category: string;
   brand: string | null;
   retired: boolean;
+  replace_after_km: number | null;
   total_km: number | null;
   activity_count: string;
 }
@@ -36,6 +38,7 @@ export async function gearMileage(): Promise<GearMileageItem[]> {
       g.category,
       g.brand,
       g.retired,
+      g.replace_after_km,
       (coalesce(run_km.km, 0) + coalesce(ride_km.km, 0))::float8 as total_km,
       (coalesce(run_km.n, 0) + coalesce(ride_km.n, 0))::text     as activity_count
     from public.gear g
@@ -69,6 +72,7 @@ export async function gearMileage(): Promise<GearMileageItem[]> {
     retired: r.retired,
     totalKm: r.total_km,
     activityCount: Number(r.activity_count),
+    replaceAfterKm: wearLimitKm(r.category, r.replace_after_km),
     dueMaintenanceTasks:
       r.category === 'bike'
         ? computeDueTasks(

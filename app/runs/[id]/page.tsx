@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import type { RunDetail } from '@/lib/marts';
-import { RunRoute } from '@/components/RunRoute';
+import { RouteMap } from '@/components/RouteMap';
 import { RunStreamChart } from '@/components/RunStreamChart';
 import {
   ActivityCorrectionPanel,
@@ -142,7 +142,7 @@ function RunDetailBody({ run, onChanged }: { run: RunDetail; onChanged: () => vo
       <section className="card" style={{ marginTop: '1rem' }}>
         <h2 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>Route</h2>
         {run.stream ? (
-          <RunRoute lat={run.stream.lat} lng={run.stream.lng} />
+          <RouteMap lat={run.stream.lat} lng={run.stream.lng} />
         ) : (
           <p className="muted small">No stream data for this run.</p>
         )}

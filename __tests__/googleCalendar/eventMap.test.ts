@@ -1,3 +1,4 @@
+import { athleteLocalToUtcISO } from '@/lib/time';
 import {
   mapSessionToEvent,
   mapRunToFuelingEvent,
@@ -656,5 +657,42 @@ describe('mapSessionToEvent — realized outcome', () => {
   it('leaves an unknown outcome exactly as before', () => {
     const ev = mapSessionToEvent({ ...planned, outcome: null });
     expect(ev.summary).toBe('🏃 Back-to-back day 1 — long — 19.4 km');
+  });
+});
+
+describe('mapSessionToEvent — a race in another time zone (MZY-670)', () => {
+  const race: PlannedSessionForEvent = {
+    ...base,
+    date: '2027-08-21',
+    description: 'Race — Ultramaratona Sergipe 70 km',
+    targetDistanceKm: 70,
+    targetHrCap: null,
+    targetSessionType: 'race',
+    startTime: '23:30',
+    startTimePriority: 'strong',
+    timeZone: 'America/Maceio',
+  };
+
+  it('keeps 23:30 in the race zone and ends after midnight on the next day', () => {
+    const e = mapSessionToEvent(race);
+    expect(e.start).toEqual({ dateTime: '2027-08-21T23:30:00', timeZone: 'America/Maceio' });
+    expect(e.end).toEqual({ dateTime: '2027-08-22T06:30:00', timeZone: 'America/Maceio' });
+  });
+
+  it('is the real start instant, 02:30Z, not five hours early', () => {
+    const e = mapSessionToEvent(race);
+    expect(athleteLocalToUtcISO(e.start.dateTime, e.start.timeZone as string)).toBe('2027-08-22T02:30:00.000Z');
+  });
+
+  it('wins over the sync zone, and a session without one still uses it', () => {
+    expect(mapSessionToEvent(race, { timeZone: 'Europe/Berlin' }).start.timeZone).toBe('America/Maceio');
+    expect(mapSessionToEvent({ ...race, timeZone: null }, { timeZone: 'Europe/Lisbon' }).start.timeZone).toBe('Europe/Lisbon');
+    expect(mapSessionToEvent({ ...race, timeZone: undefined }).start.timeZone).toBe(DEFAULT_TIME_ZONE);
+  });
+
+  it('puts the fueling companion in the same zone', () => {
+    const e = mapSessionToEvent(race);
+    const fuel = mapRunToFuelingEvent(race, e);
+    expect(fuel?.start.timeZone).toBe('America/Maceio');
   });
 });

@@ -10,6 +10,7 @@ import { join, relative } from 'path';
 /** Keys that are deliberately not in .env.example, each with the reason. */
 export const ALLOWED_UNDOCUMENTED: { match: RegExp; why: string }[] = [
   { match: /^NODE_ENV$/, why: 'set by Node, Next.js and the test runner, never by the operator' },
+  { match: /^PATH$/, why: 'the OS executable search path, read to find the claude binary the coach offers' },
   { match: /_AUTH_CODE$/, why: 'one-time OAuth code, passed as a CLI argument to the *:auth scripts' },
 ];
 

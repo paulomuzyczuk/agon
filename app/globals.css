@@ -1523,3 +1523,175 @@ a {
   margin: 0.4rem 0 0;
   padding-left: 1.1rem;
 }
+
+/* Route map (MZY-629): the map box of a run or ride, over the self-hosted tiles. */
+.route-map {
+  position: relative;
+  height: 340px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #14120f;
+}
+/* Two classes on purpose: MapLibre's own stylesheet sets `.maplibregl-map { position: relative }`
+   on the same element, and with equal specificity it won (the container collapsed to 0 px high
+   and the map was clipped away, MZY-629). */
+.route-map .route-map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.route-map-fit {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #c67139;
+  background: rgba(20, 18, 15, 0.82);
+  color: #f6a06b;
+  font: inherit;
+  font-size: 0.8rem;
+}
+/* Three classes: MapLibre's own attribution rules load after this file and tie on two. */
+.route-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
+  background: rgba(20, 18, 15, 0.82);
+  color: #a79c8a;
+}
+.route-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib a {
+  color: #f6a06b;
+}
+
+/* Gear page (MZY-689): one card per item, grouped by category; Figma "Agon · Sports", Section "Gear". */
+.gear-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+.gear-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.gear-group-label {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-hi);
+}
+.gear-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--raised);
+  border-radius: var(--radius-card);
+  padding: 1rem 1.1rem;
+}
+.gear-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.gear-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.gear-meta {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.gear-km {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  flex: none;
+}
+.gear-km-value {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.gear-km-unit {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.gear-wear {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.gear-wear-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--raised);
+  overflow: hidden;
+}
+.gear-wear-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.gear-wear-soon,
+.gear-wear-over {
+  background: var(--alert-hi);
+}
+.gear-wear-caption {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.gear-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: flex-start;
+  background: rgba(175, 68, 52, 0.22);
+  color: var(--alert-hi);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.gear-due-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--alert-hi);
+}
+.gear-retired {
+  border: 1px solid var(--raised);
+  border-radius: var(--radius-card);
+  padding: 0.85rem 1.1rem;
+}
+.gear-retired summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.gear-retired summary::-webkit-details-marker {
+  display: none;
+}
+.gear-retired-action {
+  color: var(--accent-hi);
+}
+.gear-retired[open] .gear-retired-action {
+  display: none;
+}
+.gear-retired .gear-group {
+  margin-top: 0.8rem;
+}

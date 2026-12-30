@@ -4,12 +4,13 @@ import { queuedActions, syncDot } from '@/lib/syncDot';
 const cat = (k: string) => CATEGORIES.find((c) => c.key === k)!;
 
 describe('bottom menu map', () => {
-  it('has Home, Sports, Body and Insights with the agreed sub-categories', () => {
+  it('has Home, Sports, Body, Insights and Coach with the agreed sub-categories', () => {
     expect(CATEGORIES.map((c) => c.key)).toEqual([
       'home',
       'sports',
       'body',
       'insights',
+      'coach',
     ]);
     expect(cat('sports').subs.map((s) => s.label)).toEqual([
       'Lift',
@@ -32,6 +33,7 @@ describe('bottom menu map', () => {
       'Run compliance',
     ]);
     expect(cat('home').subs).toEqual([]);
+    expect(cat('coach')).toMatchObject({ label: 'Coach', href: '/coach', subs: [] });
   });
 
   it('every page of the app belongs to exactly one sub-category', () => {
@@ -89,6 +91,13 @@ describe('navState', () => {
       category: 'insights',
       sub: 'run-compliance',
     });
+  });
+
+  it('lights Coach for its own screen, with no chip row', () => {
+    expect(navState('/coach')).toEqual({ visible: true, category: 'coach', sub: null });
+    expect(navState('/coach/anything')).toMatchObject({ category: 'coach' });
+    expect(navState('/coaching')).toMatchObject({ category: null });
+    expect(categoryHref(cat('coach'), null)).toBe('/coach');
   });
 
   it('keeps the bar on unknown pages with nothing highlighted', () => {

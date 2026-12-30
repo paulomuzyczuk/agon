@@ -26,8 +26,20 @@ describe('SleepEntryForm', () => {
 });
 
 describe('home sleep card', () => {
-  const base: HomeBrief = { date: '2031-06-02', planned: [], sleep: null, lastWeightDate: '2031-06-01', readiness: NO_READINESS, week: null, lastActivity: null, hint: null, knee: null };
-  const render = (b: HomeBrief) => renderToStaticMarkup(<HomeBriefView brief={b} illnesses={[]} hour={9} />);
+  const base: HomeBrief = {
+    date: '2031-06-02',
+    planned: [],
+    sleep: null,
+    lastWeightDate: '2031-06-01',
+    readiness: NO_READINESS,
+    week: null,
+    lastActivity: null,
+    hint: null,
+    knee: null,
+    race: null,
+  };
+  const render = (b: HomeBrief) =>
+    renderToStaticMarkup(<HomeBriefView brief={b} illnesses={[]} hour={9} />);
   it('shows hours and a stage bar for a staged night', () => {
     const out = render({
       ...base,
@@ -49,7 +61,15 @@ describe('home sleep card', () => {
   it('a night logged by hand says so and has no stage bar', () => {
     const out = render({
       ...base,
-      sleep: { date: '2031-06-02', minutes: 420, startAt: null, endAt: null, stages: null, manual: true, napMinutes: 0 },
+      sleep: {
+        date: '2031-06-02',
+        minutes: 420,
+        startAt: null,
+        endAt: null,
+        stages: null,
+        manual: true,
+        napMinutes: 0,
+      },
     });
     expect(out).toContain('7 h 00 min');
     expect(out).toContain('by hand');
@@ -58,7 +78,15 @@ describe('home sleep card', () => {
   it('says so when naps were taken today, separately from the night', () => {
     const out = render({
       ...base,
-      sleep: { date: '2031-06-02', minutes: 420, startAt: null, endAt: null, stages: null, manual: true, napMinutes: 30 },
+      sleep: {
+        date: '2031-06-02',
+        minutes: 420,
+        startAt: null,
+        endAt: null,
+        stages: null,
+        manual: true,
+        napMinutes: 30,
+      },
     });
     expect(out).toContain('7 h 00 min');
     expect(out).toContain('+ nap 0 h 30 min');

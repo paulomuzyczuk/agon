@@ -1,11 +1,12 @@
-// The bottom menu: four categories, each with sub-categories shown as a chip
-// row above the tab bar (Home · Sports · Body · Insights). Pure: which category
+// The bottom menu: five categories; four have sub-categories shown as a chip
+// row above the tab bar (Home · Sports · Body · Insights · Coach). Coach is a
+// single screen with no chips: its threads live inside the page. Pure: which category
 // and sub-category a path belongs to, where the bar is hidden, and where a tap
 // on a category goes (the sub-category last used there, else its first).
 // Hidden where the screen needs the whole height and the athlete's attention:
 // the live workout, its summary, the recorder and the login.
 
-export type CategoryKey = 'home' | 'sports' | 'body' | 'insights';
+export type CategoryKey = 'home' | 'sports' | 'body' | 'insights' | 'coach';
 
 export interface SubItem {
   key: string;
@@ -70,6 +71,7 @@ export const CATEGORIES: Category[] = [
       },
     ],
   },
+  { key: 'coach', label: 'Coach', href: '/coach', subs: [] },
 ];
 
 const HIDDEN_PREFIXES = ['/login', '/lift/session', '/lift/summary', '/record'];
@@ -91,6 +93,9 @@ export function navState(pathname: string): NavState {
     const sub = c.subs.find((s) => under(pathname, s.href));
     if (sub) return { visible: true, category: c.key, sub: sub.key };
   }
+  // A category that is one screen (Coach) owns its own path.
+  const single = CATEGORIES.find((c) => c.key !== 'home' && c.subs.length === 0 && under(pathname, c.href));
+  if (single) return { visible: true, category: single.key, sub: null };
   return { visible: true, category: null, sub: null };
 }
 

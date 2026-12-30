@@ -36,6 +36,8 @@ export interface CompletionClientConfig {
   apiKey?: string;
   /** Optional override, e.g. an AI-gateway or self-hosted base URL. */
   baseUrl?: string;
+  /** Ollama request timeout in ms (default 300000). Env: AGON_LLM_TIMEOUT_MS. */
+  timeoutMs?: number;
   /** `claude` executable for the claude-cli provider (default 'claude'). */
   claudeBin?: string;
 }
@@ -61,6 +63,10 @@ export function completionConfigFromEnv(
     model,
     apiKey: env.AGON_LLM_API_KEY || undefined,
     baseUrl: env.AGON_LLM_BASE_URL || undefined,
+    timeoutMs:
+      Number(env.AGON_LLM_TIMEOUT_MS) > 0
+        ? Number(env.AGON_LLM_TIMEOUT_MS)
+        : undefined,
     claudeBin: env.AGON_LLM_CLAUDE_BIN || undefined,
   };
 }

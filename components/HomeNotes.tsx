@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { HomeHintNote, KneeNote } from '@/lib/homeLift';
+import { raceNote, type HomeRace } from '@/lib/homeRace';
 import {
   dateLine,
   lastActivityText,
@@ -11,7 +12,13 @@ import {
 // The weekly-distance and last-activity notes of the home page (MZY-615), in the
 // Figma note style: a dot, a title, one muted line, a chip into the app.
 
-export function WeekNote({ week, today }: { week: WeekDistance; today: string }) {
+export function WeekNote({
+  week,
+  today,
+}: {
+  week: WeekDistance;
+  today: string;
+}) {
   const n = weekNote(week, today);
   const done = week.plannedKm > 0 && week.doneKm >= week.plannedKm;
   return (
@@ -28,7 +35,10 @@ export function WeekNote({ week, today }: { week: WeekDistance; today: string })
   );
 }
 
-const ACTIVITY_LINK: Record<LastActivity['kind'], { href: string; label: string }> = {
+const ACTIVITY_LINK: Record<
+  LastActivity['kind'],
+  { href: string; label: string }
+> = {
   run: { href: '/runs', label: 'Open Runs →' },
   ride: { href: '/rides', label: 'Open Rides →' },
   lift: { href: '/lift', label: 'Open Lift →' },
@@ -45,6 +55,29 @@ export function LastActivityNote({ activity }: { activity: LastActivity }) {
       <p className="note-text">{dateLine(activity.date)}</p>
       <Link href={chip.href} className="note-chip">
         {chip.label}
+      </Link>
+    </div>
+  );
+}
+
+export function RaceNote({ race }: { race: HomeRace }) {
+  const n = raceNote(race);
+  return (
+    <div className="note-card" data-testid="race-countdown">
+      <p className="note-title">
+        <span
+          className={`note-dot${race.phase === 'race_week' || race.phase === 'race_day' ? '' : ' ok'}`}
+          aria-hidden
+        />
+        {n.title}
+      </p>
+      {n.lines.map((line, i) => (
+        <p key={i} className="note-text">
+          {line}
+        </p>
+      ))}
+      <Link href="/run-compliance" className="note-chip">
+        Open the plan →
       </Link>
     </div>
   );
@@ -71,7 +104,10 @@ export function KneeNoteCard({ knee }: { knee: KneeNote }) {
   return (
     <div className="note-card" data-testid="knee-note">
       <p className="note-title">
-        <span className={`note-dot${knee.attention ? '' : ' ok'}`} aria-hidden />
+        <span
+          className={`note-dot${knee.attention ? '' : ' ok'}`}
+          aria-hidden
+        />
         {knee.title}
       </p>
       <p className="note-text">{knee.text}</p>

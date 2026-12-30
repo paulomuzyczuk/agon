@@ -52,12 +52,20 @@ async function main(): Promise<void> {
   const raw = JSON.parse(readFileSync(path, 'utf-8'));
   const goals = GoalsFileSchema.parse(raw);
 
+  const skipped: string[] = [];
   for (const g of goals) {
-    await upsertNutritionGoal(g);
+    if (!(await upsertNutritionGoal(g))) skipped.push(g.goalKey);
   }
+  if (skipped.length > 0)
+    // eslint-disable-next-line no-console
+    console.log(
+      `\nKept ${skipped.length} goal(s) changed by an applied Leonidas proposal, not overwritten: ${skipped.join(', ')}.\n` +
+        `To go back to the file's value, set source = 'seed' on that row and run this again.\n`,
+    );
   logger.info('nutrition goals seeded', {
     job: 'seed-nutrition-goals',
-    count: goals.length,
+    count: goals.length - skipped.length,
+    keptFromCoach: skipped.length,
     path,
   });
   // eslint-disable-next-line no-console

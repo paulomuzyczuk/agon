@@ -14,12 +14,12 @@ import {
 } from '@/lib/nav';
 import { syncDot, type SyncDot } from '@/lib/syncDot';
 
-// Bottom menu: four categories (Home · Sports · Body · Insights); inside a
+// Bottom menu: five categories (Home · Sports · Body · Insights · Coach); inside a
 // category a chip row above the bar lists its sub-categories. A tap on a
 // category opens the sub-category last used there. A dot on Home says
 // something is waiting to sync (accent) or was rejected (clay red) — the full
 // line is in the sync footer at the end of each page. Icons are the Agon set
-// (run, heart-rate, trend) and Lucide's "house", unmodified, at the set's 2.4
+// (run, heart-rate, trend) and Lucide's "house" and "message-circle", unmodified, at the set's 2.4
 // stroke, as the design system prescribes for anything outside its 28 icons.
 
 const ICONS: Record<CategoryKey, React.ReactNode> = {
@@ -44,6 +44,8 @@ const ICONS: Record<CategoryKey, React.ReactNode> = {
       <path d="M15.4 6h4.6v4.6" />
     </>
   ),
+  // Lucide "message-circle", unmodified, like the house.
+  coach: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
 };
 
 const STORAGE_KEY = 'agon.nav.last';

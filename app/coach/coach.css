@@ -1,0 +1,348 @@
+/* Coach (MZY-661): the chat with Leonidas, in the Agon brand. Tokens from app/globals.css. */
+.coach {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 18px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--nav-h) - 2px - env(safe-area-inset-bottom, 0px));
+}
+.coach-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.coach h1 {
+  margin: 2px 0;
+  font-size: 1.65rem;
+  line-height: 1.12;
+}
+.coach-head-actions {
+  display: flex;
+  gap: 14px;
+}
+.coach-link {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: var(--accent-hi);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.coach-link.danger {
+  color: var(--alert-hi);
+}
+.coach-empty {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.coach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.coach-msg {
+  max-width: 92%;
+  padding: 10px 14px;
+  border-radius: var(--radius-card);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.coach-msg p {
+  margin: 0;
+}
+.coach-msg.me {
+  align-self: flex-end;
+  background: rgba(198, 113, 57, 0.16);
+  border: 1px solid transparent;
+}
+.coach-msg.bot {
+  align-self: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.coach-msg.failed {
+  border-color: var(--alert);
+}
+.coach-msg.withheld {
+  border-style: dashed;
+}
+.coach-by {
+  margin-bottom: 4px !important;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.coach-thinking {
+  color: var(--muted);
+}
+.coach-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.coach-source {
+  background: var(--raised);
+  color: var(--accent-hi);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coach-note {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.coach-error {
+  margin: 10px 0 0;
+  color: var(--alert-hi);
+  font-size: 0.85rem;
+}
+.coach-composer {
+  position: sticky;
+  bottom: calc(var(--nav-h) + 2px + env(safe-area-inset-bottom, 0px));
+  margin-top: auto;
+  padding-top: 10px;
+  background: linear-gradient(to bottom, transparent, var(--bg) 14px);
+}
+.coach-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 8px 8px 8px 14px;
+}
+.coach-input-row textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+.coach-send {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-on);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.coach-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* Model picker */
+.coach-picker {
+  margin-bottom: 8px;
+  position: relative;
+}
+.coach-picker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 12px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.coach-kind {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.coach-kind.local {
+  background: rgba(143, 160, 115, 0.2);
+  color: var(--sage-hi);
+}
+.coach-kind.remote {
+  background: rgba(198, 113, 57, 0.2);
+  color: var(--accent-hi);
+}
+.coach-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 8px;
+}
+.coach-sheet ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.coach-model {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 8px 10px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.coach-model.on {
+  border-color: var(--accent);
+}
+.coach-model:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.coach-model-reason {
+  flex-basis: 100%;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.coach-usage {
+  margin: 6px 10px 2px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.coach-warn {
+  margin: 6px 2px 0;
+  font-size: 0.74rem;
+  color: var(--accent-hi);
+}
+/* Threads */
+.coach-threads {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.coach-threads-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.coach-threads ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.coach-threads li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px dashed var(--border);
+}
+.coach-threads li.on .coach-thread {
+  color: var(--accent-hi);
+}
+.coach-thread {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: none;
+  border: 0;
+  padding: 8px 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+.coach-thread > span:first-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coach-prop {
+  margin-top: 10px;
+  padding: 12px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.coach-prop.applied {
+  border-color: var(--good, var(--accent));
+}
+.coach-prop.dismissed,
+.coach-prop.stale {
+  opacity: 0.8;
+}
+.coach-prop-title {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.coach-prop-changes {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+.coach-prop-reason {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+}
+.coach-prop-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+.coach-apply {
+  background: var(--accent);
+  color: #14120f;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-weight: 700;
+  min-height: 40px;
+}
+.coach-apply:disabled {
+  opacity: 0.5;
+}
+/* The answer keeps its line breaks: a dropped-proposal note sits on its own line. */
+.coach-text {
+  white-space: pre-line;
+}

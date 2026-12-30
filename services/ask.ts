@@ -137,7 +137,7 @@ export function askClientFromEnv(
   return { client: getCompletionClient({ ...config, model }), model };
 }
 
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const t = setTimeout(
       () =>

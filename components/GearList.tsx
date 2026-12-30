@@ -1,68 +1,78 @@
-'use client';
-
 import type { GearMileageItem } from '@/lib/rideMarts';
+import { gearMeta, groupGear, wearOf } from '@/lib/gear';
 
-// Gear mileage table — total km per shoe/bike/etc., summed across runs and
-// rides (services/marts/gear.ts). First gear-facing page in the app; no
-// direct prior art to mirror.
+// The Gear page body (MZY-689, Figma "Agon · Sports", Section "Gear"): one card per item, grouped
+// by category. The distance is the card's one Caprasimo number; brand and activity count are
+// muted; a shoe has a thin wear bar against its replacement distance; due maintenance is an alert
+// chip, shown only when something is due. Retired gear is collapsed under its own row. Presentational
+// (no hooks), so it renders the same in tests and in the app; styles are the .gear-* rules.
 
-const AXIS = '#82796a';
+function WearBar({ item }: { item: GearMileageItem }) {
+  const wear = wearOf(item.totalKm, item.replaceAfterKm);
+  if (!wear || item.replaceAfterKm === null) return null;
+  return (
+    <div className="gear-wear" data-testid="gear-wear">
+      <div className="gear-wear-track" role="presentation">
+        <div
+          className={`gear-wear-fill gear-wear-${wear.state}`}
+          style={{ width: `${wear.fillPercent.toFixed(1)}%` }}
+        />
+      </div>
+      <span className="gear-wear-caption">
+        {wear.percent}% of {item.replaceAfterKm} km
+      </span>
+    </div>
+  );
+}
 
-const CATEGORY_LABEL: Record<string, string> = {
-  shoe: 'Shoe',
-  bike: 'Bike',
-  hrm: 'HRM',
-  watch: 'Watch',
-  wristband: 'Wristband',
-  other: 'Other',
-};
+function GearCard({ item }: { item: GearMileageItem }) {
+  return (
+    <div className="gear-card" data-testid="gear-card">
+      <div className="gear-info">
+        <p className="gear-name">{item.name}</p>
+        <p className="gear-meta">{gearMeta(item.category, item.brand, item.activityCount)}</p>
+        <WearBar item={item} />
+        {item.dueMaintenanceTasks.length > 0 && (
+          <span className="gear-due" data-testid="gear-due">
+            <span className="gear-due-dot" aria-hidden />
+            Due: {item.dueMaintenanceTasks.join(', ')}
+          </span>
+        )}
+      </div>
+      <p className="gear-km">
+        <span className="gear-km-value">{item.totalKm === null ? '—' : Math.round(item.totalKm)}</span>
+        <span className="gear-km-unit">km</span>
+      </p>
+    </div>
+  );
+}
 
 export function GearList({ gear }: { gear: GearMileageItem[] }) {
-  if (gear.length === 0) {
-    return <p style={{ color: AXIS }}>No gear yet.</p>;
-  }
-
+  if (gear.length === 0) return <p className="muted">No gear yet.</p>;
+  const { groups, retired } = groupGear(gear);
   return (
-    <table
-      className="gear-table"
-      style={{ width: '100%', borderCollapse: 'collapse' }}
-    >
-      <thead>
-        <tr style={{ textAlign: 'left', color: AXIS, fontSize: '0.8rem' }}>
-          <th style={{ padding: '0.4rem 0.5rem 0.4rem 0' }}>Name</th>
-          <th>Category</th>
-          <th>Brand</th>
-          <th style={{ textAlign: 'right' }}>Total km</th>
-          <th style={{ textAlign: 'right' }}>Activities</th>
-        </tr>
-      </thead>
-      <tbody>
-        {gear.map((g) => (
-          <tr
-            key={g.gearId}
-            style={{
-              opacity: g.retired ? 0.55 : 1,
-              borderTop: '1px solid #2a251e',
-            }}
-          >
-            <td style={{ padding: '0.5rem 0.5rem 0.5rem 0' }}>
-              {g.name}
-              {g.retired && <span className="muted small"> (retired)</span>}
-              {g.dueMaintenanceTasks.length > 0 && (
-                <div className="small" style={{ color: '#e0a030' }}>
-                  ⚠️ Due: {g.dueMaintenanceTasks.join(', ')}
-                </div>
-              )}
-            </td>
-            <td>{CATEGORY_LABEL[g.category] ?? g.category}</td>
-            <td>{g.brand ?? '—'}</td>
-            <td style={{ textAlign: 'right' }}>
-              {g.totalKm != null ? g.totalKm.toFixed(1) : '—'}
-            </td>
-            <td style={{ textAlign: 'right' }}>{g.activityCount}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="gear-page">
+      {groups.map((g) => (
+        <section key={g.key} className="gear-group" aria-label={g.label}>
+          <h2 className="gear-group-label">{g.label}</h2>
+          {g.items.map((item) => (
+            <GearCard key={item.gearId} item={item} />
+          ))}
+        </section>
+      ))}
+      {retired.length > 0 && (
+        <details className="gear-retired" data-testid="gear-retired">
+          <summary>
+            <span>Retired gear ({retired.length})</span>
+            <span className="gear-retired-action">Show</span>
+          </summary>
+          <div className="gear-group">
+            {retired.map((item) => (
+              <GearCard key={item.gearId} item={item} />
+            ))}
+          </div>
+        </details>
+      )}
+    </div>
   );
 }

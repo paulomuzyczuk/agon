@@ -10,10 +10,17 @@ import type { MealTemplateSpec } from '../lib/mealTemplates';
  * Upsert one meal template + its items, idempotent on template name. Replaces
  * the item list wholesale on re-seed (simplest correct behavior for a small,
  * hand-curated set — matches how scripts/seed-planned-sessions.ts treats its
- * program-derived rows: the seed file is the source of truth).
+ * program-derived rows: the seed file is the source of truth). Returns false when the
+ * template was skipped because the coach changed it.
  */
-export async function upsertMealTemplate(spec: MealTemplateSpec): Promise<void> {
-  await withTransaction(async (client) => {
+export async function upsertMealTemplate(spec: MealTemplateSpec): Promise<boolean> {
+  return withTransaction(async (client) => {
+    // A template an applied Leonidas proposal changed (MZY-662) is kept, not re-seeded over.
+    const kept = await client.query(
+      `SELECT 1 FROM public.meal_templates WHERE name = $1 AND coach_edited_at IS NOT NULL`,
+      [spec.name],
+    );
+    if (kept.rows.length > 0) return false;
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO public.meal_templates (name, context, block, notes)
        VALUES ($1,$2,$3,$4)
@@ -45,6 +52,7 @@ export async function upsertMealTemplate(spec: MealTemplateSpec): Promise<void> 
       );
       order += 1;
     }
+    return true;
   });
 }
 

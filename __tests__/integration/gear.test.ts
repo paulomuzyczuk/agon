@@ -3,6 +3,7 @@ import { query, closeDbPool } from '@/services/db';
 import { upsertGear, resolveLocalGear, linkRunGear } from '@/services/gear';
 import { localGearId, hrmForDate } from '@/lib/gear';
 import { upsertRun } from '@/services/strava/ingest';
+import { gearMileage } from '@/services/marts/gear';
 import type { RunRecord } from '@/lib/types';
 
 // Integration lane — requires a live local Postgres with migrations applied:
@@ -134,5 +135,34 @@ describe('run_gear linking', () => {
     // Linking again is idempotent — still two rows.
     await linkRunGear(id, shoeId);
     expect(await gearIdsForRun()).toHaveLength(2);
+  });
+});
+
+describe('wear limit on the gear page (MZY-689)', () => {
+  const SHOE = { gear_id: 'zz-wear-shoe', name: 'zz Wear Shoe', category: 'shoe' };
+  const BIKE = { gear_id: 'zz-wear-bike', name: 'zz Wear Bike', category: 'bike' };
+  const wipe = () => query(`DELETE FROM public.gear WHERE gear_id LIKE 'zz-wear-%'`);
+  beforeEach(wipe);
+  afterAll(wipe);
+
+  const add = (g: { gear_id: string; name: string; category: string }, replace: number | null) =>
+    query(
+      `INSERT INTO public.gear (gear_id, name, source, category, replace_after_km) VALUES ($1,$2,'local',$3,$4)`,
+      [g.gear_id, g.name, g.category, replace],
+    );
+  const find = async (id: string) => (await gearMileage()).find((g) => g.gearId === id);
+
+  it('gives a shoe the 700 km default, its own number when set, and a bike none', async () => {
+    await add(SHOE, null);
+    await add(BIKE, 900);
+    expect((await find(SHOE.gear_id))?.replaceAfterKm).toBe(700);
+    expect((await find(BIKE.gear_id))?.replaceAfterKm).toBeNull();
+    await query(`UPDATE public.gear SET replace_after_km = 550 WHERE gear_id = $1`, [SHOE.gear_id]);
+    expect((await find(SHOE.gear_id))?.replaceAfterKm).toBe(550);
+  });
+
+  it('refuses a zero or negative replacement distance', async () => {
+    await expect(add(SHOE, 0)).rejects.toThrow(/replace_after_km/);
+    await expect(add(SHOE, -10)).rejects.toThrow(/replace_after_km/);
   });
 });

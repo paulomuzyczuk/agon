@@ -1,8 +1,11 @@
 import { query } from './db';
-import type { HomeBrief } from '../lib/homeBrief';
+import type { HomeBrief, SleepNight } from '../lib/homeBrief';
 import { getReadiness } from './homeReadiness';
 import { getLastActivity, getWeekDistance } from './homeWeek';
 import { getHintNote, getKneeNote } from './homeLift';
+import { nextGoalRace } from './goalRaces';
+import { logger } from './logger';
+import { buildHomeRace } from '../lib/homeRace';
 
 // Read side of the home page (MZY-615): what the plan says for the athlete's
 // local day, whether last night's sleep arrived and when weight was last logged.
@@ -14,9 +17,50 @@ function daysBefore(dateISO: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+interface NightRow {
+  date: string;
+  minutes: string;
+  start_at: string | null;
+  end_at: string | null;
+  deep: string | null;
+  light: string | null;
+  rem: string | null;
+  manual: boolean;
+}
+
+/** The newest night as the brief reports it; stages only when the source has all three. */
+function toSleepNight(night: NightRow, napMinutes: number): SleepNight {
+  const staged = night.deep != null && night.light != null && night.rem != null;
+  return {
+    date: night.date,
+    minutes: Number(night.minutes),
+    startAt: night.start_at ? new Date(night.start_at).toISOString() : null,
+    endAt: night.end_at ? new Date(night.end_at).toISOString() : null,
+    stages: staged
+      ? {
+          deep: Number(night.deep),
+          light: Number(night.light),
+          rem: Number(night.rem),
+        }
+      : null,
+    manual: night.manual,
+    napMinutes,
+  };
+}
+
 export async function getHomeBrief(date: string): Promise<HomeBrief> {
   const since = daysBefore(date, 1);
-  const [planned, weight, sleep, naps, readiness, week, lastActivity, knee] = await Promise.all([
+  const [
+    planned,
+    weight,
+    sleep,
+    naps,
+    readiness,
+    week,
+    lastActivity,
+    knee,
+    nextRace,
+  ] = await Promise.all([
     query<{
       session_kind: string;
       description: string | null;
@@ -67,6 +111,13 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
     getWeekDistance(date),
     getLastActivity(date),
     getKneeNote(date),
+    // A failed race read must not blank the whole Home: no countdown, everything else stays.
+    nextGoalRace(date, ['A']).catch((err) => {
+      logger.warn('home: next race unavailable', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return null;
+    }),
   ]);
   const plannedToday = planned.rows.map((r) => ({
     kind: r.session_kind,
@@ -76,22 +127,11 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
   }));
   const hint = await getHintNote(date, plannedToday);
   const night = sleep.rows[0];
-  const staged = night && night.deep != null && night.light != null && night.rem != null;
   return {
     date,
     planned: plannedToday,
     sleep: night
-      ? {
-          date: night.date,
-          minutes: Number(night.minutes),
-          startAt: night.start_at ? new Date(night.start_at).toISOString() : null,
-          endAt: night.end_at ? new Date(night.end_at).toISOString() : null,
-          stages: staged
-            ? { deep: Number(night.deep), light: Number(night.light), rem: Number(night.rem) }
-            : null,
-          manual: night.manual,
-          napMinutes: Number(naps.rows[0]?.minutes ?? 0),
-        }
+      ? toSleepNight(night, Number(naps.rows[0]?.minutes ?? 0))
       : null,
     lastWeightDate: weight.rows[0]?.last ?? null,
     readiness,
@@ -99,5 +139,6 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
     lastActivity,
     hint,
     knee,
+    race: nextRace ? buildHomeRace(date, nextRace) : null,
   };
 }

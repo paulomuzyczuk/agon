@@ -36,6 +36,7 @@ describe('syncSteps', () => {
       'be:backfill',
       'fueling:backfill',
       'tl:backfill',
+      'races:settle',
       'rp:backfill',
       'rp:snapshot',
     ]);
@@ -56,6 +57,9 @@ describe('syncSteps', () => {
     expect(at('tl:backfill')).toBeGreaterThan(at('re:backfill-rides'));
     expect(at('rp:backfill')).toBeGreaterThan(at('be:backfill'));
     expect(at('rp:snapshot')).toBeGreaterThan(at('rp:backfill')); // snapshot what was just refreshed
+    // The race run must be ingested before the race is matched to it.
+    expect(at('races:settle')).toBeGreaterThan(at('strava:sync'));
+    expect(at('races:settle')).toBeGreaterThan(at('gh:sync'));
   });
 
   it('derives after ingest, so new rows are included', () => {

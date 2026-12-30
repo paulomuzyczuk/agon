@@ -9,9 +9,31 @@ tokens, secrets or personal data here.
 | Layer | Where | Notes |
 |---|---|---|
 | Owner's decisions | the gym-companion build plan (outside the repo: `~/Documents/agon-gym-companion-build-plan.md`), section 1 | Override everything below. E.g. timer: **no sound, no vibration, no screen flash**, blinks 3× at zero then counts up; screen stays awake; weight steps ±1 kg, long-press ±2.5; physio only Mon/Wed/Fri until the marathon (2027-04-18). |
-| Figma frames | file key + node ids are in the build plan (outside the repo; ask the owner). Read with the Figma MCP (`create_session`, `get_metadata`, `get_screenshot`, `get_design_context`). 390×844 mobile frames: Today, Session overview, Log a set, Rest timer, Timed set, Summary, Home physio, Exercise history. | The bottom tab bar in the frames is illustrative; the app reaches pages from the home tiles. Frame 07 still has a "Daily" section: folded into the Mon/Wed/Fri list by decision. |
+| Figma frames | one file per app section, see "Figma structure" below; file key + node ids are in the build plan (outside the repo; ask the owner). Read with the Figma MCP (`create_session`, `get_metadata`, `get_screenshot`, `get_design_context`). 390×844 mobile frames: Today, Session overview, Log a set, Rest timer, Timed set, Summary, Home physio, Exercise history. | The bottom tab bar in the frames is illustrative; the app reaches pages from the home tiles. Frame 07 still has a "Daily" section: folded into the Mon/Wed/Fri list by decision. |
 | Brand design system | `design_system/v.1/` (**local, gitignored**): `readme.md` (voice, visual foundations, iconography, components), `tokens/*.css`, `guidelines/*.html`, `components/`, `ui_kits/mobile/` (has a Lifting screen), `SKILL.md` (agon-design). | "Organic + Agon". |
 | Code today | `app/globals.css` (tokens), `app/lift/lift.css`, `components/lift/` | |
+
+## Figma structure: one file per section of the app
+
+The bottom menu has five sections (Home, Sports, Body, Insights, Coach), and each gets **its own
+Figma file** under the Agon project, named "Agon · <Section>". Inside a file:
+
+- One page, named after the section ("Sports").
+- Each sub-section (a chip of the menu: Lift, Run, Ride, Record, Gear...) is a **Figma Section**
+  on that page, named after the sub-section ("Gear"). It holds that sub-section's mobile frames
+  (390x844, one per state worth discussing) and a notes card beside them: what changes, what
+  data the frame shows, what was left out on purpose, and the open questions.
+- Frames use the brand tokens (the "Resolved conflict" palette below), real names and numbers from
+  the running app, and are drawn before the code. The owner approves the frame; then it is built,
+  and `design-parity-review` compares the result against it.
+
+Where things live: the Home file is the existing "Agon · App". A section's file is created the
+first time one of its sub-sections is designed, not before (no empty files). File keys and the
+Figma plan key are not in the repo: they are in the owner's build plan and in Claude's memory
+(see the `figma-agon-files` note). When designing a sub-section: open its section's file, add a
+Figma Section named after the sub-section, never a new file per page. The Figma API cannot place a
+new file in a named project: it lands in Drafts and the owner moves it under Agon (or passes the
+project URL so `create_new_file` can set `projectId`).
 
 ## Resolved conflict — the app follows the brand design system
 
@@ -47,5 +69,10 @@ shell (needs an APK rebuild) are not yet in the brand; there is no light theme.
 ## Intentional deviations (do not re-report)
 
 - Summary is `/lift/summary?id=` instead of `/lift/summary/[id]` (offline precache).
-- The bottom menu is Home · Sports · Body · Insights, with a chip row of sub-categories above it (Sports: Lift, Run, Ride, Record, Gear · Body: Health, Nutrition, Wellness, Body comp · Insights: Training load, Race predictions, Relative effort, Run compliance). It is hidden in the live workout, its summary, the recorder and the login. The sync status ("Synced … Sync now · Export") is a footer at the end of each page, above the menu, with a dot on Home when something is queued (accent) or failed (clay red).
+- The bottom menu is Home · Sports · Body · Insights · Coach (MZY-661: five equal tabs, Coach last, no chip row: its threads open inside the page), with a chip row of sub-categories above it (Sports: Lift, Run, Ride, Record, Gear · Body: Health, Nutrition, Wellness, Body comp · Insights: Training load, Race predictions, Relative effort, Run compliance). It is hidden in the live workout, its summary, the recorder and the login. The sync status ("Synced … Sync now · Export") is a footer at the end of each page, above the menu, with a dot on Home when something is queued (accent) or failed (clay red).
 - Physio has no separate "Daily" section (one Mon/Wed/Fri list).
+- The route on the run and ride detail pages is a real map (MZY-629), not the flat shape the
+  design system's readme specifies ("flat shapes, no map tile"): the owner decided it
+  2026-12-27. Warm near-black ground, terracotta `#c67139` line, sage start, clay-red finish,
+  street, water and place names in Noto Sans (self-hosted, no icons). The flat line (`components/RunRoute.tsx`) is the fallback outside the
+  installed region. The Figma Home file has no frame for it.
