@@ -2,7 +2,7 @@
 
 Pushes your `planned_sessions` (from `lib/training/trainingProgram.ts` — see
 [`training-program.md`](training-program.md)) to two dedicated Google
-Calendars: "Agon Training" and an as-yet-dormant "Agon Meals", so your
+Calendars: "Agon Training" and "Agon Meals", so your
 program shows up alongside the rest of your calendar with per-session
 detail (sets × reps for lifts, interval structure for quality runs) and,
 if you've set up route suggestions, clickable route links on run events.
@@ -120,3 +120,30 @@ ORS), `gcal:sync` automatically attaches 3 diverse suggested routes to each
 run event with a distance target, as clickable Google Maps links. Also set
 `AGON_HOME_LAT`/`AGON_HOME_LNG` (your home address, geocoded once — this is
 PII, keep it in `.env.local` only) so route generation has a start point.
+
+## The Meals calendar follows your meal templates
+
+`pnpm gcal:sync-meals` writes five standing daily events to "Agon Meals"
+(breakfast 08:00, lunch 12:30, snack 16:30, dinner 19:00, post-workout 22:15;
+times and titles are constants in `services/mealCalendar/slots.ts`). Each
+event's description lists that slot's items (`food ×quantity`) from your meal
+templates with context `cut_day`: the one named "... Option A" is **Primary**,
+"... Option B" is **Secondary**. Other contexts stay off the calendar. Edit a
+template (by hand, or by applying a Leonidas proposal) and re-run the command.
+
+- `pnpm gcal:sync-meals --dry-run` prints the planned change per slot and writes
+  nothing.
+- Idempotent: if nothing differs it makes no Calendar call. A template change is
+  one update of the matching event.
+- Hand edits win: each event carries a private marker with a fingerprint of
+  what Agon last pushed (title, notes, time of day, recurrence). If the event
+  no longer matches it you changed it in Calendar, and the sync leaves it alone.
+  To hand control back, delete the event and re-run.
+- A slot with no items in either template is not created, and an existing event
+  is left as it is (the sync never deletes).
+- The series ends on `MEAL_RECURRENCE_END_DATE` in `services/mealCalendar/slots.ts`
+  (2027-03-31). Change it and re-run to extend; a hand-edited event keeps its
+  own end.
+- Events made by the old `sync:meal-calendar` script are adopted once instead
+  of duplicated. If you delete an Agon-made event by hand, the next run
+  recreates it.

@@ -132,3 +132,48 @@ export async function getMealTemplate(
     })),
   };
 }
+
+/** Every template of one context with its items in order (macros left to getMealTemplate). */
+export async function listMealTemplatesByContext(context: string): Promise<
+  {
+    name: string;
+    items: { mealSlot: string; foodName: string; quantity: number }[];
+  }[]
+> {
+  const { rows } = await query<{
+    name: string;
+    meal_slot: string | null;
+    food_name: string | null;
+    quantity: string | null;
+  }>(
+    `SELECT t.name, mti.meal_slot, f.name AS food_name, mti.quantity
+       FROM public.meal_templates t
+       LEFT JOIN public.meal_template_items mti ON mti.meal_template_id = t.id
+       LEFT JOIN public.foods f ON f.id = mti.food_id
+      WHERE t.context = $1
+      ORDER BY t.name, mti.item_order`,
+    [context],
+  );
+  const byName = new Map<
+    string,
+    {
+      name: string;
+      items: { mealSlot: string; foodName: string; quantity: number }[];
+    }
+  >();
+  for (const r of rows) {
+    let t = byName.get(r.name);
+    if (!t) {
+      t = { name: r.name, items: [] };
+      byName.set(r.name, t);
+    }
+    if (r.meal_slot && r.food_name && r.quantity !== null) {
+      t.items.push({
+        mealSlot: r.meal_slot,
+        foodName: r.food_name,
+        quantity: Number(r.quantity),
+      });
+    }
+  }
+  return [...byName.values()];
+}

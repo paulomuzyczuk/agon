@@ -88,9 +88,8 @@ claude.ai` and the service re-checks at send time. The usage limit is surfaced, 
   `meal_templates.coach_edited_at` mark what the coach changed; `upsertNutritionGoal` and
   `upsertMealTemplate` skip those rows (and the seed scripts say so). Anything new that
   overwrites seeded data needs the same guard.
-- **The Meals calendar is not driven by templates.** Its standing events come from
-  constants in `scripts/mealCalendarSlots.ts`; an applied meal change does not touch it
-  and the card says so. Do not claim otherwise.
+- **The Meals calendar follows the `cut_day` templates, but only through `pnpm gcal:sync-meals`.**
+  Apply changes the template, not Calendar; the card says so. Do not claim Apply updates Calendar.
 - **The prompt must fit Ollama's 4096-token window.** The persona prompt is ~2.8k chars
   and the input is capped at `COACH_PROMPT_BUDGET_CHARS` (7000); the data yields to the
   excerpts (`NOTES_MIN_CHARS`). Raise `num_ctx` before raising a cap; a prompt over

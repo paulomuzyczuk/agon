@@ -18,6 +18,7 @@ export {
   insertEvent,
   patchEvent,
   deleteEvent,
+  listAllEvents,
   GoogleCalendarRateLimitError,
   GoogleCalendarNotFoundError,
 } from './client';

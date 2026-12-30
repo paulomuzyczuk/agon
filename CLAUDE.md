@@ -165,7 +165,8 @@ ride fueling/hydration model, route builder (OpenRouteService), Relative Effort
 
 Agon syncs to **dedicated calendars, never the athlete's primary one**:
 "Agon Training" (planned running + lifting sessions) and "Agon Meals"
-(nutrition plan). Before creating or editing any Agon-originated event,
+(nutrition plan, generated from the `cut_day` meal templates by
+`pnpm gcal:sync-meals`; hand edits win there too). Before creating or editing any Agon-originated event,
 resolve the calendar ID via `list_calendars` — don't assume the primary
 calendar. Match the existing house style (see any live event on "Agon
 Training" for a concrete example): emoji-prefixed title (e.g. "🏃 Long
