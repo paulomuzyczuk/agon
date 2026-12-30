@@ -3,10 +3,12 @@ import { closeDbPool } from '../services/db';
 import { logger } from '../services/logger';
 import {
   deriveMovingFlags,
+  DEFAULT_STOP_SPEED_MPS,
+} from '../lib/movingTimeDerive';
+import {
   compareMovingFlags,
   compareConfirmedStops,
-  DEFAULT_STOP_SPEED_MPS,
-} from '../lib/movingTime';
+} from '../lib/movingTimeCompare';
 import { loadDistanceStreams } from '../services/bestEfforts';
 import { updateDerivedMoving, type StreamSource } from '../services/runStreams';
 
@@ -40,10 +42,15 @@ function pct(n: number, d: number): string {
 async function main(): Promise<void> {
   loadEnv();
   const { write } = parseArgs(process.argv.slice(2));
-  logger.info('starting derived-moving backfill', { job: 'derived-moving', write });
+  logger.info('starting derived-moving backfill', {
+    job: 'derived-moving',
+    write,
+  });
 
   const streams = await loadDistanceStreams();
-  const groundTruth = streams.filter((s) => s.moving && s.moving.length === s.timeS.length);
+  const groundTruth = streams.filter(
+    (s) => s.moving && s.moving.length === s.timeS.length,
+  );
 
   const out: string[] = [];
   out.push('');
@@ -51,8 +58,12 @@ async function main(): Promise<void> {
     `Distance-bearing streams: ${streams.length}  (${groundTruth.length} with real Strava moving data)`,
   );
   out.push('');
-  out.push(`Threshold sweep vs Strava ground truth (aggregated across all ${groundTruth.length} ground-truth runs):`);
-  out.push('  m/s   sample-acc   stop-recall   stop-precision   f1     real-stops  derived-stops');
+  out.push(
+    `Threshold sweep vs Strava ground truth (aggregated across all ${groundTruth.length} ground-truth runs):`,
+  );
+  out.push(
+    '  m/s   sample-acc   stop-recall   stop-precision   f1     real-stops  derived-stops',
+  );
 
   let best: { threshold: number; f1: number } | null = null;
   for (const threshold of CANDIDATE_THRESHOLDS_MPS) {
@@ -66,7 +77,9 @@ async function main(): Promise<void> {
     let matchedDerived = 0;
 
     for (const s of groundTruth) {
-      const derived = deriveMovingFlags(s.timeS, s.distanceM, { stopSpeedMps: threshold });
+      const derived = deriveMovingFlags(s.timeS, s.distanceM, {
+        stopSpeedMps: threshold,
+      });
       if (!derived) continue;
       const cmp = compareMovingFlags(derived, s.moving!);
       if (cmp) {
@@ -85,7 +98,10 @@ async function main(): Promise<void> {
     const total = tp + tn + fp + fn;
     const recall = realStops > 0 ? matchedReal / realStops : 0;
     const precision = derivedStops > 0 ? matchedDerived / derivedStops : 0;
-    const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+    const f1 =
+      precision + recall > 0
+        ? (2 * precision * recall) / (precision + recall)
+        : 0;
     if (!best || f1 > best.f1) best = { threshold, f1 };
 
     out.push(
@@ -109,7 +125,8 @@ async function main(): Promise<void> {
       skipped++;
       continue;
     }
-    if (write) await updateDerivedMoving(s.runId, s.source as StreamSource, derived);
+    if (write)
+      await updateDerivedMoving(s.runId, s.source as StreamSource, derived);
     written++;
   }
 
@@ -126,7 +143,11 @@ async function main(): Promise<void> {
 
 main()
   .catch((err) => {
-    logger.error('derived-moving backfill failed', { job: 'derived-moving' }, err);
+    logger.error(
+      'derived-moving backfill failed',
+      { job: 'derived-moving' },
+      err,
+    );
     process.exitCode = 1;
   })
   .finally(() => closeDbPool());
