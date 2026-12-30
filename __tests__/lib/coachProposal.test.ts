@@ -1,3 +1,4 @@
+import type { CoachExcerpt } from '@/lib/coach';
 import {
   conflictNote,
   restNote,
@@ -43,9 +44,22 @@ const flu: ActiveConditions = {
   ],
   injuries: [],
 };
-const excerptsSent = [
-  { page: 'zz/deload', text: 'Cut the long run to 12 km in a hold-back week.' },
+const excerptsSent: CoachExcerpt[] = [
+  {
+    id: 'E1',
+    text: 'Cut the long run to 12 km in a hold-back week.',
+    sources: [
+      {
+        work: 'zz-book',
+        authors: 'Zz & Yy',
+        year: 2001,
+        title: 'The Zz Book of Training',
+        pages: ['12-14'],
+      },
+    ],
+  },
 ];
+const SOURCE_LINE = 'Zz & Yy (2001), The Zz Book of Training, pp. 12-14';
 const supportingTexts = [
   'Cut the long run to 12 km in a hold-back week.',
   'S1 | 10 km',
@@ -58,8 +72,8 @@ const draft = (over: Partial<PlanProposalDraft> = {}): PlanProposalDraft => ({
   date: null,
   targetDistanceKm: 12,
   note: null,
-  reason: 'The vault suggests a shorter long run in a hold-back week.',
-  sources: ['zz/deload'],
+  reason: 'The sources suggest a shorter long run in a hold-back week.',
+  sources: ['E1'],
   ...over,
 });
 
@@ -74,7 +88,7 @@ const check = (d: PlanProposalDraft, conditions = none, today = '2031-06-02') =>
   });
 
 describe('validatePlanProposal', () => {
-  it('accepts a lowered distance that is in the data, with a sent page as evidence, and spells out before and after', () => {
+  it('accepts a lowered distance that is in the data, with a sent excerpt as evidence, and spells out before and after', () => {
     const v = check(draft());
     expect(v).toMatchObject({
       ok: true,
@@ -84,7 +98,7 @@ describe('validatePlanProposal', () => {
         from: { date: '2031-06-07', targetDistanceKm: 20 },
         to: { date: '2031-06-07', targetDistanceKm: 12 },
         patch: { targetDistanceKm: 12 },
-        sources: ['zz/deload'],
+        sources: [SOURCE_LINE],
         conflict: null,
       },
     });
@@ -110,7 +124,7 @@ describe('validatePlanProposal', () => {
     });
   });
 
-  it('refuses a distance that is not written in the data or the vault pages', () => {
+  it('refuses a distance that is not written in the data or the sources', () => {
     const v = check(
       draft({ targetDistanceKm: 13, reason: 'A shorter long run helps.' }),
     );
@@ -142,12 +156,12 @@ describe('validatePlanProposal', () => {
     });
   });
 
-  it('refuses a proposal with no cited page that was sent', () => {
+  it('refuses a proposal that names no source that was used', () => {
     expect(check(draft({ sources: [] }))).toMatchObject({
       ok: false,
-      reason: 'it cites no vault page that was sent',
+      reason: 'it names no source that was used',
     });
-    expect(check(draft({ sources: ['zz/invented'] }))).toMatchObject({
+    expect(check(draft({ sources: ['E9'] }))).toMatchObject({
       ok: false,
     });
   });
@@ -311,7 +325,7 @@ describe('validatePlanProposal with a goal race (MZY-670)', () => {
         session: 'S1',
         targetDistanceKm: null,
         date: '2031-06-06',
-        reason: 'The vault suggests a shorter long run in a hold-back week.',
+        reason: 'The sources suggest a shorter long run in a hold-back week.',
       }),
     );
     expect(v).toMatchObject({

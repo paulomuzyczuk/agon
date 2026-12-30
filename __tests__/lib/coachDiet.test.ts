@@ -9,6 +9,7 @@ import {
   type GoalProposalDraft,
   type MealProposalDraft,
 } from '@/lib/coachDiet';
+import type { CoachExcerpt } from '@/lib/coach';
 import { coachAnswerSchema, validateProposal } from '@/lib/coachProposal';
 import { formatDietContext } from '@/lib/coachContext';
 
@@ -51,9 +52,18 @@ const targets = (health = none): DietTargets => ({
   ],
   health,
 });
-const excerptsSent = [
+const excerptsSent: CoachExcerpt[] = [
   {
-    page: 'zz/fuel',
+    id: 'E1',
+    sources: [
+      {
+        work: 'zz-book',
+        authors: 'Zz & Yy',
+        year: 2001,
+        title: 'The Zz Book of Training',
+        pages: ['12-14'],
+      },
+    ],
     text: 'Raise intake to 2500 kcal in a heavy week. Add oats at breakfast, 2 servings.',
   },
 ];
@@ -71,8 +81,8 @@ const goal = (over: Partial<GoalProposalDraft> = {}): GoalProposalDraft => ({
   kind: 'nutrition_goal',
   goalKey: 'zz_kcal_min',
   value: 2500,
-  reason: 'The vault supports more energy in a heavy week.',
-  sources: ['zz/fuel'],
+  reason: 'The sources support more energy in a heavy week.',
+  sources: ['E1'],
   ...over,
 });
 const meal = (over: Partial<MealProposalDraft> = {}): MealProposalDraft => ({
@@ -81,8 +91,8 @@ const meal = (over: Partial<MealProposalDraft> = {}): MealProposalDraft => ({
   item: 'M1',
   food: 'Oats',
   quantity: 2,
-  reason: 'The vault suggests oats at breakfast in a heavy week.',
-  sources: ['zz/fuel'],
+  reason: 'The sources suggest oats at breakfast in a heavy week.',
+  sources: ['E1'],
   ...over,
 });
 const goalV = (d: GoalProposalDraft, t = targets()) =>
@@ -91,7 +101,7 @@ const mealV = (d: MealProposalDraft, t = targets()) =>
   validateMealProposal(d, { targets: t, excerptsSent, supportingTexts });
 
 describe('validateGoalProposal', () => {
-  it('accepts a small change to a goal it was shown, to a number that is in the vault page, and records before and after', () => {
+  it('accepts a small change to a goal it was shown, to a number that is in a source, and records before and after', () => {
     expect(goalV(goal())).toMatchObject({
       ok: true,
       proposal: {
@@ -100,7 +110,7 @@ describe('validateGoalProposal', () => {
         unit: 'kcal',
         from: 2400,
         to: 2500,
-        sources: ['zz/fuel'],
+        sources: ['Zz & Yy (2001), The Zz Book of Training, pp. 12-14'],
         conflict: null,
       },
     });
@@ -149,7 +159,7 @@ describe('validateGoalProposal', () => {
     expect((r as { reason: string }).reason).toContain('2450');
     expect(goalV(goal({ sources: [] }))).toMatchObject({
       ok: false,
-      reason: 'it cites no vault page that was sent',
+      reason: 'it names no source that was used',
     });
   });
   it('adds a note, written by the server, for a supplement target while a medication is on record', () => {

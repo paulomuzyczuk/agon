@@ -1,16 +1,18 @@
 import { z } from 'zod';
-import type { VaultExcerpt } from './ask';
 import {
   citedPagesSchema,
+  NO_SOURCE_REASON,
+  numbersReason,
   unsupportedNumbers,
   validSources,
   type ChatTurn,
+  type CoachExcerpt,
 } from './coach';
 
 // Diet proposals from Leonidas (MZY-662): change one nutrition goal, or swap or add a
 // food in one of the usual meals. Same contract as the plan proposals (lib/coachProposal.ts):
 // a proposal is only a proposal, the model names things by short refs or exact catalog
-// names, every number must already be in the data, the vault pages or the question, and
+// names, every number must already be in the data, the excerpts or the question, and
 // the athlete's tap is the only write. Pure functions, no DB.
 //
 // Extra rails for food, because a wrong number here is easy to act on and hard to notice:
@@ -170,25 +172,21 @@ export function healthNote(
 
 export interface DietValidateArgs {
   targets: DietTargets;
-  excerptsSent: VaultExcerpt[];
+  excerptsSent: CoachExcerpt[];
   /** Everything the model was shown plus what the athlete typed. */
   supportingTexts: string[];
 }
 
-/** The vault page and the numbers behind a proposal; the same rules as the plan proposals. */
+/** The source and the numbers behind a proposal; the same rules as the plan proposals. */
 function checkEvidence(
   cited: string[],
   written: string,
   a: DietValidateArgs,
 ): { ok: true; sources: string[] } | { ok: false; reason: string } {
   const sources = validSources(cited, a.excerptsSent);
-  if (sources.length === 0)
-    return reject('it cites no vault page that was sent');
+  if (sources.length === 0) return reject(NO_SOURCE_REASON);
   const bad = unsupportedNumbers(written, a.supportingTexts);
-  if (bad.length > 0)
-    return reject(
-      `it uses numbers that are not in the data or the vault pages (${bad.join(', ')})`,
-    );
+  if (bad.length > 0) return reject(numbersReason(bad));
   return { ok: true, sources };
 }
 

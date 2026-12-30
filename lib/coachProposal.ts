@@ -1,6 +1,13 @@
 import { z } from 'zod';
-import { askAnswerSchema, type VaultExcerpt } from './ask';
-import { citedPagesSchema, unsupportedNumbers, validSources } from './coach';
+import { askAnswerSchema } from './ask';
+import {
+  citedPagesSchema,
+  NO_SOURCE_REASON,
+  numbersReason,
+  unsupportedNumbers,
+  validSources,
+  type CoachExcerpt,
+} from './coach';
 import {
   goalProposalSchema,
   mealProposalSchema,
@@ -159,8 +166,8 @@ export interface ValidateArgs {
   conditions: ActiveConditions;
   /** YYYY-MM-DD, the athlete's local date. */
   today: string;
-  /** The vault excerpts that were sent: the proposal's evidence must be one of them. */
-  excerptsSent: VaultExcerpt[];
+  /** The excerpts that were sent: the proposal's evidence must be one of them. */
+  excerptsSent: CoachExcerpt[];
   /** Everything the model was shown plus what the athlete typed: a number must be in here. */
   supportingTexts: string[];
 }
@@ -252,15 +259,14 @@ function buildPatch(
     : { ok: true, value: patch };
 }
 
-/** The evidence: a vault page that was sent, and no number the model was not given. */
+/** The evidence: an excerpt that was sent (with its recorded source), and no number the model was not given. */
 function checkEvidence(
   draft: PlanProposalDraft,
   patch: StoredPlanProposal['patch'],
   a: ValidateArgs,
 ): Step<string[]> {
   const sources = validSources(draft.sources, a.excerptsSent);
-  if (sources.length === 0)
-    return { ok: false, reason: 'it cites no vault page that was sent' };
+  if (sources.length === 0) return { ok: false, reason: NO_SOURCE_REASON };
   const written = [
     draft.reason,
     draft.rest ? '' : (draft.note ?? ''),
@@ -270,7 +276,7 @@ function checkEvidence(
   if (bad.length > 0)
     return {
       ok: false,
-      reason: `it uses numbers that are not in the data or the vault pages (${bad.join(', ')})`,
+      reason: numbersReason(bad),
     };
   return { ok: true, value: sources };
 }
@@ -322,7 +328,7 @@ export interface ProposalContext {
   today: string;
   /** Only for a question about food; a diet proposal without it is refused. */
   diet: DietTargets | null;
-  excerptsSent: VaultExcerpt[];
+  excerptsSent: CoachExcerpt[];
   supportingTexts: string[];
 }
 
@@ -354,7 +360,7 @@ export function validateProposal(
 
 /** Shown under the reply when a proposal was dropped, so the athlete knows why there is no card. */
 export const proposalDroppedNote = (reason: string): string =>
-  `No proposal attached: ${reason}.`;
+  `No suggestion attached: ${reason}.`;
 
 // What the API returns for a stored proposal (services/coachProposals.ts fills it in).
 export type ProposalStatus = 'pending' | 'applied' | 'dismissed' | 'stale';

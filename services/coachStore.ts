@@ -33,7 +33,10 @@ const toMessage = (
   modelProvider: r.model_provider,
   modelId: r.model_id,
   remote: r.remote,
-  sources: Array.isArray(r.sources) ? r.sources : [],
+  // Before MZY-667 a source was a wiki page name; those are not works, so they are not shown.
+  sources: Array.isArray(r.sources)
+    ? r.sources.filter((s) => typeof s === 'string' && !s.startsWith('wiki/'))
+    : [],
   error: r.error,
   createdAt: new Date(r.created_at).toISOString(),
   proposal,

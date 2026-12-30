@@ -29,6 +29,15 @@ const excerpts = [
   {
     page: 'zz/deload',
     text: 'In a hold-back week cut the long run to 12 km and keep the lifts.',
+    sources: [
+      {
+        work: 'zz-book',
+        authors: 'Zz & Yy',
+        year: 2001,
+        title: 'The Zz Book of Training',
+        pages: ['12-14'],
+      },
+    ],
   },
 ];
 const proposal = {
@@ -36,12 +45,12 @@ const proposal = {
   date: null,
   targetDistanceKm: 12,
   note: null,
-  reason: 'The vault suggests a shorter long run in a hold-back week.',
-  sources: ['zz/deload'],
+  reason: 'The sources suggest a shorter long run in a hold-back week.',
+  sources: ['E1'],
 };
 const answer = {
   answer: 'Cut the long run to 12 km. Nothing changes until you tap Apply.',
-  sources: ['zz/deload'],
+  sources: ['E1'],
   proposal,
 };
 
@@ -162,7 +171,7 @@ describe('a proposal', () => {
       proposal: {
         from: { targetDistanceKm: 20 },
         to: { targetDistanceKm: 12 },
-        sources: ['zz/deload'],
+        sources: ['Zz & Yy (2001), The Zz Book of Training, pp. 12-14'],
         conflict: null,
       },
     });
@@ -219,7 +228,7 @@ describe('a proposal', () => {
     const { reply } = await propose({ client: bad });
     expect(reply.proposal).toBeNull();
     expect(reply.content).toContain(
-      'No proposal attached: session S7 is not in the plan it was shown',
+      'No suggestion attached: session S7 is not in the plan it was shown',
     );
     const { rows } = await query(
       `SELECT 1 FROM public.coach_proposals WHERE message_id = $1`,
