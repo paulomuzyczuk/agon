@@ -16,7 +16,8 @@ import { BRAND, buildMapStyle, GLYPH_PATH, isFatalMapError, ROUTE_SOURCE } from 
 
 // The map itself (MZY-629): MapLibre GL over the tower's own PMTiles file, in the
 // Agon palette, the route in terracotta with a sage start and a clay-red finish.
-// Only RouteMap.tsx imports this, through a dynamic import. Pan and zoom, no
+// Only RouteMap.tsx imports this, through a dynamic import. Pan and zoom (two fingers: one
+// finger scrolls the page), no
 // rotation or tilt (a route map wants north up), fit-to-route on open and on the
 // button, panning held inside the extract so nobody scrolls into blank space.
 // Street and place names come from the font files in public/map-fonts.
@@ -79,6 +80,9 @@ export default function RouteMapCanvas({
         touchPitch: false,
         pitchWithRotate: false,
         renderWorldCopies: false,
+        // A one-finger drag scrolls the page (the map is a third of the screen: it trapped the
+        // scroll on the phone); two fingers move and zoom the map, with MapLibre's own hint.
+        cooperativeGestures: true,
         attributionControl: { compact: false },
       });
     } catch (err) {
