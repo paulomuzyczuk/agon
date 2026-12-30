@@ -58,7 +58,9 @@ const STOPWORDS = new Set(
     'about above after again also been before being between both could does doing down during each ' +
     'from have having here into just like many more most much must only other over same should some such ' +
     'than that their them then there these they this those through under until very want what when where ' +
-    'which while whom will with would your today tonight please tell show give need'
+    'which while whom will with would your today tonight please tell show give need ' +
+    // generic filler that matches half the wiki and says nothing about the topic (MZY-667 phone QA)
+    'daily goal goals reasonable current currently enough really change changes good better'
   ).split(' '),
 );
 

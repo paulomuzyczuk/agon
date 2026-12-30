@@ -48,6 +48,10 @@ claude.ai` and the service re-checks at send time. The usage limit is surfaced, 
 - **No sourced excerpt, no model call** (`vault_empty`). An excerpt counts only if its
   underlying work is recorded (MZY-667); one with no recorded source (no inline citation,
   not a book metadata page) is dropped before the model sees it.
+- **Excerpt retrieval is ranked, not first-N** (`services/vaultExcerpts.ts`): every curated
+  page is scanned once per question; lines score by the rarity-weighted count of distinct
+  terms, topics over digests; in strict mode unsourced lines are dropped before any cap;
+  max 8 lines, 2 per page, deterministic order. Never go back to "first N matches per term".
 - **Sources are works, and the model never writes one** (`lib/coachSources.ts`). Excerpts
   are sent as `[E1]`, `[E2]`...; the model cites ids, the server maps them to
   authors/year/title/pages parsed from the page's own citations, an invented id is dropped,
