@@ -96,10 +96,17 @@ export function httpClaudeHostCaller(
   };
 }
 
+/**
+ * `claude auth status` is a CLI spawn on the host and occasionally takes ~2 s under load
+ * (seen on the tower, 2026-12-30): at 1.5 s the picker flipped every Claude model to
+ * "not reachable" and a send was refused. The service itself allows 15 s for the spawn.
+ */
+export const STATUS_TIMEOUT_MS = 8000;
+
 /** The login the host reports: the model is offered only for a subscription login. */
 export async function fetchClaudeHostStatus(
   e: ClaudeHostEndpoint,
-  timeoutMs = 1500,
+  timeoutMs = STATUS_TIMEOUT_MS,
 ): Promise<StatusReply> {
   const res = await fetch(join(e, '/v1/status'), {
     headers: authHeaders(e),
