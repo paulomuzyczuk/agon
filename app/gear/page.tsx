@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import type { GearResponse } from '@/lib/rideMarts';
 import { GearList } from '@/components/GearList';
 
-// Gear mileage view — total km per shoe/bike/etc.
+// Gear (MZY-689): cards by category, distance per item, wear bar on shoes. Reached from the Sports chip row.
 
 type State =
   | { kind: 'loading' }
@@ -35,12 +34,9 @@ export default function GearPage() {
   return (
     <main className="page">
       <header className="page-head">
-        <Link href="/" className="back">
-          ← Agon
-        </Link>
         <h1>Gear</h1>
         <p className="sub">
-          Total mileage per shoe, bike, and other tracked gear
+          Mileage per shoe, bike and sensor.
         </p>
       </header>
 
@@ -50,9 +46,7 @@ export default function GearPage() {
       )}
 
       {state.kind === 'ready' && (
-        <section className="card">
-          <GearList gear={state.data.gear} />
-        </section>
+        <GearList gear={state.data.gear} />
       )}
     </main>
   );
