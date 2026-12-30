@@ -98,8 +98,9 @@ const adjustment = async (key: string) => {
       target_distance_km: string | null;
       note: string | null;
       source: string;
+      date: string | null;
     }>(
-      `SELECT a.target_distance_km, a.note, a.source FROM public.session_adjustments a
+      `SELECT a.target_distance_km, a.note, a.source, to_char(a.date, 'YYYY-MM-DD') AS date FROM public.session_adjustments a
          JOIN public.planned_sessions p ON p.id = a.planned_session_id WHERE p.plan_key = $1 AND a.deleted_at IS NULL`,
       [key],
     )
@@ -324,6 +325,50 @@ describe('Apply', () => {
       [reply.proposal!.id],
     );
     expect(rows[0]!.status).toBe('stale');
+  });
+});
+
+describe('Rest (MZY-665)', () => {
+  const restAnswer = (note: string | null = 'model words') =>
+    new FakeCompletionClient(() => ({
+      ...answer,
+      answer: 'Rest instead. Nothing changes until you tap Apply.',
+      proposal: {
+        ...proposal,
+        targetDistanceKm: null,
+        date: '2099-01-09',
+        rest: true,
+        note,
+        reason: 'The vault suggests resting after a hold-back signal.',
+      },
+    }));
+
+  it('moves the session off its day with a server-written note, once, and the plan reads it back', async () => {
+    const { reply } = await propose({ client: restAnswer() });
+    expect(await adjustment(RUN_KEY)).toBeNull();
+    const id = reply.proposal!.id;
+    await decideProposal(id, 'apply');
+    await decideProposal(id, 'apply');
+    const adj = await adjustment(RUN_KEY);
+    expect(adj).toMatchObject({ source: 'manual' });
+    expect(adj!.date).toBe('2099-01-09');
+    expect(adj!.note).toBe(
+      'Rest: moved off 2099-01-06 on a Leonidas proposal.',
+    );
+    expect(adj!.note).not.toContain('model words');
+  });
+
+  it('goes stale, writing nothing, when the session moved after the card was made', async () => {
+    const { reply } = await propose({ client: restAnswer(null) });
+    await upsertAdjustment(
+      await sessionId(RUN_KEY),
+      { date: '2099-01-07' },
+      'manual',
+    );
+    await expect(
+      decideProposal(reply.proposal!.id, 'apply'),
+    ).rejects.toMatchObject({ status: 409 });
+    expect((await adjustment(RUN_KEY))?.note ?? null).toBeNull();
   });
 });
 

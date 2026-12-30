@@ -40,7 +40,10 @@ a refactor (each has a test in `__tests__/integration/coach.test.ts` or `coachPr
   the plan block, never a row id. `validatePlanProposal` (lib/coachProposal.ts) drops
   it unless: the ref was shown, a move is within today..+14 days, a distance is only
   lowered, a vault page that was sent is cited, and every number is in the data, the
-  pages or the question. The conflict note for an open illness or injury is written by
+  pages or the question. A rest proposal (MZY-665) moves the session off its day onto a
+  later day in the same window (a date is required; no new outcome value, no distance
+  change) and its note is `restNote`, written by the server: the model's note is dropped.
+  It keeps the illness conflict note, since the session still happens later. The conflict note for an open illness or injury is written by
   the server, never the model. The only write is `POST /api/coach/proposals/:id`
   `apply`, through `upsertAdjustment` (session_adjustments), replay-safe (claim the
   row `pending -> applied` first), stale-checked against the session as it was.

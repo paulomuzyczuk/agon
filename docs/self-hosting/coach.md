@@ -57,7 +57,10 @@ The input is kept near 7,000 characters so a local model keeps the start of its 
 
 When you ask for a change, or your data and a vault page clearly call for one,
 Leonidas can attach one proposal to his answer: move a session to a day in the next 14
-days, lower its distance, or add a note. The card shows what changes (before and
+days, lower its distance, add a note, or rest it. A rest moves the session off its day
+onto a later day in that window and records it in a note the app writes (never the
+model); the plan and Calendar show the session on the new day, with the note, after the
+next sync. It is applied, replay-safe and stale-checked like the others. The card shows what changes (before and
 after), why, and the vault page behind it.
 
 - **Apply** writes it as a hand edit through the plan-adjustment path

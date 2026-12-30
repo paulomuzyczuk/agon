@@ -54,6 +54,12 @@ registers (found in the MZY-273 spike). Two options:
   the phone plugged in, and set `http://127.0.0.1:3000`. Loopback counts as
   secure. Once the page has loaded, the cable can come out.
 
+- **Development: wireless debugging.** The port changes whenever wireless
+  debugging restarts. `pnpm adb:connect` scans the phone's tailnet address
+  (`AGON_ADB_HOST`, or pass it as an argument) for the open port, runs
+  `adb connect`, drops this phone's dead entries and prints the
+  `export AGON_ADB_DEVICE=host:port` line. It only opens the adb connection.
+
 IndexedDB (the recorder's write-ahead buffer) is stored **per origin**.
 Flush or discard any unfinished recordings *before* you point the app at a
 different URL, or they stay behind under the old one.
