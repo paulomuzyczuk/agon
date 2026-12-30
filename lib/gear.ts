@@ -106,3 +106,98 @@ export function hrmForRun(
 
 /** Non-Strava gear seeded into the catalog by scripts/seed-gear.ts. */
 export const SEED_GEAR: GearSpec[] = [POLAR_H9, GARMIN_HRM_200, MERIDA_SILEX_400];
+
+// ── Gear page (MZY-689): wear and grouping ───────────────────────────────────
+// Pure: the Gear page draws a card per item, grouped by category, with a wear bar under
+// each shoe. Nothing here reads the database; services/marts/gear.ts resolves the limit.
+
+/** A shoe is shown against this distance unless its own `replace_after_km` says otherwise (owner, 2026-12-30). */
+export const DEFAULT_SHOE_REPLACE_KM = 700;
+
+/** The bar turns from accent to alert at this fraction of the limit. */
+export const WEAR_SOON_FRACTION = 0.9;
+
+/**
+ * The distance this item is replaced at, or null for gear with no wear bar (bikes have
+ * maintenance tasks, sensors do not wear). A stored value wins; a shoe without one gets the default.
+ */
+export function wearLimitKm(category: string, stored: number | null): number | null {
+  if (category !== 'shoe') return null;
+  return stored !== null && stored > 0 ? stored : DEFAULT_SHOE_REPLACE_KM;
+}
+
+export type WearState = 'ok' | 'soon' | 'over';
+
+export interface Wear {
+  /** Whole percent of the limit, not capped (112 means 12 percent past it). */
+  percent: number;
+  /** Bar fill, 0 to 100. */
+  fillPercent: number;
+  state: WearState;
+}
+
+/** Km against the limit. A null distance counts as none; a limit of 0 or less has no wear. */
+export function wearOf(totalKm: number | null, limitKm: number | null): Wear | null {
+  if (limitKm === null || limitKm <= 0) return null;
+  const fraction = (totalKm ?? 0) / limitKm;
+  return {
+    percent: Math.round(fraction * 100),
+    fillPercent: Math.min(100, fraction * 100),
+    state: fraction >= 1 ? 'over' : fraction >= WEAR_SOON_FRACTION ? 'soon' : 'ok',
+  };
+}
+
+export const CATEGORY_LABEL: Record<string, string> = {
+  shoe: 'Shoe',
+  bike: 'Bike',
+  hrm: 'HRM',
+  watch: 'Watch',
+  wristband: 'Wristband',
+  other: 'Other',
+};
+
+export type GearGroupKey = 'shoes' | 'bikes' | 'sensors' | 'other';
+
+const GROUP_OF: Record<string, GearGroupKey> = {
+  shoe: 'shoes',
+  bike: 'bikes',
+  hrm: 'sensors',
+  watch: 'sensors',
+  wristband: 'sensors',
+  other: 'other',
+};
+
+const GROUPS: { key: GearGroupKey; label: string }[] = [
+  { key: 'shoes', label: 'Shoes' },
+  { key: 'bikes', label: 'Bikes' },
+  { key: 'sensors', label: 'Sensors' },
+  { key: 'other', label: 'Other' },
+];
+
+export interface GearGroup<T> {
+  key: GearGroupKey;
+  label: string;
+  items: T[];
+}
+
+/**
+ * Active gear in category groups (empty groups left out, items keep their order), and the retired
+ * ones apart: retired gear is not mixed into the live list.
+ */
+export function groupGear<T extends { category: string; retired: boolean }>(
+  gear: T[],
+): { groups: GearGroup<T>[]; retired: T[] } {
+  const live = gear.filter((g) => !g.retired);
+  const groups = GROUPS.map((g) => ({
+    ...g,
+    items: live.filter((i) => (GROUP_OF[i.category] ?? 'other') === g.key),
+  })).filter((g) => g.items.length > 0);
+  return { groups, retired: gear.filter((g) => g.retired) };
+}
+
+/** "Brooks" for a branded shoe or bike, "Garmin HRM" for a branded sensor, the category word when there is no brand. */
+export function gearMeta(category: string, brand: string | null, activityCount: number): string {
+  const label = CATEGORY_LABEL[category] ?? category;
+  const what = !brand ? label : category === 'shoe' || category === 'bike' ? brand : `${brand} ${label}`;
+  return `${what} · ${activityCount} ${activityCount === 1 ? 'activity' : 'activities'}`;
+}

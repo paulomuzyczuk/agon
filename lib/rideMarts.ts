@@ -126,6 +126,8 @@ export interface GearMileageItem {
   retired: boolean;
   totalKm: number | null;
   activityCount: number;
+  /** Distance the item is replaced at (the wear bar's limit, MZY-689); null for gear with no wear bar. */
+  replaceAfterKm: number | null;
   /** Names of overdue maintenance tasks (bikes only — see gearMileage()). */
   dueMaintenanceTasks: string[];
 }
