@@ -30,6 +30,21 @@ const chatResponseSchema = z.object({
   eval_count: z.number().int().min(0).optional(),
 });
 
+/** Token counts, only when Ollama reported at least one (MZY-764). */
+function reportUsage(
+  r: z.infer<typeof chatResponseSchema>,
+  onUsage: StructuredCompletionRequest['onUsage'],
+): void {
+  if (!onUsage) return;
+  if (r.prompt_eval_count === undefined && r.eval_count === undefined) return;
+  onUsage({
+    inputTokens: r.prompt_eval_count ?? 0,
+    outputTokens: r.eval_count ?? 0,
+    cacheReadTokens: 0,
+    cacheCreationTokens: 0,
+  });
+}
+
 export class OllamaCompletionClient implements LlmCompletionClient {
   constructor(private readonly config: CompletionClientConfig) {}
 
@@ -80,16 +95,7 @@ export class OllamaCompletionClient implements LlmCompletionClient {
     if (!parsed.message.content.trim()) {
       throw new Error('ollama completion: response had empty content');
     }
-    if (
-      parsed.prompt_eval_count !== undefined ||
-      parsed.eval_count !== undefined
-    )
-      req.onUsage?.({
-        inputTokens: parsed.prompt_eval_count ?? 0,
-        outputTokens: parsed.eval_count ?? 0,
-        cacheReadTokens: 0,
-        cacheCreationTokens: 0,
-      });
+    reportUsage(parsed, req.onUsage);
     // Isolate the JSON, then validate against the CALLER's schema.
     return req.schema.parse(extractJson(parsed.message.content));
   }
