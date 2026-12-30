@@ -133,23 +133,37 @@ export function parseResetsAt(text: string): number | undefined {
   return m ? Number(m[1]) : undefined;
 }
 
+function parseEnvelope(stdout: string): z.infer<typeof envelopeSchema> | null {
+  try {
+    return envelopeSchema.parse(JSON.parse(stdout));
+  } catch {
+    return null;
+  }
+}
+
+function usageLimitReply(
+  env: z.infer<typeof envelopeSchema> | null,
+  stderr: string,
+): CompleteReply | null {
+  const text = `${env?.result ?? ''} ${stderr}`;
+  const limited =
+    env?.api_error_status === 429 || (!!env?.is_error && LIMIT_RE.test(text));
+  return limited
+    ? {
+        ok: false,
+        kind: 'usage_limit',
+        message: 'Claude usage limit reached',
+        resetsAt: parseResetsAt(text),
+      }
+    : null;
+}
+
 export function interpretOutput(res: ProcessResult): CompleteReply {
   if (res.timedOut)
     return { ok: false, kind: 'timeout', message: 'claude timed out' };
-  let env: z.infer<typeof envelopeSchema> | null = null;
-  try {
-    env = envelopeSchema.parse(JSON.parse(res.stdout));
-  } catch {
-    env = null;
-  }
-  const text = `${env?.result ?? ''} ${res.stderr}`;
-  if (env?.api_error_status === 429 || (env?.is_error && LIMIT_RE.test(text)))
-    return {
-      ok: false,
-      kind: 'usage_limit',
-      message: 'Claude usage limit reached',
-      resetsAt: parseResetsAt(text),
-    };
+  const env = parseEnvelope(res.stdout);
+  const limit = usageLimitReply(env, res.stderr);
+  if (limit) return limit;
   if (res.code !== 0 || !env || env.is_error || !env.result)
     return {
       ok: false,

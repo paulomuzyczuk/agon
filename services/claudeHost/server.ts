@@ -62,6 +62,41 @@ function readBody(req: http.IncomingMessage): Promise<string | 'too_large'> {
   });
 }
 
+/** Parses and validates the POST body; returns the request or the error reply to send. */
+async function readRequest(
+  req: http.IncomingMessage,
+): Promise<
+  | { ok: true; data: ReturnType<typeof completeRequestSchema.parse> }
+  | { ok: false; code: number; body: unknown }
+> {
+  if (!(req.headers['content-type'] ?? '').startsWith('application/json'))
+    return {
+      ok: false,
+      code: 415,
+      body: { error: 'content-type must be application/json' },
+    };
+  const raw = await readBody(req);
+  if (raw === 'too_large')
+    return { ok: false, code: 413, body: { error: 'body too large' } };
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return { ok: false, code: 400, body: { error: 'body is not JSON' } };
+  }
+  const parsed = completeRequestSchema.safeParse(json);
+  if (!parsed.success)
+    return {
+      ok: false,
+      code: 400,
+      body: {
+        error: 'invalid request',
+        fields: parsed.error.issues.map((i) => i.path.join('.')),
+      },
+    };
+  return { ok: true, data: parsed.data };
+}
+
 export function createClaudeHostServer(deps: ClaudeHostDeps): http.Server {
   if (deps.secret.length < MIN_SECRET_CHARS)
     throw new Error(
@@ -70,8 +105,35 @@ export function createClaudeHostServer(deps: ClaudeHostDeps): http.Server {
   let active = 0;
   const log = deps.log ?? (() => undefined);
 
-  return http.createServer(async (req, res) => {
+  async function complete(
+    res: http.ServerResponse,
+    request: ReturnType<typeof completeRequestSchema.parse>,
+  ): Promise<void> {
+    if (active >= MAX_CONCURRENT)
+      return send(res, 200, {
+        ok: false,
+        kind: 'busy',
+        message: 'the Claude host is busy',
+      } satisfies CompleteReply);
     const started = Date.now();
+    active++;
+    try {
+      const reply = await deps.complete(request);
+      log('completion', {
+        model: request.model,
+        systemChars: request.system.length,
+        userChars: request.user.length,
+        ok: reply.ok,
+        kind: reply.ok ? null : reply.kind,
+        durationMs: Date.now() - started,
+      });
+      return send(res, 200, reply);
+    } finally {
+      active--;
+    }
+  }
+
+  return http.createServer(async (req, res) => {
     try {
       // Auth first: an unauthenticated caller learns nothing, not even which routes exist.
       if (!secretMatches(req.headers.authorization, deps.secret))
@@ -80,46 +142,9 @@ export function createClaudeHostServer(deps: ClaudeHostDeps): http.Server {
         return send(res, 200, await deps.status());
       if (req.method !== 'POST' || req.url !== '/v1/complete')
         return send(res, 404, { error: 'not found' });
-      if (!(req.headers['content-type'] ?? '').startsWith('application/json'))
-        return send(res, 415, {
-          error: 'content-type must be application/json',
-        });
-      const raw = await readBody(req);
-      if (raw === 'too_large')
-        return send(res, 413, { error: 'body too large' });
-      let json: unknown;
-      try {
-        json = JSON.parse(raw);
-      } catch {
-        return send(res, 400, { error: 'body is not JSON' });
-      }
-      const parsed = completeRequestSchema.safeParse(json);
-      if (!parsed.success)
-        return send(res, 400, {
-          error: 'invalid request',
-          fields: parsed.error.issues.map((i) => i.path.join('.')),
-        });
-      if (active >= MAX_CONCURRENT)
-        return send(res, 200, {
-          ok: false,
-          kind: 'busy',
-          message: 'the Claude host is busy',
-        } satisfies CompleteReply);
-      active++;
-      try {
-        const reply = await deps.complete(parsed.data);
-        log('completion', {
-          model: parsed.data.model,
-          systemChars: parsed.data.system.length,
-          userChars: parsed.data.user.length,
-          ok: reply.ok,
-          kind: reply.ok ? null : reply.kind,
-          durationMs: Date.now() - started,
-        });
-        return send(res, 200, reply);
-      } finally {
-        active--;
-      }
+      const request = await readRequest(req);
+      if (!request.ok) return send(res, request.code, request.body);
+      await complete(res, request.data);
     } catch (err) {
       log('error', { message: err instanceof Error ? err.message : 'error' });
       if (!res.headersSent) send(res, 500, { error: 'internal error' });
