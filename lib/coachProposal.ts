@@ -18,7 +18,8 @@ import { raceRefusal, raceWeekNote, type RaceGuard } from './coachRace';
 // session_adjustments path. Pure functions, no DB, so every rule is unit-tested.
 //
 // What the model may ask for is deliberately narrow: move a session to another day
-// in the next two weeks, lower its distance, or add a note. It never picks a row id
+// in the next two weeks, lower its distance, add a note, or rest (MZY-665: move the
+// session off its day, with a note the server writes). It never picks a row id
 // (it names a short reference from the plan block, S1, S2, ...), never raises a load,
 // and a number it names must already be in the data or the vault pages it was given.
 
@@ -34,6 +35,8 @@ export const planProposalSchema = z.object({
   date: z.string().regex(DATE).nullish(),
   targetDistanceKm: z.number().positive().max(200).nullish(),
   note: z.string().trim().max(MAX_NOTE_CHARS).nullish(),
+  /** Rest (MZY-665): take the session off its day, onto `date`. The note is the server's, not the model's. */
+  rest: z.literal(true).nullish(),
   reason: z.string().trim().min(3).max(300),
   sources: citedPagesSchema,
 });
@@ -91,6 +94,8 @@ export interface StoredPlanProposal {
   from: { date: string; targetDistanceKm: number | null };
   to: { date: string; targetDistanceKm: number | null };
   patch: { date?: string; targetDistanceKm?: number; note?: string };
+  /** A rest proposal: the session leaves its day (no new outcome value; the note records it). */
+  rest?: true;
   reason: string;
   sources: string[];
   /** Set by the server (never by the model) when an open illness or injury is in play. */
@@ -198,12 +203,41 @@ function lowerDistance(
   return { ok: true, value: km };
 }
 
+/** The note a rest writes into the adjustment: the server's wording, never the model's. */
+export const restNote = (fromDate: string): string =>
+  `Rest: moved off ${fromDate} on a Leonidas proposal.`;
+
+/** Rest: the session leaves its day for a later one in the window; nothing else about it changes. */
+function restPatch(
+  draft: PlanProposalDraft,
+  target: SessionTarget,
+  today: string,
+): Step<StoredPlanProposal['patch']> {
+  if (draft.targetDistanceKm != null)
+    return {
+      ok: false,
+      reason: 'a rest proposal does not also change a distance',
+    };
+  const date = moveDate(draft.date, target, today);
+  if (!date.ok) return date;
+  if (!date.value)
+    return {
+      ok: false,
+      reason: 'a rest proposal needs a new date for the session',
+    };
+  return { ok: true, value: { date: date.value, note: restNote(target.date) } };
+}
+
+const restMark = (d: PlanProposalDraft): { rest?: true } =>
+  d.rest ? { rest: true } : {};
+
 /** What the proposal changes, from the move, the lower distance and the note. */
 function buildPatch(
   draft: PlanProposalDraft,
   target: SessionTarget,
   today: string,
 ): Step<StoredPlanProposal['patch']> {
+  if (draft.rest) return restPatch(draft, target, today);
   const date = moveDate(draft.date, target, today);
   if (!date.ok) return date;
   const km = lowerDistance(draft.targetDistanceKm, target);
@@ -229,7 +263,7 @@ function checkEvidence(
     return { ok: false, reason: 'it cites no vault page that was sent' };
   const written = [
     draft.reason,
-    draft.note ?? '',
+    draft.rest ? '' : (draft.note ?? ''),
     patch.targetDistanceKm?.toString() ?? '',
   ].join(' ');
   const bad = unsupportedNumbers(written, a.supportingTexts);
@@ -270,6 +304,7 @@ export function validatePlanProposal(a: ValidateArgs): ProposalVerdict {
         targetDistanceKm: p.targetDistanceKm ?? target.targetDistanceKm,
       },
       patch: p,
+      ...restMark(draft),
       reason: draft.reason,
       sources: evidence.value,
       conflict: joinNotes([

@@ -1,10 +1,12 @@
 import {
   conflictNote,
+  restNote,
   coachAnswerSchema,
   validatePlanProposal,
   type ActiveConditions,
   type PlanProposalDraft,
   type SessionTarget,
+  type StoredPlanProposal,
 } from '@/lib/coachProposal';
 
 // Fictional sessions, pages and conditions (MZY-663).
@@ -168,6 +170,66 @@ describe('validatePlanProposal', () => {
     expect(
       (lighter as { proposal: { conflict: string | null } }).proposal.conflict,
     ).toBeNull();
+  });
+});
+
+describe('rest proposals (MZY-665)', () => {
+  const rest = (over: Partial<PlanProposalDraft> = {}) =>
+    draft({
+      session: 'S1',
+      targetDistanceKm: null,
+      date: '2031-06-05',
+      rest: true,
+      note: 'model words that must not be kept',
+      reason: 'Resting heart rate is high; rest the run.',
+      ...over,
+    });
+
+  it('moves the session off its day with a note the server writes, and marks it as a rest', () => {
+    const v = check(rest()) as { ok: true; proposal: StoredPlanProposal };
+    expect(v.ok).toBe(true);
+    expect(v.proposal.rest).toBe(true);
+    expect(v.proposal.patch).toEqual({
+      date: '2031-06-05',
+      note: restNote('2031-06-03'),
+    });
+    expect(v.proposal.from.date).toBe('2031-06-03');
+    expect(v.proposal.to.date).toBe('2031-06-05');
+    expect(JSON.stringify(v.proposal)).not.toContain('model words');
+  });
+
+  it('refuses a rest with no new date, the same day, or a date outside the window', () => {
+    expect(check(rest({ date: null }))).toMatchObject({ ok: false });
+    expect(check(rest({ date: '2031-06-03' }))).toMatchObject({ ok: false });
+    expect(check(rest({ date: '2031-07-30' }))).toMatchObject({ ok: false });
+    expect(check(rest({ date: '2031-06-01' }))).toMatchObject({ ok: false });
+  });
+
+  it('refuses a rest that also changes a distance, an unknown ref, and one with no sent page', () => {
+    expect(check(rest({ targetDistanceKm: 5 }))).toMatchObject({ ok: false });
+    expect(check(rest({ session: 'S9' }))).toMatchObject({ ok: false });
+    expect(check(rest({ sources: ['zz/other'] }))).toMatchObject({ ok: false });
+  });
+
+  it('keeps the illness conflict note, since the session still happens later', () => {
+    const v = check(rest(), flu) as { proposal: { conflict: string } };
+    expect(v.proposal.conflict).toContain('flu since');
+  });
+
+  it('parses from the model as a plan proposal', () => {
+    const parsed = coachAnswerSchema.parse({
+      answer: 'Rest.',
+      sources: ['zz/deload'],
+      proposal: {
+        kind: 'plan_adjustment',
+        session: 'S1',
+        date: '2031-06-05',
+        rest: true,
+        reason: 'High resting heart rate.',
+        sources: ['zz/deload'],
+      },
+    });
+    expect(parsed.proposal).toMatchObject({ rest: true });
   });
 });
 
