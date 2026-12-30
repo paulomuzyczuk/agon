@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { parseRemoteCap } from '@/lib/coachModels';
 import { listModels } from '@/services/coachModels';
 import { remoteAnswersThisMonth } from '@/services/coachStore';
-import { usageThisMonth } from '@/services/coachUsage';
 import { logger } from '@/services/logger';
 
 // GET /api/coach/models — the models Leonidas can answer with, each marked local or
@@ -12,10 +11,9 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const [{ models, invalid }, used, usage] = await Promise.all([
+    const [{ models, invalid }, used] = await Promise.all([
       listModels(),
       remoteAnswersThisMonth(),
-      usageThisMonth(),
     ]);
     return NextResponse.json({
       models,
@@ -24,8 +22,6 @@ export async function GET() {
         month: used,
         cap: parseRemoteCap(process.env.AGON_COACH_REMOTE_MAX_PER_MONTH),
       },
-      // Tokens counted by Agon this month, by model (MZY-764). Numbers only.
-      tokenUsage: usage,
     });
   } catch (err) {
     logger.error('coach models failed', { route: '/api/coach/models' }, err);
