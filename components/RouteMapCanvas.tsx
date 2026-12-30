@@ -12,13 +12,14 @@ import {
   type Bounds,
   type LngLat,
 } from '@/lib/mapGeometry';
-import { BRAND, buildMapStyle, ROUTE_SOURCE } from '@/lib/mapStyle';
+import { BRAND, buildMapStyle, GLYPH_PATH, isFatalMapError, ROUTE_SOURCE } from '@/lib/mapStyle';
 
 // The map itself (MZY-629): MapLibre GL over the tower's own PMTiles file, in the
 // Agon palette, the route in terracotta with a sage start and a clay-red finish.
 // Only RouteMap.tsx imports this, through a dynamic import. Pan and zoom, no
 // rotation or tilt (a route map wants north up), fit-to-route on open and on the
 // button, panning held inside the extract so nobody scrolls into blank space.
+// Street and place names come from the font files in public/map-fonts.
 
 let protocolRegistered = false;
 function registerPmtiles(): void {
@@ -57,7 +58,10 @@ export default function RouteMapCanvas({
       registerPmtiles();
       map = new MapLibreMap({
         container: el,
-        style: buildMapStyle(`${window.location.origin}/api/map/basemap`),
+        style: buildMapStyle(
+          `${window.location.origin}/api/map/basemap`,
+          `${window.location.origin}${GLYPH_PATH}{fontstack}/{range}.pbf`,
+        ),
         ...camera(),
         maxBounds: [
           [extent.west, extent.south],
@@ -85,8 +89,8 @@ export default function RouteMapCanvas({
     });
     // Before the first paint an error means the style or the tiles cannot be read:
     // fall back rather than show a blank box. After it, a missed tile is not fatal.
-    map.on('error', () => {
-      if (!loaded) failRef.current();
+    map.on('error', (e) => {
+      if (!loaded && isFatalMapError(`${e.error?.message ?? ''} ${(e.error as { url?: string } | undefined)?.url ?? ''}`)) failRef.current();
     });
 
     return () => {

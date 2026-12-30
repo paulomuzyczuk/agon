@@ -52,5 +52,5 @@ shell (needs an APK rebuild) are not yet in the brand; there is no light theme.
 - The route on the run and ride detail pages is a real map (MZY-629), not the flat shape the
   design system's readme specifies ("flat shapes, no map tile"): the owner decided it
   2026-12-27. Warm near-black ground, terracotta `#c67139` line, sage start, clay-red finish,
-  no labels yet. The flat line (`components/RunRoute.tsx`) is the fallback outside the
+  street, water and place names in Noto Sans (self-hosted, no icons). The flat line (`components/RunRoute.tsx`) is the fallback outside the
   installed region. The Figma Home file has no frame for it.

@@ -41,15 +41,24 @@ not used: it costs minutes of heavy CPU and memory for a result the extract give
 ## Offline
 
 The service worker keeps every byte range the map has read, in its own cache, and serves
-them when there is no network. A route you have opened once opens offline, and so does the
+them when there is no network (the font files are cached the same way as the app's static files). A route you have opened once opens offline, and so does the
 area around it that you panned over. The cache is capped (6 000 ranges); a new extract
 empties it on the next online visit.
 
-## Labels
+## Labels and fonts
 
-No street names yet: the Protomaps text layers need a font server, and the stock style
-points at a third-party host, which this feature does not use. Every label and icon layer
-is dropped (`lib/mapStyle.ts`). Self-hosting the font files is the follow-up.
+Street, water and place names are drawn with Noto Sans glyph files shipped in
+`public/map-fonts/` (Regular, Medium, Italic; the Latin ranges 0-255, 256-511 and 8192-8447,
+about 830 KB), served from the same origin like everything else: the style has no external
+URL. A name with a character outside those ranges loses that character, not the map (a
+missing glyph file is not a fatal error, `isFatalMapError`). To add a range, download the
+same file name from `protomaps/basemaps-assets` (the commit is in `public/map-fonts/README.txt`)
+and put it in the folder.
+
+The icon sprite is not used: one-way arrows, road shields and points of interest are left out,
+and so are building numbers (`KEPT_LABEL_LAYERS` in `lib/mapStyle.ts` is an allowlist).
+Labels are English where the data has an English name and local otherwise, so a Berlin street
+keeps its German name.
 
 ## Licences and credit
 
