@@ -78,9 +78,9 @@ describe('pickTimeTrialRoute', () => {
   });
 
   it('falls back to the closest distance when no loop is within 10%', () => {
-    expect(
-      pick([scored(1, 1890, [0, 0]), scored(2, 8000, [30, 20])], 10),
-    ).toBe(2);
+    expect(pick([scored(1, 1890, [0, 0]), scored(2, 8000, [30, 20])], 10)).toBe(
+      2,
+    );
   });
 
   it('returns null for an empty pool', () => {

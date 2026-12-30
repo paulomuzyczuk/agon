@@ -72,7 +72,11 @@ export function parseCscMeasurement(data: DataView): CscMeasurement | null {
 }
 
 /** Forward distance between two counters that wrap at `rollover`. */
-export function rolloverDelta(curr: number, prev: number, rollover: number): number {
+export function rolloverDelta(
+  curr: number,
+  prev: number,
+  rollover: number,
+): number {
   return curr >= prev ? curr - prev : curr + rollover - prev;
 }
 

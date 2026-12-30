@@ -1,6 +1,9 @@
 import { loadEnv } from './loadEnv';
 import { closeDbPool } from '../services/db';
-import { authorizeUrl, exchangeAuthorizationCode } from '../services/googleCalendar';
+import {
+  authorizeUrl,
+  exchangeAuthorizationCode,
+} from '../services/googleCalendar';
 import { logger } from '../services/logger';
 
 // One-time Google Calendar authorization (mirrors scripts/google-health-auth.ts).

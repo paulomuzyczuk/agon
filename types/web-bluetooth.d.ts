@@ -17,7 +17,9 @@ interface BluetoothRemoteGATTCharacteristic extends EventTarget {
 }
 
 interface BluetoothRemoteGATTService {
-  getCharacteristic(characteristic: string): Promise<BluetoothRemoteGATTCharacteristic>;
+  getCharacteristic(
+    characteristic: string,
+  ): Promise<BluetoothRemoteGATTCharacteristic>;
 }
 
 interface BluetoothRemoteGATTServer {

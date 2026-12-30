@@ -17,3 +17,6 @@ analytics/logs/
 
 # Capacitor Android project (MZY-274) — generated Gradle/Java/XML, not ours to format
 android/
+
+# Local Linear backups (git-excluded, written by the weekly job): not source.
+linear-log/

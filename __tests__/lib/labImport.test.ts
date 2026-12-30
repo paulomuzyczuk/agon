@@ -62,7 +62,9 @@ describe('parseLabCsv', () => {
   });
 
   it('rejects a row with the wrong cell count', () => {
-    expect(() => parseLabCsv(`${HEADER}\n2026-08-20,blood_general`)).toThrow(/has \d+ cells/);
+    expect(() => parseLabCsv(`${HEADER}\n2026-08-20,blood_general`)).toThrow(
+      /has \d+ cells/,
+    );
   });
 });
 
@@ -86,11 +88,18 @@ describe('rowsNeedingReview', () => {
       { ...base, confidence: 0.6 },
       { ...base, confidence: 0.95 },
     ];
-    expect(rowsNeedingReview(rows, DEFAULT_LAB_CONFIDENCE_THRESHOLD)).toHaveLength(1);
+    expect(
+      rowsNeedingReview(rows, DEFAULT_LAB_CONFIDENCE_THRESHOLD),
+    ).toHaveLength(1);
   });
 
   it('never flags a row with null confidence (manual entry, fully trusted)', () => {
-    expect(rowsNeedingReview([{ ...base, confidence: null }], DEFAULT_LAB_CONFIDENCE_THRESHOLD)).toEqual([]);
+    expect(
+      rowsNeedingReview(
+        [{ ...base, confidence: null }],
+        DEFAULT_LAB_CONFIDENCE_THRESHOLD,
+      ),
+    ).toEqual([]);
   });
 });
 

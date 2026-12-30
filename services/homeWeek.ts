@@ -5,10 +5,17 @@ import { weekBounds } from '../lib/homeBrief';
 // This week's running distance against the plan, and the last thing the athlete
 // did (MZY-615). Plain queries over the operational tables.
 
-export async function getWeekDistance(today: string): Promise<WeekDistance | null> {
+export async function getWeekDistance(
+  today: string,
+): Promise<WeekDistance | null> {
   const { monday, sunday } = weekBounds(today);
   const [planned, done] = await Promise.all([
-    query<{ date: string; description: string | null; km: string | null; status: string }>(
+    query<{
+      date: string;
+      description: string | null;
+      km: string | null;
+      status: string;
+    }>(
       `SELECT to_char(date, 'YYYY-MM-DD') AS date, description, target_distance_km AS km, status
          FROM public.planned_sessions
         WHERE session_kind = 'run' AND status <> 'skipped'
@@ -24,17 +31,25 @@ export async function getWeekDistance(today: string): Promise<WeekDistance | nul
   const plannedKm = planned.rows.reduce((s, r) => s + Number(r.km ?? 0), 0);
   const doneKm = Number(done.rows[0]?.km ?? 0);
   if (plannedKm === 0 && doneKm === 0) return null;
-  const next = planned.rows.find((r) => r.date >= today && r.status !== 'completed');
+  const next = planned.rows.find(
+    (r) => r.date >= today && r.status !== 'completed',
+  );
   return {
     plannedKm: Math.round(plannedKm * 10) / 10,
     doneKm: Math.round(doneKm * 10) / 10,
     next: next
-      ? { date: next.date, title: next.description?.split(' — ')[0]?.trim() || 'Run', km: next.km == null ? null : Number(next.km) }
+      ? {
+          date: next.date,
+          title: next.description?.split(' — ')[0]?.trim() || 'Run',
+          km: next.km == null ? null : Number(next.km),
+        }
       : null,
   };
 }
 
-export async function getLastActivity(today: string): Promise<LastActivity | null> {
+export async function getLastActivity(
+  today: string,
+): Promise<LastActivity | null> {
   const { rows } = await query<{
     kind: 'run' | 'ride' | 'lift';
     title: string | null;

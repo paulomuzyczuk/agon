@@ -9,7 +9,9 @@ export const runtime = 'nodejs';
 
 export async function GET() {
   try {
-    return Response.json(await readExtent(), { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json(await readExtent(), {
+      headers: { 'Cache-Control': 'no-store' },
+    });
   } catch (err) {
     logger.error('map extent failed', { route: '/api/map/extent' }, err);
     return Response.json({ error: 'map extent unavailable' }, { status: 503 });

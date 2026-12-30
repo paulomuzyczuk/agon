@@ -15,7 +15,14 @@ export async function GET() {
     const body: LabTrendsResponse = await getLabTrends();
     return NextResponse.json(body);
   } catch (err) {
-    logger.error('lab-trends query failed', { route: '/api/general-health/lab-trends' }, err);
-    return NextResponse.json({ error: 'lab trends unavailable' }, { status: 503 });
+    logger.error(
+      'lab-trends query failed',
+      { route: '/api/general-health/lab-trends' },
+      err,
+    );
+    return NextResponse.json(
+      { error: 'lab trends unavailable' },
+      { status: 503 },
+    );
   }
 }

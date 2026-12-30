@@ -11,16 +11,24 @@ import { buildReminders } from '@/lib/homeBrief';
 const DAY = '2031-06-02';
 
 const cleanupLift = async () => {
-  await query(`DELETE FROM public.lifting_sessions WHERE notes LIKE 'zz-home%'`); // cascades
+  await query(
+    `DELETE FROM public.lifting_sessions WHERE notes LIKE 'zz-home%'`,
+  ); // cascades
   await query(`DELETE FROM public.lift_routines WHERE code IN ('Z', 'ZP')`); // cascades
   await query(`DELETE FROM public.injuries WHERE description LIKE 'zz-home%'`);
 };
 
 const cleanup = async () => {
   await cleanupLift();
-  await query(`DELETE FROM public.planned_sessions WHERE plan_key LIKE 'zz-home%'`);
-  await query(`DELETE FROM public.body_metrics WHERE external_id LIKE 'zz-home%'`);
-  await query(`DELETE FROM public.sleep_sessions WHERE external_id LIKE 'zz-home%'`);
+  await query(
+    `DELETE FROM public.planned_sessions WHERE plan_key LIKE 'zz-home%'`,
+  );
+  await query(
+    `DELETE FROM public.body_metrics WHERE external_id LIKE 'zz-home%'`,
+  );
+  await query(
+    `DELETE FROM public.sleep_sessions WHERE external_id LIKE 'zz-home%'`,
+  );
 };
 
 beforeAll(async () => {
@@ -51,7 +59,11 @@ describe('getHomeBrief', () => {
       'Easy run',
       'Lift C — pull / posterior chain',
     ]);
-    expect(brief.planned[0]).toMatchObject({ kind: 'run', startTime: '07:30', status: 'completed' });
+    expect(brief.planned[0]).toMatchObject({
+      kind: 'run',
+      startTime: '07:30',
+      status: 'completed',
+    });
   });
   it('knows the last weight entry on or before the day, and a sleep gap', async () => {
     const brief = await getHomeBrief(DAY);
@@ -59,19 +71,28 @@ describe('getHomeBrief', () => {
     expect(brief.sleep).toBeNull(); // nothing is ingested for 2031
     expect(buildReminders(brief).map((r) => r.key)).toEqual(['sleep']);
   });
-  it('sums last night\'s sleep when it arrived, and only counts the last two days', async () => {
+  it("sums last night's sleep when it arrived, and only counts the last two days", async () => {
     await query(
       `INSERT INTO public.sleep_sessions (date, source, log_id, minutes_asleep, external_id)
        VALUES ('2031-06-05','manual', 9100001, 400,'zz-home-s1'), ('2031-06-05','manual', 9100002, 30,'zz-home-s2'),
               ('2031-06-01','manual', 9100003, 450,'zz-home-s3')`,
     );
-    expect((await getHomeBrief('2031-06-05')).sleep).toMatchObject({ date: '2031-06-05', minutes: 430 });
-    expect((await getHomeBrief('2031-06-06')).sleep).toMatchObject({ date: '2031-06-05', minutes: 430 }); // yesterday still counts
+    expect((await getHomeBrief('2031-06-05')).sleep).toMatchObject({
+      date: '2031-06-05',
+      minutes: 430,
+    });
+    expect((await getHomeBrief('2031-06-06')).sleep).toMatchObject({
+      date: '2031-06-05',
+      minutes: 430,
+    }); // yesterday still counts
     expect((await getHomeBrief('2031-06-07')).sleep).toBeNull(); // too old
   });
   it('a day with no weight in 7 days asks for it', async () => {
     const brief = await getHomeBrief('2031-06-20');
-    expect(buildReminders(brief).map((r) => r.key)).toEqual(['sleep', 'weight']);
+    expect(buildReminders(brief).map((r) => r.key)).toEqual([
+      'sleep',
+      'weight',
+    ]);
   });
   it('a day with no plan at all returns an empty list', async () => {
     expect((await getHomeBrief('2031-07-15')).planned).toEqual([]);
@@ -122,7 +143,7 @@ describe('home lift notes', () => {
     );
     await seedLift();
   });
-  it('gives the progress hint of tonight\'s lift from the last two sessions', async () => {
+  it("gives the progress hint of tonight's lift from the last two sessions", async () => {
     const brief = await getHomeBrief('2031-06-03');
     expect(brief.hint).toEqual({
       routine: 'Z',
@@ -132,14 +153,24 @@ describe('home lift notes', () => {
   });
   it('has no hint on a day without a planned lift, or once the lift is done', async () => {
     expect((await getHomeBrief('2031-06-04')).hint).toBeNull();
-    await query(`UPDATE public.planned_sessions SET status = 'completed' WHERE plan_key = 'zz-home-lift'`);
+    await query(
+      `UPDATE public.planned_sessions SET status = 'completed' WHERE plan_key = 'zz-home-lift'`,
+    );
     expect((await getHomeBrief('2031-06-03')).hint).toBeNull();
-    await query(`UPDATE public.planned_sessions SET status = 'synced' WHERE plan_key = 'zz-home-lift'`);
+    await query(
+      `UPDATE public.planned_sessions SET status = 'synced' WHERE plan_key = 'zz-home-lift'`,
+    );
   });
   it('ignores sessions that are deleted or on or after the day', async () => {
-    await query(`UPDATE public.lifting_sessions SET deleted_at = now() WHERE date = '2031-05-27' AND notes = 'zz-home'`);
-    expect((await getHomeBrief('2031-06-03')).hint?.text).toMatch(/^Last time 12, 11, 10 at 8 kg\. Aim for 11/);
-    await query(`UPDATE public.lifting_sessions SET deleted_at = NULL WHERE notes = 'zz-home'`);
+    await query(
+      `UPDATE public.lifting_sessions SET deleted_at = now() WHERE date = '2031-05-27' AND notes = 'zz-home'`,
+    );
+    expect((await getHomeBrief('2031-06-03')).hint?.text).toMatch(
+      /^Last time 12, 11, 10 at 8 kg\. Aim for 11/,
+    );
+    await query(
+      `UPDATE public.lifting_sessions SET deleted_at = NULL WHERE notes = 'zz-home'`,
+    );
     expect((await getHomeBrief('2031-05-27')).hint).toBeNull(); // no plan that day
   });
   it('reports the knee over the last lifts and the physio schedule', async () => {
@@ -156,8 +187,12 @@ describe('home lift notes', () => {
       `INSERT INTO public.injuries (onset_date, body_part, description, status)
        VALUES ('2031-08-01', 'Left knee', 'zz-home', 'improving')`,
     );
-    expect((await getHomeBrief('2031-09-01')).knee).toMatchObject({ title: 'Knee: no check logged yet' });
-    await query(`UPDATE public.injuries SET status = 'resolved' WHERE description = 'zz-home'`);
+    expect((await getHomeBrief('2031-09-01')).knee).toMatchObject({
+      title: 'Knee: no check logged yet',
+    });
+    await query(
+      `UPDATE public.injuries SET status = 'resolved' WHERE description = 'zz-home'`,
+    );
     expect((await getHomeBrief('2031-09-01')).knee).toBeNull();
   });
   it('drops the physio chip once physio is logged that day', async () => {
@@ -173,7 +208,8 @@ describe('home lift notes', () => {
 });
 
 describe('GET /api/home', () => {
-  const get = (qs: string) => homeGet(new Request(`http://localhost/api/home${qs}`));
+  const get = (qs: string) =>
+    homeGet(new Request(`http://localhost/api/home${qs}`));
   it('answers with the brief for a valid date', async () => {
     const res = await get(`?date=${DAY}`);
     expect(res.status).toBe(200);

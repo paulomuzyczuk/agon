@@ -1,7 +1,12 @@
 'use client';
 
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { addProtocol, Map as MapLibreMap, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
+import {
+  addProtocol,
+  Map as MapLibreMap,
+  setWorkerUrl,
+  type GeoJSONSource,
+} from 'maplibre-gl';
 import { Protocol } from 'pmtiles';
 import { useEffect, useRef } from 'react';
 import {
@@ -12,7 +17,13 @@ import {
   type Bounds,
   type LngLat,
 } from '@/lib/mapGeometry';
-import { BRAND, buildMapStyle, GLYPH_PATH, isFatalMapError, ROUTE_SOURCE } from '@/lib/mapStyle';
+import {
+  BRAND,
+  buildMapStyle,
+  GLYPH_PATH,
+  isFatalMapError,
+  ROUTE_SOURCE,
+} from '@/lib/mapStyle';
 
 // The map itself (MZY-629): MapLibre GL over the tower's own PMTiles file, in the
 // Agon palette, the route in terracotta with a sage start and a clay-red finish.
@@ -26,7 +37,12 @@ import { BRAND, buildMapStyle, GLYPH_PATH, isFatalMapError, ROUTE_SOURCE } from 
 // which a bundled app breaks: the phone said "Worker failed to load". `new URL(..., import.meta.url)`
 // makes the bundler emit the worker file as a static asset and gives its real URL
 // (the documented setup for webpack and Next.js). Set once, before the first map is created.
-setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).toString());
+setWorkerUrl(
+  new URL(
+    'maplibre-gl/dist/maplibre-gl-worker.mjs',
+    import.meta.url,
+  ).toString(),
+);
 
 let protocolRegistered = false;
 function registerPmtiles(): void {
@@ -59,7 +75,11 @@ export default function RouteMapCanvas({
     if (!el || !routeBox) return;
     const fit = padBounds(routeBox, FIT_PADDING);
     const camera = () =>
-      fitCamera(fit, { width: el.clientWidth, height: el.clientHeight }, { paddingPx: FIT_PADDING_PX });
+      fitCamera(
+        fit,
+        { width: el.clientWidth, height: el.clientHeight },
+        { paddingPx: FIT_PADDING_PX },
+      );
 
     let map: MapLibreMap;
     try {
@@ -87,7 +107,12 @@ export default function RouteMapCanvas({
       });
     } catch (err) {
       // No WebGL, or the library failed to start: the flat line takes over.
-      failRef.current(`could not start (${err instanceof Error ? err.message : String(err)})`.slice(0, 160));
+      failRef.current(
+        `could not start (${err instanceof Error ? err.message : String(err)})`.slice(
+          0,
+          160,
+        ),
+      );
       return;
     }
     mapRef.current = map;
@@ -96,13 +121,17 @@ export default function RouteMapCanvas({
     let loaded = false;
     map.on('load', () => {
       loaded = true;
-      (map.getSource(ROUTE_SOURCE) as GeoJSONSource).setData(routeFeatures(points) as never);
+      (map.getSource(ROUTE_SOURCE) as GeoJSONSource).setData(
+        routeFeatures(points) as never,
+      );
     });
     // Before the first paint an error means the style or the tiles cannot be read:
     // fall back rather than show a blank box. After it, a missed tile is not fatal.
     map.on('error', (e) => {
-      const message = `${e.error?.message ?? ''} ${(e.error as { url?: string } | undefined)?.url ?? ''}`.trim();
-      if (!loaded && isFatalMapError(message)) failRef.current((message || 'unknown error').slice(0, 160));
+      const message =
+        `${e.error?.message ?? ''} ${(e.error as { url?: string } | undefined)?.url ?? ''}`.trim();
+      if (!loaded && isFatalMapError(message))
+        failRef.current((message || 'unknown error').slice(0, 160));
     });
 
     return () => {
@@ -126,7 +155,11 @@ export default function RouteMapCanvas({
             { width: el.clientWidth, height: el.clientHeight },
             { paddingPx: FIT_PADDING_PX },
           );
-          mapRef.current.easeTo({ center: c.center, zoom: c.zoom, duration: 400 });
+          mapRef.current.easeTo({
+            center: c.center,
+            zoom: c.zoom,
+            duration: 400,
+          });
         }}
         style={{ borderColor: BRAND.accent }}
       >

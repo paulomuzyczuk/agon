@@ -33,7 +33,10 @@ export async function POST(request: Request) {
     return NextResponse.json(reply);
   } catch (err) {
     if (err instanceof CoachError)
-      return NextResponse.json({ error: err.message, threadId: err.threadId ?? null }, { status: err.status });
+      return NextResponse.json(
+        { error: err.message, threadId: err.threadId ?? null },
+        { status: err.status },
+      );
     logger.error('coach failed', { route: '/api/coach/messages' }, err);
     return NextResponse.json({ error: 'coach unavailable' }, { status: 500 });
   }

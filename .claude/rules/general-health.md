@@ -1,24 +1,24 @@
 ---
 paths:
-  - "app/health/**"
-  - "services/labResults.ts"
-  - "services/routines.ts"
-  - "services/medications.ts"
-  - "services/injuries.ts"
-  - "services/illnesses.ts"
-  - "lib/illness.ts"
-  - "services/medicalVisits.ts"
-  - "services/vaccinations.ts"
-  - "services/healthConditions.ts"
-  - "lib/labTrends.ts"
-  - "lib/labImport.ts"
-  - "components/GeneralHealthCreateForms.tsx"
-  - "components/LabTrendChart.tsx"
-  - "migrations/20260824010000_general_health.sql"
-  - "migrations/20260825000000_lab_results_upsert_key.sql"
-  - "migrations/20260825010000_lab_results_confidence.sql"
-  - ".claude/skills/lab-ingestion/**"
-  - "scripts/import-lab-results.ts"
+  - 'app/health/**'
+  - 'services/labResults.ts'
+  - 'services/routines.ts'
+  - 'services/medications.ts'
+  - 'services/injuries.ts'
+  - 'services/illnesses.ts'
+  - 'lib/illness.ts'
+  - 'services/medicalVisits.ts'
+  - 'services/vaccinations.ts'
+  - 'services/healthConditions.ts'
+  - 'lib/labTrends.ts'
+  - 'lib/labImport.ts'
+  - 'components/GeneralHealthCreateForms.tsx'
+  - 'components/LabTrendChart.tsx'
+  - 'migrations/20260824010000_general_health.sql'
+  - 'migrations/20260825000000_lab_results_upsert_key.sql'
+  - 'migrations/20260825010000_lab_results_confidence.sql'
+  - '.claude/skills/lab-ingestion/**'
+  - 'scripts/import-lab-results.ts'
 ---
 
 # General Health — Test Results, Routines, Medications & More
@@ -87,7 +87,7 @@ prints its own).
     `buildReviewSummary`, unit-tested) so the import script stays a thin CLI
     wrapper printing the review summary to stdout for the invoking skill
     session to relay directly to the athlete. `pnpm import:labs <csv>
-    [--model <id>]`.
+[--model <id>]`.
   - `needs_review` surfaces as a "· needs review" tag (amber) on the flat
     panel list and the trend chart's legend/pinned-point balloon.
 - **`routines` / `routine_steps` / `routine_logs`** — skincare + dental

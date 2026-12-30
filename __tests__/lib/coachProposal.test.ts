@@ -9,17 +9,47 @@ import {
 
 // Fictional sessions, pages and conditions (MZY-663).
 const sessions: SessionTarget[] = [
-  { ref: 'S1', plannedSessionId: 'zz-p1', date: '2031-06-03', kind: 'run', description: 'Easy run', targetDistanceKm: 10 },
-  { ref: 'S2', plannedSessionId: 'zz-p2', date: '2031-06-05', kind: 'lift', description: 'Lower body', targetDistanceKm: null },
-  { ref: 'S3', plannedSessionId: 'zz-p3', date: '2031-06-07', kind: 'run', description: 'Long run', targetDistanceKm: 20 },
+  {
+    ref: 'S1',
+    plannedSessionId: 'zz-p1',
+    date: '2031-06-03',
+    kind: 'run',
+    description: 'Easy run',
+    targetDistanceKm: 10,
+  },
+  {
+    ref: 'S2',
+    plannedSessionId: 'zz-p2',
+    date: '2031-06-05',
+    kind: 'lift',
+    description: 'Lower body',
+    targetDistanceKm: null,
+  },
+  {
+    ref: 'S3',
+    plannedSessionId: 'zz-p3',
+    date: '2031-06-07',
+    kind: 'run',
+    description: 'Long run',
+    targetDistanceKm: 20,
+  },
 ];
 const none: ActiveConditions = { illnesses: [], injuries: [] };
 const flu: ActiveConditions = {
-  illnesses: [{ kind: 'flu', status: 'active', onsetDate: '2031-06-01', severity: 4 }],
+  illnesses: [
+    { kind: 'flu', status: 'active', onsetDate: '2031-06-01', severity: 4 },
+  ],
   injuries: [],
 };
-const excerptsSent = [{ page: 'zz/deload', text: 'Cut the long run to 12 km in a hold-back week.' }];
-const supportingTexts = ['Cut the long run to 12 km in a hold-back week.', 'S1 | 10 km', 'Long run 20 km', 'lighten my week'];
+const excerptsSent = [
+  { page: 'zz/deload', text: 'Cut the long run to 12 km in a hold-back week.' },
+];
+const supportingTexts = [
+  'Cut the long run to 12 km in a hold-back week.',
+  'S1 | 10 km',
+  'Long run 20 km',
+  'lighten my week',
+];
 
 const draft = (over: Partial<PlanProposalDraft> = {}): PlanProposalDraft => ({
   session: 'S3',
@@ -32,7 +62,14 @@ const draft = (over: Partial<PlanProposalDraft> = {}): PlanProposalDraft => ({
 });
 
 const check = (d: PlanProposalDraft, conditions = none, today = '2031-06-02') =>
-  validatePlanProposal({ draft: d, sessions, conditions, today, excerptsSent, supportingTexts });
+  validatePlanProposal({
+    draft: d,
+    sessions,
+    conditions,
+    today,
+    excerptsSent,
+    supportingTexts,
+  });
 
 describe('validatePlanProposal', () => {
   it('accepts a lowered distance that is in the data, with a sent page as evidence, and spells out before and after', () => {
@@ -52,42 +89,85 @@ describe('validatePlanProposal', () => {
   });
 
   it('refuses a session ref the model was not shown', () => {
-    expect(check(draft({ session: 'S9' }))).toEqual({ ok: false, reason: 'session S9 is not in the plan it was shown' });
+    expect(check(draft({ session: 'S9' }))).toEqual({
+      ok: false,
+      reason: 'session S9 is not in the plan it was shown',
+    });
   });
 
   it('refuses to raise or keep a distance, and a distance on a session with none', () => {
-    expect(check(draft({ session: 'S1', targetDistanceKm: 12 }))).toMatchObject({ ok: false });
-    expect(check(draft({ session: 'S3', targetDistanceKm: 20 }))).toMatchObject({ ok: false });
-    expect(check(draft({ session: 'S2', targetDistanceKm: 5 }))).toMatchObject({ ok: false, reason: 'the session has no distance to lower' });
+    expect(check(draft({ session: 'S1', targetDistanceKm: 12 }))).toMatchObject(
+      { ok: false },
+    );
+    expect(check(draft({ session: 'S3', targetDistanceKm: 20 }))).toMatchObject(
+      { ok: false },
+    );
+    expect(check(draft({ session: 'S2', targetDistanceKm: 5 }))).toMatchObject({
+      ok: false,
+      reason: 'the session has no distance to lower',
+    });
   });
 
   it('refuses a distance that is not written in the data or the vault pages', () => {
-    const v = check(draft({ targetDistanceKm: 13, reason: 'A shorter long run helps.' }));
+    const v = check(
+      draft({ targetDistanceKm: 13, reason: 'A shorter long run helps.' }),
+    );
     expect(v).toMatchObject({ ok: false });
     expect((v as { reason: string }).reason).toContain('13');
   });
 
   it('allows a move only from today to 14 days ahead, and not onto the same day', () => {
-    const move = (date: string) => check(draft({ session: 'S1', targetDistanceKm: null, date, reason: 'Move it a day.' }));
-    expect(move('2031-06-04')).toMatchObject({ ok: true, proposal: { patch: { date: '2031-06-04' }, to: { date: '2031-06-04' } } });
+    const move = (date: string) =>
+      check(
+        draft({
+          session: 'S1',
+          targetDistanceKm: null,
+          date,
+          reason: 'Move it a day.',
+        }),
+      );
+    expect(move('2031-06-04')).toMatchObject({
+      ok: true,
+      proposal: { patch: { date: '2031-06-04' }, to: { date: '2031-06-04' } },
+    });
     expect(move('2031-06-01')).toMatchObject({ ok: false });
     expect(move('2031-06-17')).toMatchObject({ ok: false });
     expect(move('2031-06-16')).toMatchObject({ ok: true });
     expect(move('2031-02-31')).toMatchObject({ ok: false });
-    expect(move('2031-06-03')).toMatchObject({ ok: false, reason: 'it changes nothing' });
+    expect(move('2031-06-03')).toMatchObject({
+      ok: false,
+      reason: 'it changes nothing',
+    });
   });
 
   it('refuses a proposal with no cited page that was sent', () => {
-    expect(check(draft({ sources: [] }))).toMatchObject({ ok: false, reason: 'it cites no vault page that was sent' });
-    expect(check(draft({ sources: ['zz/invented'] }))).toMatchObject({ ok: false });
+    expect(check(draft({ sources: [] }))).toMatchObject({
+      ok: false,
+      reason: 'it cites no vault page that was sent',
+    });
+    expect(check(draft({ sources: ['zz/invented'] }))).toMatchObject({
+      ok: false,
+    });
   });
 
   it('adds the conflict note itself when an illness is open and the change does not lower the load', () => {
-    const move = check(draft({ session: 'S1', targetDistanceKm: null, date: '2031-06-04', reason: 'Move it a day.' }), flu);
+    const move = check(
+      draft({
+        session: 'S1',
+        targetDistanceKm: null,
+        date: '2031-06-04',
+        reason: 'Move it a day.',
+      }),
+      flu,
+    );
     expect(move).toMatchObject({ ok: true });
-    expect((move as { proposal: { conflict: string } }).proposal.conflict).toContain('flu since 2031-06-01 (active, severity 4)');
+    expect(
+      (move as { proposal: { conflict: string } }).proposal.conflict,
+    ).toContain('flu since 2031-06-01 (active, severity 4)');
     const lighter = check(draft(), flu);
-    expect((lighter as { proposal: { conflict: string | null } }).proposal.conflict).toBeNull();
+    expect(
+      (lighter as { proposal: { conflict: string | null } }).proposal.conflict,
+    ).toBeNull();
   });
 });
 
@@ -95,7 +175,17 @@ describe('conflictNote', () => {
   it('is empty with nothing open, and names every open condition without notes', () => {
     expect(conflictNote(none, false)).toBeNull();
     const note = conflictNote(
-      { ...flu, injuries: [{ bodyPart: 'left knee', status: 'improving', onsetDate: '2031-05-20', severity: null }] },
+      {
+        ...flu,
+        injuries: [
+          {
+            bodyPart: 'left knee',
+            status: 'improving',
+            onsetDate: '2031-05-20',
+            severity: null,
+          },
+        ],
+      },
       false,
     );
     expect(note).toContain('left knee since 2031-05-20 (improving)');
@@ -105,20 +195,46 @@ describe('conflictNote', () => {
 
 describe('coachAnswerSchema', () => {
   it('keeps the answer when the proposal is malformed, and drops only the proposal', () => {
-    const r = coachAnswerSchema.parse({ answer: 'Fine.', sources: [], proposal: { session: 'long run', reason: 'x' } });
+    const r = coachAnswerSchema.parse({
+      answer: 'Fine.',
+      sources: [],
+      proposal: { session: 'long run', reason: 'x' },
+    });
     expect(r.answer).toBe('Fine.');
     expect(r.proposal).toBeNull();
   });
   it('parses a well-formed proposal', () => {
-    const r = coachAnswerSchema.parse({ answer: 'Ok.', sources: [], proposal: { session: 'S2', date: '2031-06-06', reason: 'Rest first.', sources: ['zz/a'] } });
+    const r = coachAnswerSchema.parse({
+      answer: 'Ok.',
+      sources: [],
+      proposal: {
+        session: 'S2',
+        date: '2031-06-06',
+        reason: 'Rest first.',
+        sources: ['zz/a'],
+      },
+    });
     expect(r.proposal).toMatchObject({ session: 'S2', date: '2031-06-06' });
   });
 });
 
 describe('validatePlanProposal with a goal race (MZY-670)', () => {
-  const race = { plannedSessionId: 'zz-p3', name: 'Fictional Marathon', date: '2031-06-07', priority: 'A' as const };
+  const race = {
+    plannedSessionId: 'zz-p3',
+    name: 'Fictional Marathon',
+    date: '2031-06-07',
+    priority: 'A' as const,
+  };
   const withRaces = (d: PlanProposalDraft, races = [race]) =>
-    validatePlanProposal({ draft: d, sessions, conditions: none, today: '2031-06-02', excerptsSent, supportingTexts, races });
+    validatePlanProposal({
+      draft: d,
+      sessions,
+      conditions: none,
+      today: '2031-06-02',
+      excerptsSent,
+      supportingTexts,
+      races,
+    });
 
   it('refuses to change the race itself, naming it', () => {
     expect(withRaces(draft())).toEqual({
@@ -128,12 +244,29 @@ describe('validatePlanProposal with a goal race (MZY-670)', () => {
   });
 
   it('adds a server-written note when a change lands in the final week, and still accepts it', () => {
-    const v = withRaces(draft({ session: 'S1', targetDistanceKm: null, date: '2031-06-06', reason: 'The vault suggests a shorter long run in a hold-back week.' }));
-    expect(v).toMatchObject({ ok: true, proposal: { conflict: expect.stringContaining('final week before Fictional Marathon') } });
+    const v = withRaces(
+      draft({
+        session: 'S1',
+        targetDistanceKm: null,
+        date: '2031-06-06',
+        reason: 'The vault suggests a shorter long run in a hold-back week.',
+      }),
+    );
+    expect(v).toMatchObject({
+      ok: true,
+      proposal: {
+        conflict: expect.stringContaining(
+          'final week before Fictional Marathon',
+        ),
+      },
+    });
   });
 
   it('leaves a change far from any race as it was', () => {
     const far = { ...race, plannedSessionId: 'zz-other', date: '2031-09-01' };
-    expect(withRaces(draft(), [far])).toMatchObject({ ok: true, proposal: { conflict: null } });
+    expect(withRaces(draft(), [far])).toMatchObject({
+      ok: true,
+      proposal: { conflict: null },
+    });
   });
 });

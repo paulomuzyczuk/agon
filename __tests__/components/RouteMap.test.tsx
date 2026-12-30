@@ -32,7 +32,9 @@ describe('the flat fallback', () => {
   });
 
   it('says so when there is no usable track', () => {
-    const out = renderToStaticMarkup(<RunRoute lat={[null, 52.5]} lng={[13.4, null]} />);
+    const out = renderToStaticMarkup(
+      <RunRoute lat={[null, 52.5]} lng={[13.4, null]} />,
+    );
     expect(out).toContain('No GPS route for this run.');
     expect(out).not.toContain('<svg');
   });
@@ -40,9 +42,13 @@ describe('the flat fallback', () => {
 
 describe('when the map was expected and failed', () => {
   it('says why under the flat line, so a phone with no devtools can report it', () => {
-    const out = renderToStaticMarkup(<MapUnavailable reason="could not start (WebGL2 not supported)" />);
+    const out = renderToStaticMarkup(
+      <MapUnavailable reason="could not start (WebGL2 not supported)" />,
+    );
     expect(out).toContain('data-testid="map-unavailable"');
-    expect(out).toContain('Map unavailable: could not start (WebGL2 not supported)');
+    expect(out).toContain(
+      'Map unavailable: could not start (WebGL2 not supported)',
+    );
   });
 });
 

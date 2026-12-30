@@ -72,8 +72,12 @@ async function main(): Promise<void> {
   const last = series[series.length - 1]!;
   out.push('');
   out.push(`Load days (with runs):  ${daily.length}`);
-  out.push(`Spine:                  ${series[0]!.date} → ${last.date}  (${series.length} days)`);
-  out.push(`Model:                  CTL ${PARAMS.ctlDays}d / ATL ${PARAMS.atlDays}d / TSB ${PARAMS.tsbMode}`);
+  out.push(
+    `Spine:                  ${series[0]!.date} → ${last.date}  (${series.length} days)`,
+  );
+  out.push(
+    `Model:                  CTL ${PARAMS.ctlDays}d / ATL ${PARAMS.atlDays}d / TSB ${PARAMS.tsbMode}`,
+  );
   out.push('');
   out.push('Last 14 days:');
   out.push('  date        load    CTL    ATL    TSB');
@@ -89,9 +93,13 @@ async function main(): Promise<void> {
   const refRow = series.find((d) => d.date === REFERENCE.date);
   out.push('');
   out.push(`Validation vs Strava web reference (${REFERENCE.date}):`);
-  out.push(`  Strava (RE-unit scale):  CTL ${REFERENCE.ctl}   ATL ${REFERENCE.atl}   TSB ${REFERENCE.tsb}`);
+  out.push(
+    `  Strava (RE-unit scale):  CTL ${REFERENCE.ctl}   ATL ${REFERENCE.atl}   TSB ${REFERENCE.tsb}`,
+  );
   if (refRow) {
-    out.push(`  Agon  (TRIMP-unit scale): CTL ${refRow.ctl}   ATL ${refRow.atl}   TSB ${refRow.tsb}`);
+    out.push(
+      `  Agon  (TRIMP-unit scale): CTL ${refRow.ctl}   ATL ${refRow.atl}   TSB ${refRow.tsb}`,
+    );
     const signOk = Math.sign(refRow.tsb) === Math.sign(REFERENCE.tsb);
     const shapeOk = refRow.atl > refRow.ctl; // fatigued: acute above chronic
     out.push(
@@ -99,7 +107,9 @@ async function main(): Promise<void> {
         `ATL>CTL (fatigued shape): ${shapeOk ? 'YES' : 'NO'}`,
     );
   } else {
-    out.push(`  (reference date not in spine — pass --end=${REFERENCE.date} or a later date)`);
+    out.push(
+      `  (reference date not in spine — pass --end=${REFERENCE.date} or a later date)`,
+    );
   }
 
   out.push('');
@@ -116,7 +126,11 @@ async function main(): Promise<void> {
 
 main()
   .catch((err) => {
-    logger.error('training-load backfill failed', { job: 'training-load' }, err);
+    logger.error(
+      'training-load backfill failed',
+      { job: 'training-load' },
+      err,
+    );
     process.exitCode = 1;
   })
   .finally(() => closeDbPool());

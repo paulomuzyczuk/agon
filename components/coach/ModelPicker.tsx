@@ -8,10 +8,17 @@ import type { ModelStatus } from '@/lib/coachModels';
 // the reason. Presentational: the screen owns the selection.
 
 export const modelName = (m: Pick<ModelStatus, 'model'>): string => m.model;
-export const kindLabel = (m: Pick<ModelStatus, 'remote' | 'provider'>): string =>
-  m.remote ? `Remote · ${m.provider}` : 'Local';
+export const kindLabel = (
+  m: Pick<ModelStatus, 'remote' | 'provider'>,
+): string => (m.remote ? `Remote · ${m.provider}` : 'Local');
 
-export function RemoteUsage({ month, cap }: { month: number; cap: number | null }) {
+export function RemoteUsage({
+  month,
+  cap,
+}: {
+  month: number;
+  cap: number | null;
+}) {
   return (
     <p className="coach-usage" data-testid="remote-usage">
       Remote answers this month: {month}
@@ -40,7 +47,9 @@ function Option({
         data-testid="model-option"
       >
         <span className="coach-model-name">{modelName(m)}</span>
-        <span className={`coach-kind ${m.remote ? 'remote' : 'local'}`}>{kindLabel(m)}</span>
+        <span className={`coach-kind ${m.remote ? 'remote' : 'local'}`}>
+          {kindLabel(m)}
+        </span>
         {m.reason && <span className="coach-model-reason">{m.reason}</span>}
       </button>
     </li>
@@ -74,7 +83,11 @@ export function ModelPicker({
       >
         {selected ? (
           <>
-            <span className={`coach-kind ${selected.remote ? 'remote' : 'local'}`}>{kindLabel(selected)}</span>
+            <span
+              className={`coach-kind ${selected.remote ? 'remote' : 'local'}`}
+            >
+              {kindLabel(selected)}
+            </span>
             <span className="coach-model-name">{modelName(selected)}</span>
           </>
         ) : (
@@ -83,7 +96,11 @@ export function ModelPicker({
         <span aria-hidden>▾</span>
       </button>
       {open && (
-        <div className="coach-sheet" role="listbox" aria-label="Model for the next answer">
+        <div
+          className="coach-sheet"
+          role="listbox"
+          aria-label="Model for the next answer"
+        >
           <ul>
             {models.map((m) => (
               <Option
@@ -97,13 +114,17 @@ export function ModelPicker({
               />
             ))}
           </ul>
-          {models.length === 0 && <p className="coach-note">No model is configured on the server.</p>}
+          {models.length === 0 && (
+            <p className="coach-note">No model is configured on the server.</p>
+          )}
           <RemoteUsage {...usage} />
         </div>
       )}
       {selected?.remote && (
         <p className="coach-warn" data-testid="remote-warning">
-          Remote: this question, the chat so far, the vault excerpts and a summary of your plan, recovery, training load and open illness or injury go to {selected.provider} for this answer only.
+          Remote: this question, the chat so far, the vault excerpts and a
+          summary of your plan, recovery, training load and open illness or
+          injury go to {selected.provider} for this answer only.
         </p>
       )}
     </div>

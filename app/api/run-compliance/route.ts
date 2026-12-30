@@ -14,7 +14,14 @@ export async function GET() {
     const body: RunComplianceResponse = { weeks };
     return NextResponse.json(body);
   } catch (err) {
-    logger.error('run-compliance query failed', { route: '/api/run-compliance' }, err);
-    return NextResponse.json({ error: 'run-compliance unavailable' }, { status: 503 });
+    logger.error(
+      'run-compliance query failed',
+      { route: '/api/run-compliance' },
+      err,
+    );
+    return NextResponse.json(
+      { error: 'run-compliance unavailable' },
+      { status: 503 },
+    );
   }
 }

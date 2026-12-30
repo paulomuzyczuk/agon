@@ -94,7 +94,9 @@ export function navState(pathname: string): NavState {
     if (sub) return { visible: true, category: c.key, sub: sub.key };
   }
   // A category that is one screen (Coach) owns its own path.
-  const single = CATEGORIES.find((c) => c.key !== 'home' && c.subs.length === 0 && under(pathname, c.href));
+  const single = CATEGORIES.find(
+    (c) => c.key !== 'home' && c.subs.length === 0 && under(pathname, c.href),
+  );
   if (single) return { visible: true, category: single.key, sub: null };
   return { visible: true, category: null, sub: null };
 }

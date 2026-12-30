@@ -2,7 +2,10 @@ import { loadEnv } from './loadEnv';
 import { query, closeDbPool } from '../services/db';
 import { logger } from '../services/logger';
 import { getValidAccessToken } from '../services/strava/oauth';
-import { listActivitiesPage, StravaRateLimitError } from '../services/strava/client';
+import {
+  listActivitiesPage,
+  StravaRateLimitError,
+} from '../services/strava/client';
 import { fetchStravaRunStreams } from '../services/strava/streams';
 import { isIngestableRun, mapActivityToRun } from '../services/strava/mapper';
 import { upsertRun } from '../services/strava/ingest';
@@ -54,7 +57,8 @@ interface Args {
 
 function epochFromDateArg(value: string): number {
   const ms = Date.parse(value);
-  if (Number.isNaN(ms)) throw new Error(`invalid date '${value}' (use YYYY-MM-DD)`);
+  if (Number.isNaN(ms))
+    throw new Error(`invalid date '${value}' (use YYYY-MM-DD)`);
   return Math.floor(ms / 1000);
 }
 
@@ -70,8 +74,10 @@ function parseArgs(argv: string[]): Args {
     else if (arg === '--no-streams') a.withStreams = false;
     else if (arg === '--insert-unmatched') a.insertUnmatched = true;
     else if (arg === '--refresh-streams') a.refreshStreams = true;
-    else if (arg.startsWith('--after=')) a.after = epochFromDateArg(arg.slice(8));
-    else if (arg.startsWith('--before=')) a.before = epochFromDateArg(arg.slice(9));
+    else if (arg.startsWith('--after='))
+      a.after = epochFromDateArg(arg.slice(8));
+    else if (arg.startsWith('--before='))
+      a.before = epochFromDateArg(arg.slice(9));
   }
   return a;
 }
@@ -102,12 +108,15 @@ async function loadExistingRuns(): Promise<RunRow[]> {
     durationS: r.duration_s,
     distanceKm: Number(r.distance_km),
     startLat: r.start_lat == null ? null : Number(r.start_lat),
-    elevationGainM: r.elevation_gain_m == null ? null : Number(r.elevation_gain_m),
+    elevationGainM:
+      r.elevation_gain_m == null ? null : Number(r.elevation_gain_m),
     maxHr: r.max_hr,
   }));
 }
 
-function activityGps(a: StravaSummaryActivity): { lat: number; lng: number } | null {
+function activityGps(
+  a: StravaSummaryActivity,
+): { lat: number; lng: number } | null {
   const ll = a.start_latlng;
   if (Array.isArray(ll) && ll.length === 2 && ll[0] != null && ll[1] != null) {
     return { lat: ll[0], lng: ll[1] };
@@ -250,18 +259,28 @@ async function main(): Promise<void> {
   // ---- Report ----
   const out: string[] = [];
   out.push('');
-  out.push(`Strava activities (ingestable runs): ${activities.length}${rateLimited ? ' (PARTIAL — rate-limited)' : ''}`);
+  out.push(
+    `Strava activities (ingestable runs): ${activities.length}${rateLimited ? ' (PARTIAL — rate-limited)' : ''}`,
+  );
   out.push(`Existing DB runs (with start time):  ${runs.length}`);
   out.push(`Matched to an existing run:          ${matched.length}`);
   out.push(`  confident (safe to enrich):        ${confident.length}`);
-  out.push(`    → would gain GPS start coords:   ${gainGps}  (unlocks weather backfill)`);
+  out.push(
+    `    → would gain GPS start coords:   ${gainGps}  (unlocks weather backfill)`,
+  );
   out.push(`    → would gain elevation:          ${gainElevation}`);
   out.push(`    → would gain max HR:             ${gainMaxHr}`);
   if (args.withStreams)
     out.push(`    → would fetch a strava stream:   ${needStreams}`);
-  out.push(`  needs review (distance disagrees): ${review.length}  (NOT written)`);
-  out.push(`Strava runs with NO matching DB run: ${unmatched.length} (Strava-only / after last GH sync)`);
-  out.push(`DB runs with NO Strava match:        ${runs.length - matchedRunIds.size}`);
+  out.push(
+    `  needs review (distance disagrees): ${review.length}  (NOT written)`,
+  );
+  out.push(
+    `Strava runs with NO matching DB run: ${unmatched.length} (Strava-only / after last GH sync)`,
+  );
+  out.push(
+    `DB runs with NO Strava match:        ${runs.length - matchedRunIds.size}`,
+  );
   if (collisions.length) {
     out.push('');
     out.push(`⚠ ${collisions.length} run(s) matched by multiple activities:`);
@@ -269,7 +288,9 @@ async function main(): Promise<void> {
   }
   if (suspects.length) {
     out.push('');
-    out.push(`⚠ ${suspects.length} match(es) SKIPPED — distance Δ > ${SUSPECT_DIST_PCT}% (likely split runs; review manually):`);
+    out.push(
+      `⚠ ${suspects.length} match(es) SKIPPED — distance Δ > ${SUSPECT_DIST_PCT}% (likely split runs; review manually):`,
+    );
     for (const s of suspects.slice(0, 15)) out.push(s);
   }
   if (insertable.length) {
@@ -277,7 +298,9 @@ async function main(): Promise<void> {
     const fate = args.insertUnmatched
       ? 'will INSERT as source=strava runs'
       : 'not written — pass --insert-unmatched to add them';
-    out.push(`Insertable Strava-only runs (${fate}) — ${Math.min(insertable.length, 20)} of ${insertable.length} shown:`);
+    out.push(
+      `Insertable Strava-only runs (${fate}) — ${Math.min(insertable.length, 20)} of ${insertable.length} shown:`,
+    );
     for (const a of insertable.slice(0, 20)) {
       out.push(
         `  ${a.start_date_local.slice(0, 10)} "${a.name ?? ''}" ${(a.distance / 1000).toFixed(2)}km`,
@@ -286,7 +309,9 @@ async function main(): Promise<void> {
   }
   if (ambiguousUnmatched.length) {
     out.push('');
-    out.push(`⚠ ${ambiguousUnmatched.length} unmatched run(s) SKIPPED from insert — time-overlap an existing run (split/merge; review manually):`);
+    out.push(
+      `⚠ ${ambiguousUnmatched.length} unmatched run(s) SKIPPED from insert — time-overlap an existing run (split/merge; review manually):`,
+    );
     for (const a of ambiguousUnmatched.slice(0, 10)) {
       out.push(
         `  ${a.start_date_local.slice(0, 10)} "${a.name ?? ''}" ${(a.distance / 1000).toFixed(2)}km`,

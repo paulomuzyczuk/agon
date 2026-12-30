@@ -26,7 +26,9 @@ describe('hashLoginSecret / loadPersistedLoginSecretHash / persistLoginSecretHas
   });
 
   it('returns null for a hash file that does not exist yet', async () => {
-    await expect(loadPersistedLoginSecretHash(join(dir, 'nope.hash'))).resolves.toBeNull();
+    await expect(
+      loadPersistedLoginSecretHash(join(dir, 'nope.hash')),
+    ).resolves.toBeNull();
   });
 
   it('persists a hash file 0600 and reads it back', async () => {
@@ -41,7 +43,10 @@ describe('hashLoginSecret / loadPersistedLoginSecretHash / persistLoginSecretHas
 
   it('produces a hash that verifies only against the original secret', async () => {
     const hash = await hashLoginSecret('s3cr3t');
-    const gate = new LoginSecretGate({ storedHash: hash, persistHash: async () => {} });
+    const gate = new LoginSecretGate({
+      storedHash: hash,
+      persistHash: async () => {},
+    });
     await expect(gate.verify('s3cr3t')).resolves.toBe(true);
     await expect(gate.verify('wrong')).resolves.toBe(false);
   });
@@ -108,12 +113,17 @@ describe('buildLoginSecretGate', () => {
   });
 
   it('throws MissingLoginSecretError when nothing is configured', async () => {
-    await expect(buildLoginSecretGate({}, hashPath)).rejects.toThrow(MissingLoginSecretError);
+    await expect(buildLoginSecretGate({}, hashPath)).rejects.toThrow(
+      MissingLoginSecretError,
+    );
   });
 
   it('prefers an explicit AGON_WEB_SECRET_HASH env var over a persisted file', async () => {
     const hash = await hashLoginSecret('env-hash-secret');
-    const gate = await buildLoginSecretGate({ AGON_WEB_SECRET_HASH: hash }, hashPath);
+    const gate = await buildLoginSecretGate(
+      { AGON_WEB_SECRET_HASH: hash },
+      hashPath,
+    );
     await expect(gate.verify('env-hash-secret')).resolves.toBe(true);
   });
 
@@ -125,9 +135,14 @@ describe('buildLoginSecretGate', () => {
   });
 
   it('migrates a plaintext AGON_WEB_SECRET and persists the hash to disk', async () => {
-    const gate = await buildLoginSecretGate({ AGON_WEB_SECRET: 'plaintext-secret' }, hashPath);
+    const gate = await buildLoginSecretGate(
+      { AGON_WEB_SECRET: 'plaintext-secret' },
+      hashPath,
+    );
     await expect(gate.verify('plaintext-secret')).resolves.toBe(true);
-    await expect(loadPersistedLoginSecretHash(hashPath)).resolves.not.toBeNull();
+    await expect(
+      loadPersistedLoginSecretHash(hashPath),
+    ).resolves.not.toBeNull();
 
     // A freshly built gate now takes the hash path with no plaintext at all.
     const rebuilt = await buildLoginSecretGate({}, hashPath);

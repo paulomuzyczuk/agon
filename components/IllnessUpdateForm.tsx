@@ -104,7 +104,12 @@ export function IllnessUpdateForm({
         <label>Notes (optional)</label>
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
-      <SubmitRow busy={busy} error={error} onSubmit={submit} label="Save update" />
+      <SubmitRow
+        busy={busy}
+        error={error}
+        onSubmit={submit}
+        label="Save update"
+      />
       <button type="button" className="ill-link" onClick={onCancel}>
         Cancel
       </button>

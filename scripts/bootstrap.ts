@@ -1,4 +1,10 @@
-import { existsSync, copyFileSync, appendFileSync, readFileSync, writeFileSync } from 'fs';
+import {
+  existsSync,
+  copyFileSync,
+  appendFileSync,
+  readFileSync,
+  writeFileSync,
+} from 'fs';
 import { resolve } from 'path';
 import { randomBytes } from 'crypto';
 import { spawnSync } from 'child_process';
@@ -51,12 +57,21 @@ function envLineValue(contents: string, varName: string): string | null {
  * empty declaration and never take effect. Returns false (no-op) if the var
  * already carries a real value.
  */
-function setEnvVar(envLocalPath: string, varName: string, value: string): boolean {
-  const contents = existsSync(envLocalPath) ? readFileSync(envLocalPath, 'utf-8') : '';
+function setEnvVar(
+  envLocalPath: string,
+  varName: string,
+  value: string,
+): boolean {
+  const contents = existsSync(envLocalPath)
+    ? readFileSync(envLocalPath, 'utf-8')
+    : '';
   if (envLineValue(contents, varName)) return false;
   const existingLine = new RegExp(`^${varName}=.*$`, 'm');
   if (existingLine.test(contents)) {
-    writeFileSync(envLocalPath, contents.replace(existingLine, `${varName}=${value}`));
+    writeFileSync(
+      envLocalPath,
+      contents.replace(existingLine, `${varName}=${value}`),
+    );
   } else {
     appendFileSync(envLocalPath, `\n${varName}=${value}\n`);
   }
@@ -68,12 +83,24 @@ function setEnvVar(envLocalPath: string, varName: string, value: string): boolea
  * var isn't already set there (a human-typed AGON_WEB_SECRET, if present, is
  * never touched).
  */
-function ensureEnvSecret(envLocalPath: string, varName: string, bytes = 32): boolean {
-  return setEnvVar(envLocalPath, varName, randomBytes(bytes).toString('base64url'));
+function ensureEnvSecret(
+  envLocalPath: string,
+  varName: string,
+  bytes = 32,
+): boolean {
+  return setEnvVar(
+    envLocalPath,
+    varName,
+    randomBytes(bytes).toString('base64url'),
+  );
 }
 
 /** Set `varName=value` in `.env.local` only if it isn't already set. */
-function ensureEnvDefault(envLocalPath: string, varName: string, value: string): boolean {
+function ensureEnvDefault(
+  envLocalPath: string,
+  varName: string,
+  value: string,
+): boolean {
   return setEnvVar(envLocalPath, varName, value);
 }
 
@@ -93,7 +120,18 @@ async function waitForDbHealthy(maxAttempts = 30): Promise<boolean> {
   for (let i = 0; i < maxAttempts; i++) {
     const result = spawnSync(
       'docker',
-      ['compose', '--env-file', '.env.local', 'exec', 'db', 'pg_isready', '-U', 'agon', '-d', 'agon'],
+      [
+        'compose',
+        '--env-file',
+        '.env.local',
+        'exec',
+        'db',
+        'pg_isready',
+        '-U',
+        'agon',
+        '-d',
+        'agon',
+      ],
       { cwd: ROOT },
     );
     if (result.status === 0) return true;
@@ -114,36 +152,77 @@ async function main(): Promise<void> {
     steps.push('.env.local already exists — left untouched.');
   }
 
-  if (copyIfAbsent('config/athlete-profile.example.json', 'config/athlete-profile.local.json') === 'created') {
-    steps.push('Created config/athlete-profile.local.json from the example (placeholder values).');
+  if (
+    copyIfAbsent(
+      'config/athlete-profile.example.json',
+      'config/athlete-profile.local.json',
+    ) === 'created'
+  ) {
+    steps.push(
+      'Created config/athlete-profile.local.json from the example (placeholder values).',
+    );
   } else {
-    steps.push('config/athlete-profile.local.json already exists — left untouched.');
+    steps.push(
+      'config/athlete-profile.local.json already exists — left untouched.',
+    );
   }
 
-  if (copyIfAbsent('config/nutrition-goals.example.json', 'config/nutrition-goals.local.json') === 'created') {
-    steps.push('Created config/nutrition-goals.local.json from the example (placeholder values).');
+  if (
+    copyIfAbsent(
+      'config/nutrition-goals.example.json',
+      'config/nutrition-goals.local.json',
+    ) === 'created'
+  ) {
+    steps.push(
+      'Created config/nutrition-goals.local.json from the example (placeholder values).',
+    );
   } else {
-    steps.push('config/nutrition-goals.local.json already exists — left untouched.');
+    steps.push(
+      'config/nutrition-goals.local.json already exists — left untouched.',
+    );
   }
 
-  if (copyIfAbsent('docs/training-program.example.md', 'docs/training-program.local.md') === 'created') {
-    steps.push('Created docs/training-program.local.md from the example (a generic sample program).');
+  if (
+    copyIfAbsent(
+      'docs/training-program.example.md',
+      'docs/training-program.local.md',
+    ) === 'created'
+  ) {
+    steps.push(
+      'Created docs/training-program.local.md from the example (a generic sample program).',
+    );
   } else {
-    steps.push('docs/training-program.local.md already exists — left untouched.');
+    steps.push(
+      'docs/training-program.local.md already exists — left untouched.',
+    );
   }
 
   const envLocalPath = resolve(ROOT, '.env.local');
-  if (ensureEnvDefault(envLocalPath, 'DATABASE_URL', 'postgresql://agon:agon@127.0.0.1:5432/agon')) {
-    steps.push('Set DATABASE_URL to the local Docker Postgres this script is about to start.');
+  if (
+    ensureEnvDefault(
+      envLocalPath,
+      'DATABASE_URL',
+      'postgresql://agon:agon@127.0.0.1:5432/agon',
+    )
+  ) {
+    steps.push(
+      'Set DATABASE_URL to the local Docker Postgres this script is about to start.',
+    );
   }
   if (ensureEnvSecret(envLocalPath, 'AGON_WEB_SECRET')) {
-    steps.push('Generated a random AGON_WEB_SECRET in .env.local — this is your login password (change it to something memorable if you prefer; it is hashed on first login, never stored in plaintext).');
+    steps.push(
+      'Generated a random AGON_WEB_SECRET in .env.local — this is your login password (change it to something memorable if you prefer; it is hashed on first login, never stored in plaintext).',
+    );
   }
   if (ensureEnvSecret(envLocalPath, 'AGON_SESSION_SIGNING_KEY')) {
-    steps.push('Generated a random AGON_SESSION_SIGNING_KEY in .env.local — signs session cookies, kept separate from your login password so rotating one never invalidates the other.');
+    steps.push(
+      'Generated a random AGON_SESSION_SIGNING_KEY in .env.local — signs session cookies, kept separate from your login password so rotating one never invalidates the other.',
+    );
   }
   if (ensureEnvSecret(envLocalPath, 'TELEGRAM_WEBHOOK_SECRET')) {
-    steps.push('Generated a random TELEGRAM_WEBHOOK_SECRET in .env.local (only used if you run the webhook route instead of the long-poll listener).');
+    steps.push(
+      'Generated a random TELEGRAM_WEBHOOK_SECRET in .env.local (only used if you run the webhook route instead of the long-poll listener).',
+    );
   }
 
   for (const s of steps) {
@@ -153,10 +232,19 @@ async function main(): Promise<void> {
 
   // eslint-disable-next-line no-console
   console.log('\nStarting the database...');
-  const dbUp = run('docker', ['compose', '--env-file', '.env.local', 'up', '-d', 'db']);
+  const dbUp = run('docker', [
+    'compose',
+    '--env-file',
+    '.env.local',
+    'up',
+    '-d',
+    'db',
+  ]);
   if (!dbUp) {
     // eslint-disable-next-line no-console
-    console.error('\ndocker compose up -d db failed — see the output above. Is Docker running?');
+    console.error(
+      '\ndocker compose up -d db failed — see the output above. Is Docker running?',
+    );
     process.exitCode = 1;
     return;
   }
@@ -166,7 +254,9 @@ async function main(): Promise<void> {
   const healthy = await waitForDbHealthy();
   if (!healthy) {
     // eslint-disable-next-line no-console
-    console.error('\nThe database did not become healthy in time. Check: docker compose --env-file .env.local logs db');
+    console.error(
+      '\nThe database did not become healthy in time. Check: docker compose --env-file .env.local logs db',
+    );
     process.exitCode = 1;
     return;
   }

@@ -7,7 +7,10 @@ function flat(start: string, n: number, load: number): DailyLoad[] {
   const out: DailyLoad[] = [];
   const base = Date.parse(`${start}T00:00:00Z`);
   for (let i = 0; i < n; i++) {
-    out.push({ date: new Date(base + i * 86_400_000).toISOString().slice(0, 10), load });
+    out.push({
+      date: new Date(base + i * 86_400_000).toISOString().slice(0, 10),
+      load,
+    });
   }
   return out;
 }
@@ -18,7 +21,11 @@ describe('computeTrainingLoad', () => {
       { date: '2026-01-01', load: 100 },
       { date: '2026-01-03', load: 100 },
     ]);
-    expect(rows.map((r) => r.date)).toEqual(['2026-01-01', '2026-01-02', '2026-01-03']);
+    expect(rows.map((r) => r.date)).toEqual([
+      '2026-01-01',
+      '2026-01-02',
+      '2026-01-03',
+    ]);
   });
 
   it('fills gap days with 0 load (rest days)', () => {
@@ -71,16 +78,23 @@ describe('computeTrainingLoad', () => {
 
   it('prev-day TSB equals yesterday CTL − yesterday ATL', () => {
     // Each field is independently rounded to 1 dp, so allow ≤0.1 rounding slack.
-    const rows = computeTrainingLoad(flat('2026-01-01', 10, 100), { tsbMode: 'prev-day' });
+    const rows = computeTrainingLoad(flat('2026-01-01', 10, 100), {
+      tsbMode: 'prev-day',
+    });
     for (let i = 1; i < rows.length; i++) {
-      expect(Math.abs(rows[i]!.tsb - (rows[i - 1]!.ctl - rows[i - 1]!.atl))).toBeLessThanOrEqual(0.11);
+      expect(
+        Math.abs(rows[i]!.tsb - (rows[i - 1]!.ctl - rows[i - 1]!.atl)),
+      ).toBeLessThanOrEqual(0.11);
     }
     expect(rows[0]!.tsb).toBe(0); // seeded at 0
   });
 
   it('same-day TSB equals today CTL − today ATL', () => {
-    const rows = computeTrainingLoad(flat('2026-01-01', 10, 100), { tsbMode: 'same-day' });
-    for (const r of rows) expect(Math.abs(r.tsb - (r.ctl - r.atl))).toBeLessThanOrEqual(0.11);
+    const rows = computeTrainingLoad(flat('2026-01-01', 10, 100), {
+      tsbMode: 'same-day',
+    });
+    for (const r of rows)
+      expect(Math.abs(r.tsb - (r.ctl - r.atl))).toBeLessThanOrEqual(0.11);
   });
 
   it('honours an explicit start earlier than the first load (seed ramp-up)', () => {
@@ -92,6 +106,8 @@ describe('computeTrainingLoad', () => {
   });
 
   it('rejects non-positive time constants', () => {
-    expect(() => computeTrainingLoad(flat('2026-01-01', 3, 100), { ctlDays: 0 })).toThrow();
+    expect(() =>
+      computeTrainingLoad(flat('2026-01-01', 3, 100), { ctlDays: 0 }),
+    ).toThrow();
   });
 });

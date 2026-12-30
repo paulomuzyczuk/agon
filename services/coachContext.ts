@@ -1,5 +1,9 @@
 import { tablesToLines } from '@/lib/askContext';
-import { formatCoachContext, formatDietContext, type SleepNight } from '@/lib/coachContext';
+import {
+  formatCoachContext,
+  formatDietContext,
+  type SleepNight,
+} from '@/lib/coachContext';
 import type { DietTargets } from '@/lib/coachDiet';
 import type { ContextBlock } from '@/lib/ask';
 import {
@@ -41,7 +45,10 @@ export interface ContextOptions {
   diet?: boolean;
 }
 
-export type CoachContextLoader = (today: string, opts?: ContextOptions) => Promise<CoachContext>;
+export type CoachContextLoader = (
+  today: string,
+  opts?: ContextOptions,
+) => Promise<CoachContext>;
 
 const addDays = (date: string, n: number): string => {
   const d = new Date(`${date}T12:00:00Z`);
@@ -49,7 +56,10 @@ const addDays = (date: string, n: number): string => {
   return d.toISOString().slice(0, 10);
 };
 
-async function attempt<T>(what: string, load: () => Promise<T>): Promise<T | null> {
+async function attempt<T>(
+  what: string,
+  load: () => Promise<T>,
+): Promise<T | null> {
   try {
     return await load();
   } catch (err) {
@@ -62,7 +72,10 @@ async function attempt<T>(what: string, load: () => Promise<T>): Promise<T | nul
 }
 
 async function loadSessions(today: string): Promise<SessionTarget[]> {
-  const rows = await listProposableSessions(today, addDays(today, PROPOSAL_WINDOW_DAYS));
+  const rows = await listProposableSessions(
+    today,
+    addDays(today, PROPOSAL_WINDOW_DAYS),
+  );
   return rows.map((row, i) => {
     const { resolved } = resolveSessionRow(row);
     return {
@@ -89,36 +102,73 @@ async function loadSleep(today: string): Promise<SleepNight[]> {
 }
 
 async function loadConditions(): Promise<ActiveConditions> {
-  const [illnesses, injuries] = await Promise.all([listIllnesses(), listInjuries()]);
+  const [illnesses, injuries] = await Promise.all([
+    listIllnesses(),
+    listInjuries(),
+  ]);
   return {
     illnesses: illnesses
       .filter((i) => i.status !== 'resolved')
-      .map((i) => ({ kind: i.kind, status: i.status, onsetDate: i.onsetDate, severity: i.severity })),
+      .map((i) => ({
+        kind: i.kind,
+        status: i.status,
+        onsetDate: i.onsetDate,
+        severity: i.severity,
+      })),
     injuries: injuries
       .filter((i) => i.status !== 'resolved')
-      .map((i) => ({ bodyPart: i.bodyPart, status: i.status, onsetDate: i.onsetDate, severity: i.severity })),
+      .map((i) => ({
+        bodyPart: i.bodyPart,
+        status: i.status,
+        onsetDate: i.onsetDate,
+        severity: i.severity,
+      })),
   };
 }
 
 const FOOD_QUESTION_DROPS = ['recovery', 'training done'];
 
 /** The data blocks for a question about food: the plan stays (the week's training), the nutrition is added. */
-function withDiet(blocks: ContextBlock[], diet: DietLoad | null): ContextBlock[] {
-  const kept = blocks.filter((b) => !FOOD_QUESTION_DROPS.some((t) => b.title.startsWith(t)));
-  if (!diet) return [...kept, { title: 'nutrition', text: 'could not be read; say so and do not guess' }];
+function withDiet(
+  blocks: ContextBlock[],
+  diet: DietLoad | null,
+): ContextBlock[] {
+  const kept = blocks.filter(
+    (b) => !FOOD_QUESTION_DROPS.some((t) => b.title.startsWith(t)),
+  );
+  if (!diet)
+    return [
+      ...kept,
+      {
+        title: 'nutrition',
+        text: 'could not be read; say so and do not guess',
+      },
+    ];
   return [...kept, ...formatDietContext(diet.data)];
 }
 
-export const loadCoachContext: CoachContextLoader = async (today, opts = {}) => {
-  const [sessions, readiness, sleep, training, conditions, diet, races] = await Promise.all([
-    attempt('plan', () => loadSessions(today)),
-    attempt('readiness', () => getReadiness(today)),
-    attempt('sleep', () => loadSleep(today)),
-    attempt('training', async () => tablesToLines(await trainingSummary(addDays(today, -28), today))),
-    attempt('conditions', loadConditions),
-    opts.diet ? attempt('diet', () => loadDiet(today)) : Promise.resolve(null),
-    attempt('races', async () => (await listGoalRaces()).filter((r) => r.status === 'upcoming' && r.date >= today)),
-  ]);
+export const loadCoachContext: CoachContextLoader = async (
+  today,
+  opts = {},
+) => {
+  const [sessions, readiness, sleep, training, conditions, diet, races] =
+    await Promise.all([
+      attempt('plan', () => loadSessions(today)),
+      attempt('readiness', () => getReadiness(today)),
+      attempt('sleep', () => loadSleep(today)),
+      attempt('training', async () =>
+        tablesToLines(await trainingSummary(addDays(today, -28), today)),
+      ),
+      attempt('conditions', loadConditions),
+      opts.diet
+        ? attempt('diet', () => loadDiet(today))
+        : Promise.resolve(null),
+      attempt('races', async () =>
+        (await listGoalRaces()).filter(
+          (r) => r.status === 'upcoming' && r.date >= today,
+        ),
+      ),
+    ]);
   const known = conditions ?? { illnesses: [], injuries: [] };
   const base = formatCoachContext({
     today,

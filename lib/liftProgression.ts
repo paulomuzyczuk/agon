@@ -22,7 +22,10 @@ export interface E1RMEstimate {
 }
 
 /** Estimated 1RM for one set. Returns null for non-positive weight/reps. */
-export function estimate1RM(weightKg: number, reps: number): E1RMEstimate | null {
+export function estimate1RM(
+  weightKg: number,
+  reps: number,
+): E1RMEstimate | null {
   if (!(weightKg > 0) || !(reps > 0)) return null;
   const epley = weightKg * (1 + reps / 30);
   const brzycki = reps < 37 ? (weightKg * 36) / (37 - reps) : null;

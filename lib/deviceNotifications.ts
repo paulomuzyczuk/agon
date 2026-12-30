@@ -39,7 +39,9 @@ export async function applyPlan(plan: PlannedNotification[]): Promise<number> {
   if (!isNativeApp()) return 0;
   const pending = await LocalNotifications.getPending();
   if (pending.notifications.length > 0) {
-    await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+    await LocalNotifications.cancel({
+      notifications: pending.notifications.map((n) => ({ id: n.id })),
+    });
   }
   if (plan.length === 0) return 0;
   await LocalNotifications.createChannel({
@@ -67,11 +69,18 @@ export async function pendingCount(): Promise<number> {
 }
 
 /** Open the screen a tapped reminder points to (the app's own path). */
-export async function onReminderTapped(open: (path: string) => void): Promise<() => void> {
+export async function onReminderTapped(
+  open: (path: string) => void,
+): Promise<() => void> {
   if (!isNativeApp()) return () => undefined;
-  const handle = await LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
-    const link = (event.notification.extra as { link?: string | null } | undefined)?.link;
-    open(link && link.startsWith('/') ? link : '/reminders');
-  });
+  const handle = await LocalNotifications.addListener(
+    'localNotificationActionPerformed',
+    (event) => {
+      const link = (
+        event.notification.extra as { link?: string | null } | undefined
+      )?.link;
+      open(link && link.startsWith('/') ? link : '/reminders');
+    },
+  );
   return () => void handle.remove();
 }

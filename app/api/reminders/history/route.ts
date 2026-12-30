@@ -22,9 +22,18 @@ export async function GET(request: Request) {
     );
   }
   try {
-    return NextResponse.json({ history: await listReminderHistory(parsed.data.limit) });
+    return NextResponse.json({
+      history: await listReminderHistory(parsed.data.limit),
+    });
   } catch (err) {
-    logger.error('reminder history failed', { route: '/api/reminders/history' }, err);
-    return NextResponse.json({ error: 'reminder history unavailable' }, { status: 503 });
+    logger.error(
+      'reminder history failed',
+      { route: '/api/reminders/history' },
+      err,
+    );
+    return NextResponse.json(
+      { error: 'reminder history unavailable' },
+      { status: 503 },
+    );
   }
 }

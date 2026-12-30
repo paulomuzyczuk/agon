@@ -22,27 +22,46 @@ describe('mintSessionCookie / verifySessionCookie', () => {
 
   it('rejects a cookie signed with a different secret', async () => {
     const cookie = await mintSessionCookie(secret, 1_000_000);
-    const session = await verifySessionCookie(cookie, 'wrong secret', 3600, 1_000_100);
+    const session = await verifySessionCookie(
+      cookie,
+      'wrong secret',
+      3600,
+      1_000_100,
+    );
     expect(session).toBeNull();
   });
 
   it('rejects an expired cookie', async () => {
     const cookie = await mintSessionCookie(secret, 1_000_000);
     // exactly at the TTL boundary is still expired (now - iat > ttl check)
-    const session = await verifySessionCookie(cookie, secret, 3600, 1_000_000 + 3601);
+    const session = await verifySessionCookie(
+      cookie,
+      secret,
+      3600,
+      1_000_000 + 3601,
+    );
     expect(session).toBeNull();
   });
 
   it('accepts a cookie right up to the TTL boundary', async () => {
     const cookie = await mintSessionCookie(secret, 1_000_000);
-    const session = await verifySessionCookie(cookie, secret, 3600, 1_000_000 + 3600);
+    const session = await verifySessionCookie(
+      cookie,
+      secret,
+      3600,
+      1_000_000 + 3600,
+    );
     expect(session).not.toBeNull();
   });
 
   it('rejects garbage input without throwing', async () => {
-    await expect(verifySessionCookie('not-a-real-cookie', secret, 3600)).resolves.toBeNull();
+    await expect(
+      verifySessionCookie('not-a-real-cookie', secret, 3600),
+    ).resolves.toBeNull();
     await expect(verifySessionCookie('', secret, 3600)).resolves.toBeNull();
-    await expect(verifySessionCookie('a.b.c', secret, 3600)).resolves.toBeNull();
+    await expect(
+      verifySessionCookie('a.b.c', secret, 3600),
+    ).resolves.toBeNull();
   });
 
   it('mints a fresh, distinct CSRF secret each time', async () => {
@@ -73,13 +92,25 @@ describe('verifyLoginSecret', () => {
 describe('verifyCsrf', () => {
   it('accepts the session csrf secret echoed back', async () => {
     const cookie = await mintSessionCookie('s3cr3t', 1_000_000);
-    const session = await verifySessionCookie(cookie, 's3cr3t', 3600, 1_000_000);
-    await expect(verifyCsrf(session!, session!.payload.csrf)).resolves.toBe(true);
+    const session = await verifySessionCookie(
+      cookie,
+      's3cr3t',
+      3600,
+      1_000_000,
+    );
+    await expect(verifyCsrf(session!, session!.payload.csrf)).resolves.toBe(
+      true,
+    );
   });
 
   it('rejects a missing or wrong token', async () => {
     const cookie = await mintSessionCookie('s3cr3t', 1_000_000);
-    const session = await verifySessionCookie(cookie, 's3cr3t', 3600, 1_000_000);
+    const session = await verifySessionCookie(
+      cookie,
+      's3cr3t',
+      3600,
+      1_000_000,
+    );
     await expect(verifyCsrf(session!, null)).resolves.toBe(false);
     await expect(verifyCsrf(session!, 'wrong-token')).resolves.toBe(false);
   });

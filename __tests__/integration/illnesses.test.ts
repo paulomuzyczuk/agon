@@ -1,7 +1,11 @@
 import { loadEnv } from '@/scripts/loadEnv';
 import { query, closeDbPool } from '@/services/db';
 import { closeReadPool } from '@/services/mcp/readonlyDb';
-import { addIllnessUpdate, listIllnesses, logIllness } from '@/services/illnesses';
+import {
+  addIllnessUpdate,
+  listIllnesses,
+  logIllness,
+} from '@/services/illnesses';
 import { POST as healthLog } from '@/app/api/general-health/log/route';
 import { POST as push } from '@/app/api/sync/push/route';
 import { getHealthSummary } from '@/services/marts/health';
@@ -83,20 +87,57 @@ describe('logIllness / addIllnessUpdate', () => {
   });
 
   it('resolve stamps resolved_date, a relapse clears it, severity only raises the peak', async () => {
-    await addIllnessUpdate({ illnessId: A, date: '2031-03-12', status: 'improving', severity: 3 });
-    expect(await row(A)).toMatchObject({ status: 'improving', severity: 5, resolved_date: null });
+    await addIllnessUpdate({
+      illnessId: A,
+      date: '2031-03-12',
+      status: 'improving',
+      severity: 3,
+    });
+    expect(await row(A)).toMatchObject({
+      status: 'improving',
+      severity: 5,
+      resolved_date: null,
+    });
     await addIllnessUpdate({ illnessId: A, date: '2031-03-13', severity: 8 });
     expect((await row(A))!.severity).toBe(8);
-    await addIllnessUpdate({ illnessId: A, date: '2031-03-15', status: 'resolved' });
-    expect(await row(A)).toMatchObject({ status: 'resolved', resolved_date: '2031-03-15' });
-    await addIllnessUpdate({ illnessId: A, date: '2031-03-16', status: 'active' });
-    expect(await row(A)).toMatchObject({ status: 'active', resolved_date: null });
+    await addIllnessUpdate({
+      illnessId: A,
+      date: '2031-03-15',
+      status: 'resolved',
+    });
+    expect(await row(A)).toMatchObject({
+      status: 'resolved',
+      resolved_date: '2031-03-15',
+    });
+    await addIllnessUpdate({
+      illnessId: A,
+      date: '2031-03-16',
+      status: 'active',
+    });
+    expect(await row(A)).toMatchObject({
+      status: 'active',
+      resolved_date: null,
+    });
   });
 
   it('a replayed update does not re-apply its status over a later one', async () => {
-    await addIllnessUpdate({ id: U1, illnessId: A, date: '2031-03-17', status: 'resolved' });
-    await addIllnessUpdate({ illnessId: A, date: '2031-03-18', status: 'active' });
-    await addIllnessUpdate({ id: U1, illnessId: A, date: '2031-03-17', status: 'resolved' });
+    await addIllnessUpdate({
+      id: U1,
+      illnessId: A,
+      date: '2031-03-17',
+      status: 'resolved',
+    });
+    await addIllnessUpdate({
+      illnessId: A,
+      date: '2031-03-18',
+      status: 'active',
+    });
+    await addIllnessUpdate({
+      id: U1,
+      illnessId: A,
+      date: '2031-03-17',
+      status: 'resolved',
+    });
     expect((await row(A))!.status).toBe('active');
   });
 
@@ -107,7 +148,11 @@ describe('logIllness / addIllnessUpdate', () => {
       kind: 'cold',
       notes: `${TAG} cold`,
     });
-    await addIllnessUpdate({ illnessId: B, date: '2031-01-06', status: 'resolved' });
+    await addIllnessUpdate({
+      illnessId: B,
+      date: '2031-01-06',
+      status: 'resolved',
+    });
     expect((await listIllnesses('resolved')).map((i) => i.id)).toContain(B);
     const health = await getHealthSummary();
     expect(health.activeIllnesses.map((i) => i.id)).toContain(A);
@@ -116,10 +161,15 @@ describe('logIllness / addIllnessUpdate', () => {
   });
 
   it('a tombstoned illness disappears from every reader', async () => {
-    await query(`UPDATE public.illnesses SET deleted_at = now() WHERE id = $1`, [B]);
+    await query(
+      `UPDATE public.illnesses SET deleted_at = now() WHERE id = $1`,
+      [B],
+    );
     expect((await listIllnesses()).map((i) => i.id)).not.toContain(B);
     expect(await illnessLog(36500)).not.toContain('2031-01-02');
-    await query(`UPDATE public.illnesses SET deleted_at = NULL WHERE id = $1`, [B]);
+    await query(`UPDATE public.illnesses SET deleted_at = NULL WHERE id = $1`, [
+      B,
+    ]);
   });
 });
 
@@ -148,9 +198,17 @@ describe('POST /api/general-health/log: illness modes', () => {
     };
     expect((await post(body)).status).toBe(201);
     expect((await post(body)).status).toBe(201);
-    const { rows } = await query(`SELECT count(*)::int AS n FROM public.illnesses WHERE id = $1`, [id]);
+    const { rows } = await query(
+      `SELECT count(*)::int AS n FROM public.illnesses WHERE id = $1`,
+      [id],
+    );
     expect(rows[0]!.n).toBe(1);
-    const up = await post({ mode: 'illness_update', illnessId: id, date: '2031-04-03', status: 'resolved' });
+    const up = await post({
+      mode: 'illness_update',
+      illnessId: id,
+      date: '2031-04-03',
+      status: 'resolved',
+    });
     expect(up.status).toBe(201);
     expect((await row(id))!.resolved_date).toBe('2031-04-03');
   });
@@ -164,12 +222,17 @@ describe('offline replay through /api/sync/push', () => {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          mutations: mutationsForRows(rows, formatHlc({ wall: T + ms, counter: 0, node: 'zz-phone' })),
+          mutations: mutationsForRows(
+            rows,
+            formatHlc({ wall: T + ms, counter: 0, node: 'zz-phone' }),
+          ),
         }),
       }),
     );
     expect(res.status).toBe(200);
-    return ((await res.json()) as { results: { status: string; error?: string }[] }).results;
+    return (
+      (await res.json()) as { results: { status: string; error?: string }[] }
+    ).results;
   };
 
   it('an illness logged offline arrives once, symptoms intact, and a replay changes nothing', async () => {
@@ -199,18 +262,31 @@ describe('offline replay through /api/sync/push', () => {
     // The check-in a device writes: update row + parent state, in one push.
     const uid = '11111111-1111-4111-8111-bbbbbbbbbbb2';
     const update = illnessUpdateRows(
-      { illnessId: id, date: '2031-05-04', status: 'resolved', severity: 7, currentSeverity: 4 },
+      {
+        illnessId: id,
+        date: '2031-05-04',
+        status: 'resolved',
+        severity: 7,
+        currentSeverity: 4,
+      },
       () => uid,
     );
     const res = await send(update, 5000);
     expect(res.every((x) => x.status === 'applied')).toBe(true);
-    expect(await row(id)).toMatchObject({ status: 'resolved', severity: 7, resolved_date: '2031-05-04' });
+    expect(await row(id)).toMatchObject({
+      status: 'resolved',
+      severity: 7,
+      resolved_date: '2031-05-04',
+    });
   });
 });
 
 describe('MCP and Ask context', () => {
   it('illness_log lists the illnesses; the Ask line names onset and day count without notes', async () => {
-    await query(`UPDATE public.illnesses SET status = 'improving', resolved_date = NULL WHERE id = $1`, [A]);
+    await query(
+      `UPDATE public.illnesses SET status = 'improving', resolved_date = NULL WHERE id = $1`,
+      [A],
+    );
     const table = await illnessLog(36500, '2031-03-20');
     expect(table).toContain('2031-03-10');
     expect(table).toContain('flu');

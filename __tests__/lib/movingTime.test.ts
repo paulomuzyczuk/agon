@@ -2,11 +2,15 @@ import {
   computeMovingTime,
   estimateNetTime,
   buildNetAdjustedStream,
+} from '@/lib/movingTime';
+import {
   deriveMovingFlags,
   deriveMovingFlagsFromCadence,
+} from '@/lib/movingTimeDerive';
+import {
   compareMovingFlags,
   compareConfirmedStops,
-} from '@/lib/movingTime';
+} from '@/lib/movingTimeCompare';
 import { findBestEffort } from '@/lib/bestEfforts';
 
 /** Build a constant-pace segment of samples every stepS seconds. */
@@ -41,7 +45,10 @@ describe('computeMovingTime', () => {
   it('counts everything as moving when no stops are flagged', () => {
     const timeS = [0, 10, 20, 30];
     const moving = [true, true, true, true];
-    expect(computeMovingTime(timeS, moving)).toEqual({ movingTimeS: 30, pausedTimeS: 0 });
+    expect(computeMovingTime(timeS, moving)).toEqual({
+      movingTimeS: 30,
+      pausedTimeS: 0,
+    });
   });
 
   it('excludes intervals ending on a flagged stop', () => {
@@ -55,7 +62,10 @@ describe('computeMovingTime', () => {
   it('treats null/undefined as moving (never manufactures a stop)', () => {
     const timeS = [0, 10, 20];
     const moving = [true, null, undefined as unknown as boolean | null];
-    expect(computeMovingTime(timeS, moving)).toEqual({ movingTimeS: 20, pausedTimeS: 0 });
+    expect(computeMovingTime(timeS, moving)).toEqual({
+      movingTimeS: 20,
+      pausedTimeS: 0,
+    });
   });
 
   it('skips non-increasing time deltas without going negative', () => {
@@ -94,7 +104,10 @@ describe('computeMovingTime', () => {
     // but the interval leading INTO that sample is the pause itself.
     const timeS = [0, 1, 2, 3, 1901, 1902, 1903, 1904];
     const moving = [true, true, true, true, false, true, true, true];
-    expect(computeMovingTime(timeS, moving)).toEqual({ movingTimeS: 6, pausedTimeS: 1898 });
+    expect(computeMovingTime(timeS, moving)).toEqual({
+      movingTimeS: 6,
+      pausedTimeS: 1898,
+    });
   });
 
   it('still counts a gap landing on a moving sample as moving', () => {
@@ -102,14 +115,20 @@ describe('computeMovingTime', () => {
     // flagged moving) — the gap alone never manufactures a stop.
     const timeS = [0, 1, 2, 1245, 1246];
     const moving = [true, true, true, true, true];
-    expect(computeMovingTime(timeS, moving)).toEqual({ movingTimeS: 1246, pausedTimeS: 0 });
+    expect(computeMovingTime(timeS, moving)).toEqual({
+      movingTimeS: 1246,
+      pausedTimeS: 0,
+    });
   });
 
   it('keeps a lone stopped sample after an ordinary 2 s interval as flicker', () => {
     // 2 s is normal Strava sampling (~5% of intervals) — not a gap.
     const timeS = [0, 2, 4, 6, 8, 10];
     const moving = [true, true, true, false, true, true];
-    expect(computeMovingTime(timeS, moving)).toEqual({ movingTimeS: 10, pausedTimeS: 0 });
+    expect(computeMovingTime(timeS, moving)).toEqual({
+      movingTimeS: 10,
+      pausedTimeS: 0,
+    });
   });
 });
 
@@ -117,7 +136,11 @@ describe('estimateNetTime', () => {
   it('matches plain moving time when there are no stops', () => {
     const { timeS, distanceM, moving } = concat(segment(0, 0, 4, 10, 10, true));
     const result = estimateNetTime(timeS, distanceM, moving);
-    expect(result).toEqual({ netTimeS: 100, recoveryBonusS: 0, stopsCounted: 0 });
+    expect(result).toEqual({
+      netTimeS: 100,
+      recoveryBonusS: 0,
+      stopsCounted: 0,
+    });
   });
 
   it('charges no bonus when the post-stop pace matches the baseline', () => {
@@ -127,9 +150,15 @@ describe('estimateNetTime', () => {
       segment(70, 200, 4, 10, 5, true), // resumes at the SAME 4 m/s
     );
     const result = estimateNetTime(timeS, distanceM, moving);
-    expect(result).toEqual({ netTimeS: 100, recoveryBonusS: 0, stopsCounted: 1 });
+    expect(result).toEqual({
+      netTimeS: 100,
+      recoveryBonusS: 0,
+      stopsCounted: 1,
+    });
     // sanity: equals plain moving time (no boost detected -> no adjustment)
-    expect(result!.netTimeS).toBe(computeMovingTime(timeS, moving)!.movingTimeS);
+    expect(result!.netTimeS).toBe(
+      computeMovingTime(timeS, moving)!.movingTimeS,
+    );
   });
 
   it('charges back time when the post-stop pace is a genuine boost', () => {
@@ -144,7 +173,11 @@ describe('estimateNetTime', () => {
     expect(result!.recoveryBonusS).toBeGreaterThan(0);
     expect(result!.netTimeS).toBe(movingTimeS + result!.recoveryBonusS);
     expect(result!.netTimeS).toBeGreaterThan(movingTimeS); // net pace is slower than naive moving pace
-    expect(result).toEqual({ netTimeS: 150, recoveryBonusS: 50, stopsCounted: 1 });
+    expect(result).toEqual({
+      netTimeS: 150,
+      recoveryBonusS: 50,
+      stopsCounted: 1,
+    });
   });
 
   it('ignores a stop shorter than minStopS as GPS/algorithm noise', () => {
@@ -156,7 +189,9 @@ describe('estimateNetTime', () => {
     const result = estimateNetTime(timeS, distanceM, moving);
     expect(result!.stopsCounted).toBe(0);
     expect(result!.recoveryBonusS).toBe(0);
-    expect(result!.netTimeS).toBe(computeMovingTime(timeS, moving)!.movingTimeS);
+    expect(result!.netTimeS).toBe(
+      computeMovingTime(timeS, moving)!.movingTimeS,
+    );
   });
 
   it('does not count a trailing stop the run never resumes from', () => {
@@ -166,7 +201,9 @@ describe('estimateNetTime', () => {
     );
     const result = estimateNetTime(timeS, distanceM, moving);
     expect(result!.stopsCounted).toBe(0);
-    expect(result!.netTimeS).toBe(computeMovingTime(timeS, moving)!.movingTimeS);
+    expect(result!.netTimeS).toBe(
+      computeMovingTime(timeS, moving)!.movingTimeS,
+    );
   });
 
   it('decides each stop independently — one boosted, one not, in the same run', () => {
@@ -211,9 +248,12 @@ describe('buildNetAdjustedStream', () => {
     const adjusted = buildNetAdjustedStream(timeS, distanceM, moving)!;
     for (let i = 1; i < adjusted.timeS.length; i++) {
       expect(adjusted.timeS[i]).toBeGreaterThanOrEqual(adjusted.timeS[i - 1]!);
-      expect(adjusted.distanceM[i]).toBeGreaterThanOrEqual(adjusted.distanceM[i - 1]!);
+      expect(adjusted.distanceM[i]).toBeGreaterThanOrEqual(
+        adjusted.distanceM[i - 1]!,
+      );
     }
-    const span = adjusted.timeS[adjusted.timeS.length - 1]! - adjusted.timeS[0]!;
+    const span =
+      adjusted.timeS[adjusted.timeS.length - 1]! - adjusted.timeS[0]!;
     expect(span).toBe(estimateNetTime(timeS, distanceM, moving)!.netTimeS);
   });
 
@@ -264,7 +304,9 @@ describe('buildNetAdjustedStream', () => {
 
   it('returns null for too-short or mismatched-length input', () => {
     expect(buildNetAdjustedStream([0], [0], [true])).toBeNull();
-    expect(buildNetAdjustedStream([0, 10], [0, 10, 20], [true, true])).toBeNull();
+    expect(
+      buildNetAdjustedStream([0, 10], [0, 10, 20], [true, true]),
+    ).toBeNull();
   });
 });
 
@@ -293,8 +335,16 @@ describe('deriveMovingFlags', () => {
 
   it('respects a custom speed threshold', () => {
     const { timeS, distanceM } = concat(segment(0, 0, 1, 10, 5, true)); // 1 m/s (a slow jog)
-    expect(deriveMovingFlags(timeS, distanceM, { stopSpeedMps: 0.6 })!.every((f) => f)).toBe(true);
-    expect(deriveMovingFlags(timeS, distanceM, { stopSpeedMps: 2 })!.slice(1).every((f) => !f)).toBe(true);
+    expect(
+      deriveMovingFlags(timeS, distanceM, { stopSpeedMps: 0.6 })!.every(
+        (f) => f,
+      ),
+    ).toBe(true);
+    expect(
+      deriveMovingFlags(timeS, distanceM, { stopSpeedMps: 2 })!
+        .slice(1)
+        .every((f) => !f),
+    ).toBe(true);
   });
 
   it('returns null for too-short or mismatched-length input', () => {
@@ -311,7 +361,14 @@ describe('deriveMovingFlags', () => {
   it('judges a post-gap sample on the gap average speed (known limitation)', () => {
     const timeS = [0, 1, 2, 3, 1901, 1902];
     const distanceM = [0, 1, 2, 3, 1955, 1956]; // 1952 m over 1898 s = 1.03 m/s
-    expect(deriveMovingFlags(timeS, distanceM)).toEqual([true, true, true, true, true, true]);
+    expect(deriveMovingFlags(timeS, distanceM)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
     // Same gap covered at a stand-still pace is stopped, as for any interval.
     const standing = [0, 1, 2, 3, 3, 4];
     expect(deriveMovingFlags(timeS, standing)![4]).toBe(false);
@@ -322,26 +379,46 @@ describe('deriveMovingFlagsFromCadence', () => {
   it('flags running cadence as moving', () => {
     const timeS = [0, 1, 2, 3, 4];
     const cadence = [78, 79, 78, 77, 78];
-    expect(deriveMovingFlagsFromCadence(timeS, cadence)).toEqual([true, true, true, true, true]);
+    expect(deriveMovingFlagsFromCadence(timeS, cadence)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
   });
 
   it('flags near-zero cadence as stopped', () => {
     const timeS = [0, 1, 2, 3, 4];
     const cadence = [78, 0, 0, 0, 79];
-    expect(deriveMovingFlagsFromCadence(timeS, cadence)).toEqual([true, false, false, false, true]);
+    expect(deriveMovingFlagsFromCadence(timeS, cadence)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      true,
+    ]);
   });
 
   it('treats null cadence (sensor dropout) as moving', () => {
     const timeS = [0, 1, 2];
     const cadence = [78, null, 78];
-    expect(deriveMovingFlagsFromCadence(timeS, cadence)).toEqual([true, true, true]);
+    expect(deriveMovingFlagsFromCadence(timeS, cadence)).toEqual([
+      true,
+      true,
+      true,
+    ]);
   });
 
   it('respects a custom cadence threshold', () => {
     const timeS = [0, 1, 2];
     const cadence = [40, 40, 40];
-    expect(deriveMovingFlagsFromCadence(timeS, cadence, { stopCadenceSpm: 15 })).toEqual([true, true, true]);
-    expect(deriveMovingFlagsFromCadence(timeS, cadence, { stopCadenceSpm: 50 })).toEqual([false, false, false]);
+    expect(
+      deriveMovingFlagsFromCadence(timeS, cadence, { stopCadenceSpm: 15 }),
+    ).toEqual([true, true, true]);
+    expect(
+      deriveMovingFlagsFromCadence(timeS, cadence, { stopCadenceSpm: 50 }),
+    ).toEqual([false, false, false]);
   });
 
   it('returns null for too-short or mismatched-length input', () => {
@@ -365,7 +442,7 @@ describe('compareMovingFlags', () => {
   });
 
   it('counts false positives and negatives on disagreement', () => {
-    const real =    [true, true, false, true,  false];
+    const real = [true, true, false, true, false];
     const derived = [true, false, false, true, true];
     // idx1: derived stopped, real moving -> FP. idx4: derived moving, real stopped -> FN.
     expect(compareMovingFlags(derived, real)).toEqual({
@@ -390,7 +467,12 @@ describe('compareConfirmedStops', () => {
     const real = timeS.map((_, i) => !(i >= 10 && i <= 14)); // stop idx10-14 (25s)
     const derived = timeS.map((_, i) => !(i >= 11 && i <= 13)); // overlapping, narrower stop
     const cmp = compareConfirmedStops(timeS, derived, real);
-    expect(cmp).toEqual({ realStops: 1, derivedStops: 1, matchedReal: 1, matchedDerived: 1 });
+    expect(cmp).toEqual({
+      realStops: 1,
+      derivedStops: 1,
+      matchedReal: 1,
+      matchedDerived: 1,
+    });
   });
 
   it('counts a missed real stop and an unmatched derived stop separately', () => {
@@ -398,6 +480,11 @@ describe('compareConfirmedStops', () => {
     const real = timeS.map((_, i) => !(i >= 10 && i <= 14)); // real stop A
     const derived = timeS.map((_, i) => !(i >= 25 && i <= 29)); // unrelated derived stop B
     const cmp = compareConfirmedStops(timeS, derived, real);
-    expect(cmp).toEqual({ realStops: 1, derivedStops: 1, matchedReal: 0, matchedDerived: 0 });
+    expect(cmp).toEqual({
+      realStops: 1,
+      derivedStops: 1,
+      matchedReal: 0,
+      matchedDerived: 0,
+    });
   });
 });

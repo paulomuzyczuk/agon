@@ -2,7 +2,12 @@ import { query } from '@/services/db';
 import { streamSensors } from '@/services/marts/streamSensors';
 import { getOpenSuggestionFor } from '@/services/missedStops';
 import type { StopSuggestionView } from '@/lib/missedStopDetection';
-import type { RelativeEffortMethod, RunDetail, RunListItem, RunStream } from '@/lib/marts';
+import type {
+  RelativeEffortMethod,
+  RunDetail,
+  RunListItem,
+  RunStream,
+} from '@/lib/marts';
 import { computeMovingTime, estimateNetTime } from '@/lib/movingTime';
 
 // Read side of the recent-runs / run-detail view. Unlike the other Phase 3
@@ -217,7 +222,11 @@ export async function getRunDetail(id: string): Promise<RunDetail | null> {
     movingFlags && fullTimeS ? computeMovingTime(fullTimeS, movingFlags) : null;
   const netTime =
     movingFlags && fullTimeS && streamRow?.distance_m
-      ? estimateNetTime(fullTimeS, streamRow.distance_m.map(Number), movingFlags)
+      ? estimateNetTime(
+          fullTimeS,
+          streamRow.distance_m.map(Number),
+          movingFlags,
+        )
       : null;
   const netPaceSPerKm =
     netTime && row.distance_km != null && row.distance_km > 0
@@ -266,7 +275,9 @@ export async function getRunDetail(id: string): Promise<RunDetail | null> {
 }
 
 /** The activity's open missed-stop suggestion (MZY-254), trimmed for the page. */
-async function openStopSuggestion(id: string): Promise<StopSuggestionView | null> {
+async function openStopSuggestion(
+  id: string,
+): Promise<StopSuggestionView | null> {
   const s = await getOpenSuggestionFor('run', id);
   return s
     ? {

@@ -20,7 +20,7 @@ describe('estimate1RM', () => {
     expect(e.brzycki).toBeCloseTo(140, 5);
   });
 
-  it('leaves brzycki null once reps hits the formula\'s undefined point (37)', () => {
+  it("leaves brzycki null once reps hits the formula's undefined point (37)", () => {
     const e = estimate1RM(50, 37)!;
     expect(e.epley).toBeCloseTo(50 * (1 + 37 / 30), 5);
     expect(e.brzycki).toBeNull();
@@ -72,7 +72,9 @@ describe('totalVolumeLoad', () => {
 
   it('is zero for an empty or all-warmup set list', () => {
     expect(totalVolumeLoad([])).toBe(0);
-    expect(totalVolumeLoad([{ weightKg: 40, reps: 10, isWarmup: true }])).toBe(0);
+    expect(totalVolumeLoad([{ weightKg: 40, reps: 10, isWarmup: true }])).toBe(
+      0,
+    );
   });
 });
 

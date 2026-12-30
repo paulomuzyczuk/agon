@@ -163,7 +163,10 @@ async function rememberTile(cache, key, res) {
     const v = res.headers.get(h);
     if (v) headers.set(h, v);
   }
-  await cache.put(key, new Response(await res.clone().arrayBuffer(), { status: 200, headers }));
+  await cache.put(
+    key,
+    new Response(await res.clone().arrayBuffer(), { status: 200, headers }),
+  );
   await trimTiles(cache);
 }
 
@@ -211,7 +214,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       networkFirst(request, PAGES, path).catch(() => offlinePage()),
     );
-  } else if (path.startsWith('/_next/static/') || path.startsWith('/map-fonts/')) {
+  } else if (
+    path.startsWith('/_next/static/') ||
+    path.startsWith('/map-fonts/')
+  ) {
     event.respondWith(cacheFirst(request));
   } else if (path === TILE_PATH) {
     event.respondWith(tileRange(request));

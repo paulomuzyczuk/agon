@@ -110,7 +110,8 @@ describe('formatDuration', () => {
 
 describe('pauses (MZY-515)', () => {
   it('km splits and the clock run on active time', () => {
-    const paused = (t: number) => (t > at(300) ? Math.min(t, at(600)) - at(300) : 0);
+    const paused = (t: number) =>
+      t > at(300) ? Math.min(t, at(600)) - at(300) : 0;
     const active = (t: number) => t - START - paused(t);
     const t = createSplitTracker(START, active);
     t.add(at(100), 400);

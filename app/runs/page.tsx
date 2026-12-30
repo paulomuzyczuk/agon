@@ -26,7 +26,8 @@ export default function RunsPage() {
       })
       .then((data) => live && setState({ kind: 'ready', data }))
       .catch(
-        (err) => live && setState({ kind: 'error', message: err.message ?? 'failed' }),
+        (err) =>
+          live && setState({ kind: 'error', message: err.message ?? 'failed' }),
       );
     return () => {
       live = false;
@@ -40,7 +41,9 @@ export default function RunsPage() {
           ← Agon
         </Link>
         <h1>Runs</h1>
-        <p className="sub">Recent runs · distance, pace, HR, weather, Relative Effort</p>
+        <p className="sub">
+          Recent runs · distance, pace, HR, weather, Relative Effort
+        </p>
       </header>
 
       {state.kind === 'loading' && <p className="muted">Loading…</p>}

@@ -25,7 +25,8 @@ export default function RunCompliancePage() {
       })
       .then((data) => live && setState({ kind: 'ready', data }))
       .catch(
-        (err) => live && setState({ kind: 'error', message: err.message ?? 'failed' }),
+        (err) =>
+          live && setState({ kind: 'error', message: err.message ?? 'failed' }),
       );
     return () => {
       live = false;
@@ -53,12 +54,12 @@ export default function RunCompliancePage() {
             <RunComplianceList weeks={state.data.weeks} />
           </section>
           <p className="muted small" style={{ marginTop: '1rem' }}>
-            Km compares actual logged distance to the training program&rsquo;s planned
-            weekly km. HR compares each easy-run day&rsquo;s average HR to that day&rsquo;s
-            planned cap (only days the plan actually caps — CLAUDE.md Block 1: no
-            HR spikes above 154 bpm on easy days) — a simple average-HR read, not
-            yet a stream-level time-in-zone one. ≥90% green, 70–89% amber, &lt;70%
-            red; the tick marks 100%.
+            Km compares actual logged distance to the training program&rsquo;s
+            planned weekly km. HR compares each easy-run day&rsquo;s average HR
+            to that day&rsquo;s planned cap (only days the plan actually caps —
+            CLAUDE.md Block 1: no HR spikes above 154 bpm on easy days) — a
+            simple average-HR read, not yet a stream-level time-in-zone one.
+            ≥90% green, 70–89% amber, &lt;70% red; the tick marks 100%.
           </p>
         </>
       )}

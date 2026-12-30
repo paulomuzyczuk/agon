@@ -7,7 +7,8 @@ import { athleteLocalParts, athleteLocalToUtcISO } from './time';
 // "today" and "now" comes in as an argument.
 
 export type RacePriority = 'A' | 'B' | 'C';
-export type RaceKind = 'marathon' | 'ultra' | 'half_marathon' | 'road' | 'other';
+export type RaceKind =
+  'marathon' | 'ultra' | 'half_marathon' | 'road' | 'other';
 export type RaceStatus = 'upcoming' | 'done' | 'dns';
 export type RacePhase = 'build' | 'taper' | 'race_week' | 'race_day' | 'past';
 
@@ -79,7 +80,9 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function dayNumber(dateISO: string): number {
   if (!DATE_RE.test(dateISO)) {
-    throw new Error(`goalRace: expected a YYYY-MM-DD date, received '${dateISO}'`);
+    throw new Error(
+      `goalRace: expected a YYYY-MM-DD date, received '${dateISO}'`,
+    );
   }
   return Date.parse(`${dateISO}T00:00:00Z`) / MS_PER_DAY;
 }
@@ -90,7 +93,9 @@ export function daysBetween(from: string, to: string): number {
 }
 
 export function addDays(dateISO: string, days: number): string {
-  return new Date((dayNumber(dateISO) + days) * MS_PER_DAY).toISOString().slice(0, 10);
+  return new Date((dayNumber(dateISO) + days) * MS_PER_DAY)
+    .toISOString()
+    .slice(0, 10);
 }
 
 export function isValidTimeZone(timeZone: string): boolean {
@@ -108,13 +113,19 @@ export function raceStartInstant(t: RaceTiming): string {
     throw new Error(`raceStartInstant: unknown time zone '${t.timeZone}'`);
   }
   if (!/^\d{2}:\d{2}$/.test(t.startTime)) {
-    throw new Error(`raceStartInstant: expected HH:MM, received '${t.startTime}'`);
+    throw new Error(
+      `raceStartInstant: expected HH:MM, received '${t.startTime}'`,
+    );
   }
   return athleteLocalToUtcISO(`${t.date}T${t.startTime}:00`, t.timeZone);
 }
 
 /** The phase on `today` (the athlete's local date). */
-export function phaseOn(today: string, t: RaceTiming, priority: RacePriority): RacePhase {
+export function phaseOn(
+  today: string,
+  t: RaceTiming,
+  priority: RacePriority,
+): RacePhase {
   const days = daysBetween(today, t.date);
   if (days < 0) return 'past';
   if (days === 0) return 'race_day';
@@ -171,7 +182,12 @@ export function raceMorningTimetable(t: RaceTiming): RaceMorningMeal[] {
   return RACE_MORNING_MEALS.map((m) => {
     const instant = new Date(start - m.hoursBefore * MS_PER_HOUR).toISOString();
     const local = athleteLocalParts(instant, t.timeZone);
-    return { ...m, instant, localDate: local.date, localTime: local.hms.slice(0, 5) };
+    return {
+      ...m,
+      instant,
+      localDate: local.date,
+      localTime: local.hms.slice(0, 5),
+    };
   });
 }
 
@@ -209,7 +225,10 @@ const RUN_START_AFTER_H = 6;
 const RUN_DISTANCE_TOLERANCE = 0.15;
 
 /** The window a race's recorded run must have started in: [start - 3 h, start + 6 h], as ISO instants. */
-export function raceRunWindow(startInstant: string): { from: string; to: string } {
+export function raceRunWindow(startInstant: string): {
+  from: string;
+  to: string;
+} {
   const start = Date.parse(startInstant);
   return {
     from: new Date(start - RUN_START_BEFORE_H * MS_PER_HOUR).toISOString(),
@@ -233,11 +252,15 @@ export function pickRaceRun(
   const hi = race.distanceKm * (1 + RUN_DISTANCE_TOLERANCE);
   const fits = runs.filter(
     (r) =>
-      r.startedAt >= from && r.startedAt <= to && r.distanceKm >= lo && r.distanceKm <= hi,
+      r.startedAt >= from &&
+      r.startedAt <= to &&
+      r.distanceKm >= lo &&
+      r.distanceKm <= hi,
   );
   fits.sort(
     (a, b) =>
-      Math.abs(a.distanceKm - race.distanceKm) - Math.abs(b.distanceKm - race.distanceKm),
+      Math.abs(a.distanceKm - race.distanceKm) -
+      Math.abs(b.distanceKm - race.distanceKm),
   );
   return fits[0] ?? null;
 }

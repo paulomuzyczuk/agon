@@ -16,7 +16,8 @@
 // real gap between a run's raw elapsed time (what Strava's own best_efforts
 // and Agon's sliding-window search both use) and how it felt to run.
 
-const MIN_STOP_S = 5;
+/** A stop counts once it lasts at least this long (seconds); also the comparison tools' default. */
+export const MIN_STOP_S = 5;
 const RECOVERY_WINDOW_S = 90;
 
 export interface NetPaceOptions {
@@ -69,7 +70,8 @@ export function findConfirmedStops(
     const resumeIdx = i;
     if (resumeIdx >= n) break;
     const flaggedSpanS = timeS[resumeIdx]! - timeS[stopStart]!;
-    const frozenSpanS = stopStart > 0 ? timeS[resumeIdx - 1]! - timeS[stopStart - 1]! : 0;
+    const frozenSpanS =
+      stopStart > 0 ? timeS[resumeIdx - 1]! - timeS[stopStart - 1]! : 0;
     if (Math.max(flaggedSpanS, frozenSpanS) < minStopS) continue;
     stops.push({ stopStart, resumeIdx });
   }
@@ -79,7 +81,8 @@ export function findConfirmedStops(
 /** Marks every sample index that belongs to a confirmed stop's paused range. */
 function frozenIndexSet(n: number, stops: ConfirmedStop[]): boolean[] {
   const frozen = new Array<boolean>(n).fill(false);
-  for (const s of stops) for (let k = s.stopStart; k < s.resumeIdx; k++) frozen[k] = true;
+  for (const s of stops)
+    for (let k = s.stopStart; k < s.resumeIdx; k++) frozen[k] = true;
   return frozen;
 }
 
@@ -238,7 +241,8 @@ export function buildNetAdjustedStream(
   const windows = buildRecoveryWindows(timeS, confirmedStops, recoveryWindowS);
 
   const inAnyWindow = new Array<boolean>(n).fill(false);
-  for (const w of windows) for (let k = w.resumeIdx; k < w.endIdxExclusive; k++) inAnyWindow[k] = true;
+  for (const w of windows)
+    for (let k = w.resumeIdx; k < w.endIdxExclusive; k++) inAnyWindow[k] = true;
 
   let baselineTimeS = 0;
   let baselineDistM = 0;
@@ -248,14 +252,20 @@ export function buildNetAdjustedStream(
     baselineTimeS += dt;
     baselineDistM += Math.max(0, distanceM[k]! - distanceM[k - 1]!);
   }
-  const baselinePaceSPerM = baselineDistM > 0 ? baselineTimeS / baselineDistM : null;
+  const baselinePaceSPerM =
+    baselineDistM > 0 ? baselineTimeS / baselineDistM : null;
 
   // Per-stop decision: only a window that beat the baseline gets re-priced.
   const boosted = new Set<StopWindow>();
   let recoveryBonusS = 0;
   if (baselinePaceSPerM != null) {
     for (const w of windows) {
-      const { timeS: wT, distanceM: wD } = sumRange(timeS, distanceM, w.resumeIdx, w.endIdxExclusive);
+      const { timeS: wT, distanceM: wD } = sumRange(
+        timeS,
+        distanceM,
+        w.resumeIdx,
+        w.endIdxExclusive,
+      );
       if (wD <= 0 || wT <= 0) continue;
       if (wT / wD < baselinePaceSPerM) {
         boosted.add(w);
@@ -266,7 +276,8 @@ export function buildNetAdjustedStream(
 
   const boostedWindowFor = (k: number): boolean => {
     for (const w of windows) {
-      if (boosted.has(w) && k >= w.resumeIdx && k < w.endIdxExclusive) return true;
+      if (boosted.has(w) && k >= w.resumeIdx && k < w.endIdxExclusive)
+        return true;
     }
     return false;
   };
@@ -286,11 +297,19 @@ export function buildNetAdjustedStream(
     }
     const dd = Math.max(0, distanceM[k]! - distanceM[k - 1]!);
     adjTimeS[k] =
-      adjTimeS[k - 1]! + (baselinePaceSPerM != null && boostedWindowFor(k) ? dd * baselinePaceSPerM : dt);
+      adjTimeS[k - 1]! +
+      (baselinePaceSPerM != null && boostedWindowFor(k)
+        ? dd * baselinePaceSPerM
+        : dt);
     adjDistanceM[k] = adjDistanceM[k - 1]! + dd;
   }
 
-  return { timeS: adjTimeS, distanceM: adjDistanceM, recoveryBonusS, stopsCounted };
+  return {
+    timeS: adjTimeS,
+    distanceM: adjDistanceM,
+    recoveryBonusS,
+    stopsCounted,
+  };
 }
 
 export interface NetTimeResult {
@@ -314,8 +333,13 @@ export function estimateNetTime(
 ): NetTimeResult | null {
   const adjusted = buildNetAdjustedStream(timeS, distanceM, moving, opts);
   if (!adjusted) return null;
-  const netTimeS = adjusted.timeS[adjusted.timeS.length - 1]! - adjusted.timeS[0]!;
-  return { netTimeS, recoveryBonusS: adjusted.recoveryBonusS, stopsCounted: adjusted.stopsCounted };
+  const netTimeS =
+    adjusted.timeS[adjusted.timeS.length - 1]! - adjusted.timeS[0]!;
+  return {
+    netTimeS,
+    recoveryBonusS: adjusted.recoveryBonusS,
+    stopsCounted: adjusted.stopsCounted,
+  };
 }
 
 // ── In-house derived moving flag ────────────────────────────────────────────
@@ -338,218 +362,3 @@ export function estimateNetTime(
 // confirmed-stop-level detections against Strava's real data (see
 // compareMovingFlags / compareConfirmedStops) is what validates this instead
 // of just asserting it.
-
-/**
- * Speed (m/s) below which a sample is considered stopped. Calibrated
- * 2026-09-05 against the 52 runs with real Strava `moving` data
- * (`pnpm dm:backfill`'s threshold sweep): 1.0 m/s (~3.6 km/h, at/below a slow
- * walk) gave the best confirmed-stop F1 (0.98 — recall 97.9%, precision
- * 97.7%), clearly ahead of lower thresholds (0.6 m/s: F1 0.93, recall only
- * 86.7% — misses real stops) and 1.2 m/s (F1 0.90 — precision drops to 82.8%,
- * starts flagging genuine slow jogging as stopped).
- */
-export const DEFAULT_STOP_SPEED_MPS = 1.0;
-
-export interface DeriveMovingOptions {
-  /** Speed threshold (m/s) below which a sample is flagged stopped. Default DEFAULT_STOP_SPEED_MPS. */
-  stopSpeedMps?: number;
-}
-
-/**
- * Per-sample moving flag derived from instantaneous speed (distance/time
- * between consecutive samples). The first sample has no prior point to
- * compute a speed from and defaults to moving (consistent with the
- * unknown-means-moving convention used elsewhere in this module). Returns
- * null for too-short or mismatched-length input.
- *
- * Known limitation (MZY-218): across a recording gap the only speed there is
- * is the gap's average, so the post-gap sample is judged on it. Checked
- * against every >10 s gap in the local data (115, all Strava): this agrees
- * with Strava's own flag on 114. The one miss (2026-07-26, a 1898 s walk at
- * 1.03 m/s, Strava: stopped) is indistinguishable in the stream from gaps
- * Strava counts as moving (2026-08-08: 33 s at 1.1 m/s) — Strava's call there
- * reflects its recorder's pause state, which no stream carries. Deliberately
- * left unfixed rather than fitted to two data points.
- */
-export function deriveMovingFlags(
-  timeS: number[],
-  distanceM: number[],
-  opts: DeriveMovingOptions = {},
-): boolean[] | null {
-  const stopSpeedMps = opts.stopSpeedMps ?? DEFAULT_STOP_SPEED_MPS;
-  const n = timeS.length;
-  if (n < 2 || distanceM.length !== n) return null;
-
-  const flags = new Array<boolean>(n);
-  flags[0] = true;
-  for (let k = 1; k < n; k++) {
-    const dt = timeS[k]! - timeS[k - 1]!;
-    if (dt <= 0) {
-      flags[k] = flags[k - 1]!; // no time info for this sample — inherit
-      continue;
-    }
-    const dd = Math.max(0, distanceM[k]! - distanceM[k - 1]!);
-    flags[k] = dd / dt >= stopSpeedMps;
-  }
-  return flags;
-}
-
-// ── Cadence-derived moving flag (independent second opinion) ───────────────
-// deriveMovingFlags (above) and Strava's own real `moving` flag both ultimately
-// come from the SAME underlying signal — GPS-derived speed/position — so
-// agreement between them isn't fully independent evidence; it just means two
-// algorithms looked at the same raw track and reached similar conclusions.
-// Cadence is mechanically unrelated: it's the accelerometer-measured stride
-// rate, with no dependency on GPS position, speed smoothing, or distance
-// calculation at all. Built deliberately WITHOUT reference to Strava's flag —
-// the threshold below comes only from the cadence data's own distribution
-// (a real gap between near-zero and running-cadence samples), so a comparison
-// against both the speed-based method AND Strava's flag afterward is a
-// genuine cross-check, not a rerun of the same idea calibrated the same way.
-//
-// Coverage caveat: cadence is only present on some Strava-sourced streams
-// (24 of 52 in the live dataset) and the one Strava GPX export attached so
-// far — Fitbit and most Google Health streams don't carry it at all.
-//
-// Signal-quality caveat: the athlete runs with a cellphone, not a wrist/foot
-// sensor, so this cadence is whatever the phone's accelerometer picks up
-// wherever it's carried (pocket/armband/hand) — much more loosely coupled to
-// actual stride motion than a wrist-worn watch. Read comparisons against this
-// signal with that in mind; see docs/methodology-log.md (2026-09-05) for the
-// full cross-check and its unresolved noise-vs-genuine-difference question.
-
-/**
- * Cadence (steps/min, one-foot convention — matches Garmin/Strava's `cad`
- * field) below which a sample is considered stopped. Picked from the live
- * dataset's own cadence histogram (110,889 samples across every stream that
- * has one): a sharp natural gap between a 0-9 spm cluster (2,544 samples —
- * genuinely stationary) and everything else (only 13 samples at 10-19 spm,
- * then a continuous ramp into the dominant 70-89 spm running cadence,
- * 100,000+ samples) — NOT calibrated against Strava's `moving` flag at all.
- */
-export const DEFAULT_STOP_CADENCE_SPM = 15;
-
-/**
- * Cadence (steps/min, BOTH-FEET total — Fitbit's `steps.count`, NOT the
- * one-foot convention DEFAULT_STOP_CADENCE_SPM uses) below which a Fitbit-wrist
- * sample is considered stopped. Picked from the Fitbit-wrist dataset's OWN
- * value distribution (`pnpm fc:backfill`, 50,740 covered samples across the 13
- * runs meeting the coverage gate): a clean gap with ZERO samples between 45-49
- * spm (60 samples) and 60-64 spm (180 samples) — the same "real gap between a
- * near-zero cluster and the running-cadence ramp" shape as
- * DEFAULT_STOP_CADENCE_SPM's calibration, just at roughly double the value
- * (expected: Fitbit counts both feet, the phone convention counts one). NOT
- * tuned against Strava's flag. See docs/methodology-log.md (2026-09-05,
- * "Fitbit-wrist cadence") for the full histogram and the coverage caveats
- * that limit which runs this can be evaluated on at all.
- */
-export const DEFAULT_STOP_FITBIT_CADENCE_SPM = 50;
-
-export interface DeriveMovingFromCadenceOptions {
-  /** Cadence threshold (spm) below which a sample is flagged stopped. Default DEFAULT_STOP_CADENCE_SPM. */
-  stopCadenceSpm?: number;
-}
-
-/**
- * Per-sample moving flag derived directly from cadence — no speed, distance,
- * or GPS involved at all. Null cadence (sensor dropout) defaults to moving,
- * same unknown-means-moving convention as the rest of this module. Returns
- * null for too-short or mismatched-length input.
- */
-export function deriveMovingFlagsFromCadence(
-  timeS: number[],
-  cadence: Array<number | null>,
-  opts: DeriveMovingFromCadenceOptions = {},
-): boolean[] | null {
-  const stopCadenceSpm = opts.stopCadenceSpm ?? DEFAULT_STOP_CADENCE_SPM;
-  const n = timeS.length;
-  if (n < 2 || cadence.length !== n) return null;
-  return cadence.map((c) => c == null || c >= stopCadenceSpm);
-}
-
-export interface MovingFlagComparison {
-  totalSamples: number;
-  /** Both flags agree (moving or stopped). */
-  agreeingSamples: number;
-  truePositive: number; // both moving
-  trueNegative: number; // both stopped
-  falsePositive: number; // derived says stopped, real (Strava) says moving
-  falseNegative: number; // derived says moving, real (Strava) says stopped
-}
-
-/**
- * Per-sample agreement between a derived flag and Strava's real one (treated
- * as ground truth). Null (unknown) is treated as moving on both sides, same
- * convention as the rest of this module. Returns null when lengths mismatch
- * or the arrays are empty.
- */
-export function compareMovingFlags(
-  derived: Array<boolean | null>,
-  real: Array<boolean | null>,
-): MovingFlagComparison | null {
-  const n = derived.length;
-  if (n === 0 || real.length !== n) return null;
-
-  let tp = 0;
-  let tn = 0;
-  let fp = 0;
-  let fn = 0;
-  for (let i = 0; i < n; i++) {
-    const d = derived[i] !== false;
-    const r = real[i] !== false;
-    if (d && r) tp++;
-    else if (!d && !r) tn++;
-    else if (!d && r) fp++;
-    else fn++;
-  }
-  return { totalSamples: n, agreeingSamples: tp + tn, truePositive: tp, trueNegative: tn, falsePositive: fp, falseNegative: fn };
-}
-
-export interface ConfirmedStopComparison {
-  /** Confirmed stops in the real (Strava) flag. */
-  realStops: number;
-  /** Confirmed stops in the derived flag. */
-  derivedStops: number;
-  /** Real stops with an overlapping derived stop — recall = matchedReal / realStops. */
-  matchedReal: number;
-  /** Derived stops with an overlapping real stop — precision = matchedDerived / derivedStops. */
-  matchedDerived: number;
-}
-
-/** Whether two [start, end) sample-index ranges overlap. */
-function rangesOverlap(aStart: number, aEnd: number, bStart: number, bEnd: number): boolean {
-  return aStart < bEnd && bStart < aEnd;
-}
-
-/**
- * Compares two moving flags at the level that actually matters for net-time
- * correction: confirmed (>= minStopS) stops, not raw samples. A real stop
- * counts as detected if ANY derived stop overlaps its index range, and vice
- * versa — this is deliberately lenient on exact boundaries (a stop found a
- * couple of samples early/late still means the correction would have fired),
- * while still penalizing a real stop missed entirely or a derived stop that
- * doesn't correspond to anything Strava flagged.
- */
-export function compareConfirmedStops(
-  timeS: number[],
-  derived: Array<boolean | null>,
-  real: Array<boolean | null>,
-  minStopS: number = MIN_STOP_S,
-): ConfirmedStopComparison {
-  const realStops = findConfirmedStops(timeS, real, minStopS);
-  const derivedStops = findConfirmedStops(timeS, derived, minStopS);
-
-  const matchedReal = realStops.filter((r) =>
-    derivedStops.some((d) => rangesOverlap(r.stopStart, r.resumeIdx, d.stopStart, d.resumeIdx)),
-  ).length;
-  const matchedDerived = derivedStops.filter((d) =>
-    realStops.some((r) => rangesOverlap(d.stopStart, d.resumeIdx, r.stopStart, r.resumeIdx)),
-  ).length;
-
-  return {
-    realStops: realStops.length,
-    derivedStops: derivedStops.length,
-    matchedReal,
-    matchedDerived,
-  };
-}

@@ -26,6 +26,9 @@ export async function GET(request: Request) {
     return NextResponse.json(await getHomeBrief(parsed.data.date));
   } catch (err) {
     logger.error('home brief failed', { route: '/api/home' }, err);
-    return NextResponse.json({ error: 'home brief unavailable' }, { status: 503 });
+    return NextResponse.json(
+      { error: 'home brief unavailable' },
+      { status: 503 },
+    );
   }
 }

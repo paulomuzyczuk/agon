@@ -77,7 +77,11 @@ async function main(): Promise<void> {
 
 main()
   .catch((err) => {
-    logger.error('seed-nutrition-goals failed', { job: 'seed-nutrition-goals' }, err);
+    logger.error(
+      'seed-nutrition-goals failed',
+      { job: 'seed-nutrition-goals' },
+      err,
+    );
     process.exitCode = 1;
   })
   .finally(() => closeDbPool());

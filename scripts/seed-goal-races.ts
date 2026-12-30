@@ -26,7 +26,9 @@ async function main(): Promise<void> {
       `seed-goal-races: no races file at ${path}. Copy config/goal-races.example.json there and fill in your races.`,
     );
   }
-  const races = z.array(goalRaceSpecSchema).parse(JSON.parse(readFileSync(path, 'utf8')));
+  const races = z
+    .array(goalRaceSpecSchema)
+    .parse(JSON.parse(readFileSync(path, 'utf8')));
   for (const spec of races) {
     const race = await upsertGoalRace(spec);
     logger.info('goal race seeded', {
@@ -40,7 +42,10 @@ async function main(): Promise<void> {
 
 main()
   .catch((err) => {
-    logger.error('seed-goal-races failed', { job: 'seed-goal-races', err: String(err) });
+    logger.error('seed-goal-races failed', {
+      job: 'seed-goal-races',
+      err: String(err),
+    });
     process.exitCode = 1;
   })
   .finally(() => closeDbPool());

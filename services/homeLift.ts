@@ -44,8 +44,13 @@ async function routineFor(code: string | null, date: string) {
 }
 
 /** The progress hint for the lift planned today that is not done yet; null when none or no history. */
-export async function getHintNote(date: string, planned: PlannedToday[]): Promise<HomeHintNote | null> {
-  const lift = planned.find((s) => s.kind === 'lift' && s.status !== 'completed');
+export async function getHintNote(
+  date: string,
+  planned: PlannedToday[],
+): Promise<HomeHintNote | null> {
+  const lift = planned.find(
+    (s) => s.kind === 'lift' && s.status !== 'completed',
+  );
   if (!lift) return null;
   const routine = await routineFor(routineCodeFromPlan(lift.description), date);
   if (!routine) return null;
@@ -86,18 +91,16 @@ export async function getHintNote(date: string, planned: PlannedToday[]): Promis
     [prescribed.map((p) => p.exercise), date, daysBefore(date, HISTORY_DAYS)],
   );
   const history = groupHistory(
-    rows.map(
-      (r): HistoryRow => ({
-        exercise: r.exercise,
-        sessionId: r.session_id,
-        date: r.date,
-        createdAt: new Date(r.created_at).toISOString(),
-        setNumber: r.set_number,
-        weightKg: Number(r.weight_kg),
-        reps: r.reps,
-        rpe: r.rpe == null ? null : Number(r.rpe),
-      }),
-    ),
+    rows.map((r): HistoryRow => ({
+      exercise: r.exercise,
+      sessionId: r.session_id,
+      date: r.date,
+      createdAt: new Date(r.created_at).toISOString(),
+      setNumber: r.set_number,
+      weightKg: Number(r.weight_kg),
+      reps: r.reps,
+      rpe: r.rpe == null ? null : Number(r.rpe),
+    })),
   );
   return buildHintNote(
     routine.code,

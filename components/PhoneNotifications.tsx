@@ -21,18 +21,25 @@ export function PhoneNotificationsView({
   onEnable: () => void;
 }) {
   return (
-    <section className="card" style={{ marginTop: '1rem' }} data-testid="phone-notifications">
-      <h2 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>Notifications on this phone</h2>
+    <section
+      className="card"
+      style={{ marginTop: '1rem' }}
+      data-testid="phone-notifications"
+    >
+      <h2 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>
+        Notifications on this phone
+      </h2>
       {state === 'unavailable' && (
         <p className="muted small">
-          Open Agon in the Android app to get reminders as phone notifications. In a browser,
-          reminders can only come on Telegram.
+          Open Agon in the Android app to get reminders as phone notifications.
+          In a browser, reminders can only come on Telegram.
         </p>
       )}
       {state === 'prompt' && (
         <>
           <p className="small">
-            Off. Android will ask once for permission to show notifications from Agon.
+            Off. Android will ask once for permission to show notifications from
+            Agon.
           </p>
           <button type="button" className="nt-btn" onClick={onEnable}>
             Turn on
@@ -41,13 +48,16 @@ export function PhoneNotificationsView({
       )}
       {state === 'granted' && (
         <p className="small">
-          On. {scheduled === 0 ? 'Nothing is due in the next week.' : `${scheduled} coming up in the next week.`}
+          On.{' '}
+          {scheduled === 0
+            ? 'Nothing is due in the next week.'
+            : `${scheduled} coming up in the next week.`}
         </p>
       )}
       {state === 'denied' && (
         <p className="small">
-          Blocked. Allow them in Android: Settings, Apps, Agon, Notifications. Reminders set to
-          &ldquo;This phone&rdquo; stay silent until you do.
+          Blocked. Allow them in Android: Settings, Apps, Agon, Notifications.
+          Reminders set to &ldquo;This phone&rdquo; stay silent until you do.
         </p>
       )}
     </section>

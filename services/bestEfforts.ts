@@ -52,7 +52,9 @@ export async function loadRunsForBestEffort(
 /** Removes every run_best_efforts row for the given runs — used to prune stale rows for runs newly excluded from processing. */
 export async function deleteRunBestEfforts(runIds: string[]): Promise<void> {
   if (runIds.length === 0) return;
-  await query('DELETE FROM public.run_best_efforts WHERE run_id = ANY($1)', [runIds]);
+  await query('DELETE FROM public.run_best_efforts WHERE run_id = ANY($1)', [
+    runIds,
+  ]);
 }
 
 export interface DistanceStreamRow {
@@ -109,8 +111,12 @@ export async function loadDistanceStreams(
     timeS: r.time_s,
     distanceM: (r.distance_m ?? []).map(Number),
     derivedMoving: r.derived_moving,
-    cadence: r.cadence ? r.cadence.map((c) => (c == null ? null : Number(c))) : null,
-    fitbitCadence: r.fitbit_cadence ? r.fitbit_cadence.map((c) => (c == null ? null : Number(c))) : null,
+    cadence: r.cadence
+      ? r.cadence.map((c) => (c == null ? null : Number(c)))
+      : null,
+    fitbitCadence: r.fitbit_cadence
+      ? r.fitbit_cadence.map((c) => (c == null ? null : Number(c)))
+      : null,
     moving: r.moving,
     startedAt: r.started_at,
   }));
@@ -211,7 +217,11 @@ export interface RunBestEffortResult {
    */
   outcome: 'stream' | 'whole_run' | 'excluded' | 'skipped';
   /** Set when the stream search ran on a stop-corrected time axis. */
-  netAdjusted: { via: 'strava' | 'derived'; stops: number; bonusS: number } | null;
+  netAdjusted: {
+    via: 'strava' | 'derived';
+    stops: number;
+    bonusS: number;
+  } | null;
 }
 
 /**
@@ -230,7 +240,11 @@ export function bestEffortsForRun(
     let searchDistanceM = stream.distanceM;
     let netAdjusted: RunBestEffortResult['netAdjusted'] = null;
     if (movingFlags) {
-      const adjusted = buildNetAdjustedStream(stream.timeS, stream.distanceM, movingFlags);
+      const adjusted = buildNetAdjustedStream(
+        stream.timeS,
+        stream.distanceM,
+        movingFlags,
+      );
       if (adjusted) {
         searchTimeS = adjusted.timeS;
         searchDistanceM = adjusted.distanceM;
@@ -245,7 +259,11 @@ export function bestEffortsForRun(
     }
     const rows: BestEffortRow[] = [];
     for (const bucket of STANDARD_EFFORT_DISTANCES) {
-      const effort = findBucketEffort(searchTimeS, searchDistanceM, bucket.meters);
+      const effort = findBucketEffort(
+        searchTimeS,
+        searchDistanceM,
+        bucket.meters,
+      );
       if (!effort) continue;
       rows.push({
         runId: run.runId,

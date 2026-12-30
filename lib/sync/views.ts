@@ -209,7 +209,9 @@ export function healthView(
         resolvedDate: str(i.resolved_date),
       })),
     activeIllnesses: illnesses.filter((i) => i.status !== 'resolved'),
-    pastIllnesses: illnesses.filter((i) => i.status === 'resolved').slice(0, 20),
+    pastIllnesses: illnesses
+      .filter((i) => i.status === 'resolved')
+      .slice(0, 20),
     recentMedicalVisits: visits.slice(0, 10).map((v) => ({
       id: v.id,
       date: String(v.date),

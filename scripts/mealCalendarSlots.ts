@@ -40,8 +40,10 @@ export const SLOTS: MealSlot[] = [
     hour: 12,
     minute: 30,
     durationMin: 30,
-    primary: 'LikeMeat grilled chicken ×1, wholemeal pasta ×1, Campo Verde Erbsen ×1',
-    secondary: 'Deutsche See Lachsfilet ×1, wholemeal pasta ×1, Campo Verde Erbsen ×1',
+    primary:
+      'LikeMeat grilled chicken ×1, wholemeal pasta ×1, Campo Verde Erbsen ×1',
+    secondary:
+      'Deutsche See Lachsfilet ×1, wholemeal pasta ×1, Campo Verde Erbsen ×1',
   },
   {
     key: 'snack',
@@ -50,7 +52,8 @@ export const SLOTS: MealSlot[] = [
     hour: 16,
     minute: 30,
     durationMin: 15,
-    primary: 'Apple ×1, koelln muesli ×2, Tafeltrauben blau ×1, maple syrup ×0.5',
+    primary:
+      'Apple ×1, koelln muesli ×2, Tafeltrauben blau ×1, maple syrup ×0.5',
     secondary: 'Apple ×1, rewe protein pudding ×1, maple syrup ×0.5',
   },
   {
@@ -73,7 +76,8 @@ export const SLOTS: MealSlot[] = [
     minute: 15,
     durationMin: 15,
     primary: 'Whey protein ×1, Schwarzwaldmilch protein milk ×3',
-    secondary: 'foodspring protein bar ×1, vly Erbsen-Drink ×3, Tafeltrauben hell ×2',
+    secondary:
+      'foodspring protein bar ×1, vly Erbsen-Drink ×3, Tafeltrauben hell ×2',
   },
 ];
 

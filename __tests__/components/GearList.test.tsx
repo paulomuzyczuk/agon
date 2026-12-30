@@ -17,7 +17,8 @@ const item = (over: Partial<GearMileageItem>): GearMileageItem => ({
   ...over,
 });
 
-const render = (gear: GearMileageItem[]) => renderToStaticMarkup(<GearList gear={gear} />);
+const render = (gear: GearMileageItem[]) =>
+  renderToStaticMarkup(<GearList gear={gear} />);
 
 describe('GearList', () => {
   it('draws cards, not a table, with the distance as the card number', () => {
@@ -31,9 +32,20 @@ describe('GearList', () => {
 
   it('groups under category headings in order', () => {
     const out = render([
-      item({ gearId: 'b', name: 'Test Bike', category: 'bike', replaceAfterKm: null }),
+      item({
+        gearId: 'b',
+        name: 'Test Bike',
+        category: 'bike',
+        replaceAfterKm: null,
+      }),
       item({ gearId: 's', name: 'Test Shoe' }),
-      item({ gearId: 'h', name: 'Test Strap', category: 'hrm', brand: 'Acme', replaceAfterKm: null }),
+      item({
+        gearId: 'h',
+        name: 'Test Strap',
+        category: 'hrm',
+        brand: 'Acme',
+        replaceAfterKm: null,
+      }),
     ]);
     expect(out.indexOf('>Shoes<')).toBeLessThan(out.indexOf('>Bikes<'));
     expect(out.indexOf('>Bikes<')).toBeLessThan(out.indexOf('>Sensors<'));
@@ -56,25 +68,39 @@ describe('GearList', () => {
     expect(over).toContain('112% of 700 km');
   });
 
-  it('uses a shoe\'s own limit when it has one', () => {
-    expect(render([item({ totalKm: 275, replaceAfterKm: 550 })])).toContain('50% of 550 km');
+  it("uses a shoe's own limit when it has one", () => {
+    expect(render([item({ totalKm: 275, replaceAfterKm: 550 })])).toContain(
+      '50% of 550 km',
+    );
   });
 
   it('draws no bar for a bike or a sensor, and no due chip when nothing is due', () => {
-    const out = render([item({ category: 'bike', replaceAfterKm: null }), item({ gearId: 'h', category: 'hrm', replaceAfterKm: null })]);
+    const out = render([
+      item({ category: 'bike', replaceAfterKm: null }),
+      item({ gearId: 'h', category: 'hrm', replaceAfterKm: null }),
+    ]);
     expect(out).not.toContain('gear-wear');
     expect(out).not.toContain('gear-due');
   });
 
   it('shows due maintenance as a chip with the task names, no emoji', () => {
-    const out = render([item({ category: 'bike', replaceAfterKm: null, dueMaintenanceTasks: ['Chain lube', 'Brake check'] })]);
+    const out = render([
+      item({
+        category: 'bike',
+        replaceAfterKm: null,
+        dueMaintenanceTasks: ['Chain lube', 'Brake check'],
+      }),
+    ]);
     expect(out).toContain('data-testid="gear-due"');
     expect(out).toContain('Due: Chain lube, Brake check');
     expect(out).not.toMatch(/[\u2600-\u27BF\u{1F300}-\u{1FAFF}]/u);
   });
 
   it('collapses retired gear under its own row with a count, apart from the live groups', () => {
-    const out = render([item({ name: 'Live Shoe' }), item({ gearId: 'old', name: 'Old Shoe', retired: true })]);
+    const out = render([
+      item({ name: 'Live Shoe' }),
+      item({ gearId: 'old', name: 'Old Shoe', retired: true }),
+    ]);
     expect(out).toContain('data-testid="gear-retired"');
     expect(out).toContain('Retired gear (1)');
     expect(out.indexOf('Live Shoe')).toBeLessThan(out.indexOf('Retired gear'));

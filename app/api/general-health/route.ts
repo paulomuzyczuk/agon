@@ -16,7 +16,14 @@ export async function GET() {
     const body: HealthResponse = await getHealthSummary();
     return NextResponse.json(body);
   } catch (err) {
-    logger.error('general-health query failed', { route: '/api/general-health' }, err);
-    return NextResponse.json({ error: 'general health data unavailable' }, { status: 503 });
+    logger.error(
+      'general-health query failed',
+      { route: '/api/general-health' },
+      err,
+    );
+    return NextResponse.json(
+      { error: 'general health data unavailable' },
+      { status: 503 },
+    );
   }
 }

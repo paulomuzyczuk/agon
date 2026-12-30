@@ -37,7 +37,8 @@ export default function RunDetailPage() {
       })
       .then((data) => live && setState({ kind: 'ready', data }))
       .catch(
-        (err) => live && setState({ kind: 'error', message: err.message ?? 'failed' }),
+        (err) =>
+          live && setState({ kind: 'error', message: err.message ?? 'failed' }),
       );
     return () => {
       live = false;
@@ -55,7 +56,9 @@ export default function RunDetailPage() {
             ? (state.data.name ?? state.data.date)
             : 'Run'}{' '}
           {state.kind === 'ready' &&
-            state.data.correction.correctedFields.length > 0 && <CorrectedBadge />}
+            state.data.correction.correctedFields.length > 0 && (
+              <CorrectedBadge />
+            )}
         </h1>
       </header>
 
@@ -65,68 +68,123 @@ export default function RunDetailPage() {
       )}
 
       {state.kind === 'ready' && (
-        <RunDetailBody run={state.data} onChanged={() => setVersion((v) => v + 1)} />
+        <RunDetailBody
+          run={state.data}
+          onChanged={() => setVersion((v) => v + 1)}
+        />
       )}
     </main>
   );
 }
 
-function RunDetailBody({ run, onChanged }: { run: RunDetail; onChanged: () => void }) {
+function RunDetailBody({
+  run,
+  onChanged,
+}: {
+  run: RunDetail;
+  onChanged: () => void;
+}) {
   return (
     <>
       <section className="card">
         <div className="run-detail-grid">
-          <Field label="Distance" value={run.distanceKm != null ? `${run.distanceKm.toFixed(2)} km` : null} />
+          <Field
+            label="Distance"
+            value={
+              run.distanceKm != null ? `${run.distanceKm.toFixed(2)} km` : null
+            }
+          />
           <Field label="Duration" value={fmtDuration(run.durationS)} />
           <Field label="Avg pace" value={fmtPace(run.avgPaceSPerKm)} />
-          <Field label="Avg / max HR" value={
-            run.avgHr != null ? `${run.avgHr} / ${run.maxHr ?? '—'} bpm` : null
-          } />
-          <Field label="Elevation gain" value={run.elevationGainM != null ? `${run.elevationGainM.toFixed(0)} m` : null} />
-          <Field label="Moving time" value={
-            run.movingTimeS != null
-              ? `${fmtDuration(run.movingTimeS)}${run.pausedTimeS ? ` (${Math.round(run.pausedTimeS)}s stopped)` : ''}${movingFlagTag(run.movingFlagSource)}`
-              : null
-          } />
-          <Field label="Est. net time" value={
-            run.estimatedNetTimeS != null
-              ? `${fmtDuration(run.estimatedNetTimeS)}${
-                  run.netTimeStopsCounted
-                    ? ` (${run.netTimeStopsCounted} stop${run.netTimeStopsCounted === 1 ? '' : 's'})`
-                    : ''
-                }${movingFlagTag(run.movingFlagSource)}`
-              : null
-          } />
-          <Field label="Est. net pace" value={fmtPace(run.estimatedNetPaceSPerKm)} />
-          <Field label="Relative Effort" value={
-            run.relativeEffort != null
-              ? `${run.relativeEffort.toFixed(0)}${run.relativeEffortMethod ? ` (${run.relativeEffortMethod})` : ''}`
-              : null
-          } />
-          <Field label="Weather" value={
-            run.tempC != null
-              ? `${run.tempC.toFixed(0)}°C${run.weatherConditions ? `, ${run.weatherConditions}` : ''}`
-              : null
-          } />
+          <Field
+            label="Avg / max HR"
+            value={
+              run.avgHr != null
+                ? `${run.avgHr} / ${run.maxHr ?? '—'} bpm`
+                : null
+            }
+          />
+          <Field
+            label="Elevation gain"
+            value={
+              run.elevationGainM != null
+                ? `${run.elevationGainM.toFixed(0)} m`
+                : null
+            }
+          />
+          <Field
+            label="Moving time"
+            value={
+              run.movingTimeS != null
+                ? `${fmtDuration(run.movingTimeS)}${run.pausedTimeS ? ` (${Math.round(run.pausedTimeS)}s stopped)` : ''}${movingFlagTag(run.movingFlagSource)}`
+                : null
+            }
+          />
+          <Field
+            label="Est. net time"
+            value={
+              run.estimatedNetTimeS != null
+                ? `${fmtDuration(run.estimatedNetTimeS)}${
+                    run.netTimeStopsCounted
+                      ? ` (${run.netTimeStopsCounted} stop${run.netTimeStopsCounted === 1 ? '' : 's'})`
+                      : ''
+                  }${movingFlagTag(run.movingFlagSource)}`
+                : null
+            }
+          />
+          <Field
+            label="Est. net pace"
+            value={fmtPace(run.estimatedNetPaceSPerKm)}
+          />
+          <Field
+            label="Relative Effort"
+            value={
+              run.relativeEffort != null
+                ? `${run.relativeEffort.toFixed(0)}${run.relativeEffortMethod ? ` (${run.relativeEffortMethod})` : ''}`
+                : null
+            }
+          />
+          <Field
+            label="Weather"
+            value={
+              run.tempC != null
+                ? `${run.tempC.toFixed(0)}°C${run.weatherConditions ? `, ${run.weatherConditions}` : ''}`
+                : null
+            }
+          />
           <Field label="Shoe" value={run.shoeUsed} />
-          <Field label="Perceived effort" value={run.perceivedEffort != null ? `${run.perceivedEffort}/10` : null} />
+          <Field
+            label="Perceived effort"
+            value={
+              run.perceivedEffort != null ? `${run.perceivedEffort}/10` : null
+            }
+          />
           <Field label="Source" value={run.source} />
         </div>
         {run.painLocation && (
           <p className="muted small" style={{ marginTop: '0.6rem' }}>
             Pain: {run.painLocation}
-            {run.painOnsetKm != null ? ` from ${run.painOnsetKm.toFixed(1)} km` : ''}
+            {run.painOnsetKm != null
+              ? ` from ${run.painOnsetKm.toFixed(1)} km`
+              : ''}
           </p>
         )}
         {run.generalNotes && (
-          <p className="small" style={{ marginTop: '0.5rem', whiteSpace: 'pre-line' }}>
+          <p
+            className="small"
+            style={{ marginTop: '0.5rem', whiteSpace: 'pre-line' }}
+          >
             {run.generalNotes}
           </p>
         )}
       </section>
 
       {run.stopSuggestion && (
-        <StopSuggestionCard kind="run" suggestion={run.stopSuggestion} onChanged={onChanged} />
+        <StopSuggestionCard
+          kind="run"
+          suggestion={run.stopSuggestion}
+          onChanged={onChanged}
+        />
       )}
 
       <ActivityCorrectionPanel
@@ -149,7 +207,9 @@ function RunDetailBody({ run, onChanged }: { run: RunDetail; onChanged: () => vo
       </section>
 
       <section className="card" style={{ marginTop: '1rem' }}>
-        <h2 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>Heart rate</h2>
+        <h2 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>
+          Heart rate
+        </h2>
         {run.stream ? (
           <RunStreamChart
             heartrate={run.stream.heartrate}

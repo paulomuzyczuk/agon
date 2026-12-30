@@ -12,7 +12,11 @@ import { loadEnv } from '../../scripts/loadEnv';
 describe('loadEnv', () => {
   let dir: string;
   let originalCwd: string;
-  const keys = ['AGON_TEST_BLANK_WITH_COMMENT', 'AGON_TEST_REAL_VALUE', 'AGON_TEST_HASH_NO_SPACE'];
+  const keys = [
+    'AGON_TEST_BLANK_WITH_COMMENT',
+    'AGON_TEST_REAL_VALUE',
+    'AGON_TEST_HASH_NO_SPACE',
+  ];
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'agon-loadenv-'));

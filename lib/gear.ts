@@ -105,7 +105,11 @@ export function hrmForRun(
 }
 
 /** Non-Strava gear seeded into the catalog by scripts/seed-gear.ts. */
-export const SEED_GEAR: GearSpec[] = [POLAR_H9, GARMIN_HRM_200, MERIDA_SILEX_400];
+export const SEED_GEAR: GearSpec[] = [
+  POLAR_H9,
+  GARMIN_HRM_200,
+  MERIDA_SILEX_400,
+];
 
 // ── Gear page (MZY-689): wear and grouping ───────────────────────────────────
 // Pure: the Gear page draws a card per item, grouped by category, with a wear bar under
@@ -121,7 +125,10 @@ export const WEAR_SOON_FRACTION = 0.9;
  * The distance this item is replaced at, or null for gear with no wear bar (bikes have
  * maintenance tasks, sensors do not wear). A stored value wins; a shoe without one gets the default.
  */
-export function wearLimitKm(category: string, stored: number | null): number | null {
+export function wearLimitKm(
+  category: string,
+  stored: number | null,
+): number | null {
   if (category !== 'shoe') return null;
   return stored !== null && stored > 0 ? stored : DEFAULT_SHOE_REPLACE_KM;
 }
@@ -137,13 +144,17 @@ export interface Wear {
 }
 
 /** Km against the limit. A null distance counts as none; a limit of 0 or less has no wear. */
-export function wearOf(totalKm: number | null, limitKm: number | null): Wear | null {
+export function wearOf(
+  totalKm: number | null,
+  limitKm: number | null,
+): Wear | null {
   if (limitKm === null || limitKm <= 0) return null;
   const fraction = (totalKm ?? 0) / limitKm;
   return {
     percent: Math.round(fraction * 100),
     fillPercent: Math.min(100, fraction * 100),
-    state: fraction >= 1 ? 'over' : fraction >= WEAR_SOON_FRACTION ? 'soon' : 'ok',
+    state:
+      fraction >= 1 ? 'over' : fraction >= WEAR_SOON_FRACTION ? 'soon' : 'ok',
   };
 }
 
@@ -196,8 +207,16 @@ export function groupGear<T extends { category: string; retired: boolean }>(
 }
 
 /** "Brooks" for a branded shoe or bike, "Garmin HRM" for a branded sensor, the category word when there is no brand. */
-export function gearMeta(category: string, brand: string | null, activityCount: number): string {
+export function gearMeta(
+  category: string,
+  brand: string | null,
+  activityCount: number,
+): string {
   const label = CATEGORY_LABEL[category] ?? category;
-  const what = !brand ? label : category === 'shoe' || category === 'bike' ? brand : `${brand} ${label}`;
+  const what = !brand
+    ? label
+    : category === 'shoe' || category === 'bike'
+      ? brand
+      : `${brand} ${label}`;
   return `${what} · ${activityCount} ${activityCount === 1 ? 'activity' : 'activities'}`;
 }

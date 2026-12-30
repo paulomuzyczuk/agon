@@ -40,7 +40,8 @@ export function normalizePauses(
   const merged: ClosedPause[] = [];
   for (const p of clamped) {
     const last = merged.at(-1);
-    if (last && p.startMs <= last.endMs) last.endMs = Math.max(last.endMs, p.endMs);
+    if (last && p.startMs <= last.endMs)
+      last.endMs = Math.max(last.endMs, p.endMs);
     else merged.push({ ...p });
   }
   return merged;
@@ -78,7 +79,9 @@ export function activeMsAt(
 }
 
 /** Whether the recording is paused right now (its last pause is still open). */
-export function isOpenPause(pauses: readonly PauseInterval[] | undefined): boolean {
+export function isOpenPause(
+  pauses: readonly PauseInterval[] | undefined,
+): boolean {
   return pauses?.at(-1)?.endMs === null;
 }
 
@@ -113,14 +116,21 @@ export function withResume(
   const list = [...(pauses ?? [])];
   const last = list.at(-1);
   if (!last || last.endMs !== null) return list;
-  return [...list.slice(0, -1), { startMs: last.startMs, endMs: Math.max(nowMs, last.startMs) }];
+  return [
+    ...list.slice(0, -1),
+    { startMs: last.startMs, endMs: Math.max(nowMs, last.startMs) },
+  ];
 }
 
 /**
  * Orders for sync: a header with more pause progress (a new pause, or a
  * pause that has since been closed) is newer than one with less.
  */
-export function pauseProgress(pauses: readonly PauseInterval[] | undefined): number {
+export function pauseProgress(
+  pauses: readonly PauseInterval[] | undefined,
+): number {
   const list = pauses ?? [];
-  return list.length * 2 + (list.length > 0 && list.at(-1)!.endMs !== null ? 1 : 0);
+  return (
+    list.length * 2 + (list.length > 0 && list.at(-1)!.endMs !== null ? 1 : 0)
+  );
 }

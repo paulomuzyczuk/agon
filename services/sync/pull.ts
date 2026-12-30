@@ -24,7 +24,10 @@ export interface PullResult {
   hasMore: boolean;
 }
 
-export async function pullChanges(since: number, limit: number): Promise<PullResult> {
+export async function pullChanges(
+  since: number,
+  limit: number,
+): Promise<PullResult> {
   // Each branch is limited too, so one table with a huge backlog can't make
   // the union materialise every row.
   const branches = SYNC_TABLE_NAMES.map(
@@ -37,7 +40,11 @@ export async function pullChanges(since: number, limit: number): Promise<PullRes
              jsonb_build_object('aliasId', alias_id, 'table', table_name, 'canonicalId', canonical_id) AS row
         FROM public.sync_id_aliases WHERE sync_seq > $1 ORDER BY sync_seq LIMIT $2)`,
   );
-  const { rows } = await query<{ tbl: string; sync_seq: string; row: Record<string, unknown> }>(
+  const { rows } = await query<{
+    tbl: string;
+    sync_seq: string;
+    row: Record<string, unknown>;
+  }>(
     `SELECT tbl, sync_seq, row FROM (${branches.join(' UNION ALL ')}) u
       ORDER BY sync_seq LIMIT $2`,
     [since, limit],

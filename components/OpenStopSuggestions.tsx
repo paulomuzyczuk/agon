@@ -35,7 +35,8 @@ export function OpenStopSuggestions() {
         <div key={s.id} className="note-card">
           <p className="note-title">
             <span className="note-dot" aria-hidden />
-            Recording left running? ({s.confidence === 'home' ? 'home' : 'away'})
+            Recording left running? ({s.confidence === 'home' ? 'home' : 'away'}
+            )
           </p>
           <p className="note-text">
             Your {s.kind} on {s.date} may end with {fmtDurationS(s.trimS)} of

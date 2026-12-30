@@ -6,12 +6,12 @@ tokens, secrets or personal data here.
 
 ## Sources
 
-| Layer | Where | Notes |
-|---|---|---|
-| Owner's decisions | the gym-companion build plan (outside the repo: `~/Documents/agon-gym-companion-build-plan.md`), section 1 | Override everything below. E.g. timer: **no sound, no vibration, no screen flash**, blinks 3× at zero then counts up; screen stays awake; weight steps ±1 kg, long-press ±2.5; physio only Mon/Wed/Fri until the marathon (2027-04-18). |
-| Figma frames | one file per app section, see "Figma structure" below; file key + node ids are in the build plan (outside the repo; ask the owner). Read with the Figma MCP (`create_session`, `get_metadata`, `get_screenshot`, `get_design_context`). 390×844 mobile frames: Today, Session overview, Log a set, Rest timer, Timed set, Summary, Home physio, Exercise history. | The bottom tab bar in the frames is illustrative; the app reaches pages from the home tiles. Frame 07 still has a "Daily" section: folded into the Mon/Wed/Fri list by decision. |
-| Brand design system | `design_system/v.1/` (**local, gitignored**): `readme.md` (voice, visual foundations, iconography, components), `tokens/*.css`, `guidelines/*.html`, `components/`, `ui_kits/mobile/` (has a Lifting screen), `SKILL.md` (agon-design). | "Organic + Agon". |
-| Code today | `app/globals.css` (tokens), `app/lift/lift.css`, `components/lift/` | |
+| Layer               | Where                                                                                                                                                                                                                                                                                                                                                             | Notes                                                                                                                                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Owner's decisions   | the gym-companion build plan (outside the repo: `~/Documents/agon-gym-companion-build-plan.md`), section 1                                                                                                                                                                                                                                                        | Override everything below. E.g. timer: **no sound, no vibration, no screen flash**, blinks 3× at zero then counts up; screen stays awake; weight steps ±1 kg, long-press ±2.5; physio only Mon/Wed/Fri until the marathon (2027-04-18). |
+| Figma frames        | one file per app section, see "Figma structure" below; file key + node ids are in the build plan (outside the repo; ask the owner). Read with the Figma MCP (`create_session`, `get_metadata`, `get_screenshot`, `get_design_context`). 390×844 mobile frames: Today, Session overview, Log a set, Rest timer, Timed set, Summary, Home physio, Exercise history. | The bottom tab bar in the frames is illustrative; the app reaches pages from the home tiles. Frame 07 still has a "Daily" section: folded into the Mon/Wed/Fri list by decision.                                                        |
+| Brand design system | `design_system/v.1/` (**local, gitignored**): `readme.md` (voice, visual foundations, iconography, components), `tokens/*.css`, `guidelines/*.html`, `components/`, `ui_kits/mobile/` (has a Lifting screen), `SKILL.md` (agon-design).                                                                                                                           | "Organic + Agon".                                                                                                                                                                                                                       |
+| Code today          | `app/globals.css` (tokens), `app/lift/lift.css`, `components/lift/`                                                                                                                                                                                                                                                                                               |                                                                                                                                                                                                                                         |
 
 ## Figma structure: one file per section of the app
 
@@ -57,14 +57,14 @@ shell (needs an APK rebuild) are not yet in the brand; there is no light theme.
 
 ## Screen ↔ route
 
-| Design | Route / component |
-|---|---|
-| 01 Today | `/lift` — `components/lift/TodayScreen.tsx` |
-| 02 Session overview | `/lift/[code]` — `OverviewScreen.tsx` |
+| Design                                    | Route / component                                                                                     |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 01 Today                                  | `/lift` — `components/lift/TodayScreen.tsx`                                                           |
+| 02 Session overview                       | `/lift/[code]` — `OverviewScreen.tsx`                                                                 |
 | 03 Log a set, 04 Rest timer, 05 Timed set | `/lift/session` — `WorkoutScreen.tsx`, `ExercisePanel`, `RestTimerRing`, `TimedSetTimer`, `SetLogger` |
-| 06 Summary | `/lift/summary?id=` — `SummaryScreen.tsx` (query string so it can be precached offline) |
-| 07 Home physio | `/lift/physio` — `PhysioScreen.tsx` |
-| 08 Exercise history | not built yet (milestone 5) |
+| 06 Summary                                | `/lift/summary?id=` — `SummaryScreen.tsx` (query string so it can be precached offline)               |
+| 07 Home physio                            | `/lift/physio` — `PhysioScreen.tsx`                                                                   |
+| 08 Exercise history                       | not built yet (milestone 5)                                                                           |
 
 ## Intentional deviations (do not re-report)
 

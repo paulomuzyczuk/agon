@@ -5,13 +5,19 @@ import { join } from 'path';
 // must be able to move the published ports without editing the compose file,
 // and a failed optional service must not share a profile with the other one.
 
-const compose = readFileSync(join(__dirname, '../../docker-compose.yml'), 'utf8');
+const compose = readFileSync(
+  join(__dirname, '../../docker-compose.yml'),
+  'utf8',
+);
 
 /** Text of one top-level service block (from `  name:` to the next `  other:` or a top-level key). */
 function service(name: string): string {
-  const m = compose.match(new RegExp(`^  ${name}:\\n([\\s\\S]*?)(?=^  [a-z][\\w-]*:\\n|^\\S)`, 'm'));
+  const m = compose.match(
+    new RegExp(`^  ${name}:\\n([\\s\\S]*?)(?=^  [a-z][\\w-]*:\\n|^\\S)`, 'm'),
+  );
   const body = m?.[1];
-  if (body === undefined) throw new Error(`docker-compose.yml: service "${name}" not found`);
+  if (body === undefined)
+    throw new Error(`docker-compose.yml: service "${name}" not found`);
   return body;
 }
 

@@ -14,8 +14,10 @@ type Decided = Exclude<CoachProposalView['status'], 'pending'>;
 
 const APPLIED: Record<StoredProposal['kind'], string> = {
   plan_adjustment: 'Applied. The calendar follows on the next sync.',
-  nutrition_goal: 'Applied. The goal is updated; a re-seed of the goals file will not undo it.',
-  meal_item: 'Applied. The usual meal is updated. The Agon Meals calendar is not changed.',
+  nutrition_goal:
+    'Applied. The goal is updated; a re-seed of the goals file will not undo it.',
+  meal_item:
+    'Applied. The usual meal is updated. The Agon Meals calendar is not changed.',
 };
 
 const statusText = (status: Decided, kind: StoredProposal['kind']): string =>
@@ -37,7 +39,8 @@ function PlanChanges({ p }: { p: StoredPlanProposal }) {
       )}
       {p.patch.targetDistanceKm !== undefined && (
         <li data-testid="change-distance">
-          Distance: {kmText(p.from.targetDistanceKm)} → {kmText(p.to.targetDistanceKm)}
+          Distance: {kmText(p.from.targetDistanceKm)} →{' '}
+          {kmText(p.to.targetDistanceKm)}
         </li>
       )}
       {p.patch.note && <li data-testid="change-note">Note: {p.patch.note}</li>}
@@ -66,7 +69,8 @@ function DietChanges({ p }: { p: StoredGoalProposal | StoredMealProposal }) {
 }
 
 const titleOf = (p: StoredProposal): string => {
-  if (p.kind === 'plan_adjustment') return `Proposed change · ${p.session.description || p.session.kind} · ${p.from.date}`;
+  if (p.kind === 'plan_adjustment')
+    return `Proposed change · ${p.session.description || p.session.kind} · ${p.from.date}`;
   if (p.kind === 'nutrition_goal') return `Proposed goal · ${p.goalKey}`;
   return `Proposed meal change · ${p.item.templateName} · ${p.item.slot}`;
 };
@@ -82,14 +86,29 @@ export function ProposalCard({
 }) {
   const p = view.proposal;
   return (
-    <div className={`coach-prop ${view.status}`} data-testid="proposal" data-status={view.status}>
+    <div
+      className={`coach-prop ${view.status}`}
+      data-testid="proposal"
+      data-status={view.status}
+    >
       <p className="coach-prop-title">{titleOf(p)}</p>
-      {p.kind === 'plan_adjustment' ? <PlanChanges p={p} /> : <DietChanges p={p} />}
+      {p.kind === 'plan_adjustment' ? (
+        <PlanChanges p={p} />
+      ) : (
+        <DietChanges p={p} />
+      )}
       <p className="coach-prop-reason">{p.reason}</p>
       {p.sources.length > 0 && (
-        <div className="coach-sources" aria-label="Vault pages cited for this change">
+        <div
+          className="coach-sources"
+          aria-label="Vault pages cited for this change"
+        >
           {p.sources.map((s) => (
-            <span key={s} className="coach-source" data-testid="proposal-source">
+            <span
+              key={s}
+              className="coach-source"
+              data-testid="proposal-source"
+            >
               {s}
             </span>
           ))}

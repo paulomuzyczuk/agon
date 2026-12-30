@@ -18,7 +18,6 @@ const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.mjs'];
 // file → frozen ceiling (its line count when the gate landed). Each entry may
 // only go DOWN; the script demands its removal once the file is under its cap.
 const EXEMPTIONS = {
-  'lib/movingTime.ts': 555,
   'services/routing/generate.ts': 515,
 };
 

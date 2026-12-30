@@ -24,13 +24,17 @@ const BAR_SCALE_MAX = 150;
 const REF_TICK_PCT = (100 / BAR_SCALE_MAX) * 100;
 
 function Bar({ pct, label }: { pct: number | null; label: string }) {
-  const width = pct == null ? 0 : Math.max(2, Math.min(100, (pct / BAR_SCALE_MAX) * 100));
+  const width =
+    pct == null ? 0 : Math.max(2, Math.min(100, (pct / BAR_SCALE_MAX) * 100));
   const color = statusColor(pct);
   return (
     <div className="rc-bar-row">
       <span className="rc-bar-label">{label}</span>
       <div className="rc-bar-track">
-        <div className="rc-bar-fill" style={{ width: `${width}%`, background: color }} />
+        <div
+          className="rc-bar-fill"
+          style={{ width: `${width}%`, background: color }}
+        />
         <div className="rc-bar-ref" style={{ left: `${REF_TICK_PCT}%` }} />
       </div>
       <span className="rc-bar-pct" style={{ color }}>
@@ -53,7 +57,9 @@ export function RunComplianceList({ weeks }: { weeks: RunComplianceWeek[] }) {
             <span className="rc-week">{w.blockWeek}</span>
             <span className="rc-sub">
               {w.actualKm != null ? `${w.actualKm.toFixed(1)} km` : '—'}
-              {w.targetKm != null ? ` / ${w.targetKm.toFixed(0)} km target` : ''}
+              {w.targetKm != null
+                ? ` / ${w.targetKm.toFixed(0)} km target`
+                : ''}
               {w.easyRunsCapped != null && w.easyRunsCapped > 0
                 ? ` · ${w.easyRunsCompliant}/${w.easyRunsCapped} easy runs in cap`
                 : ''}

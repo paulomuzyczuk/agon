@@ -83,12 +83,16 @@ export function reminderRows(
       values: {
         title: input.title.trim(),
         message: opt(input.message?.trim()),
-        days_of_week: input.onceDate ? [] : [...new Set(input.daysOfWeek)].sort(),
+        days_of_week: input.onceDate
+          ? []
+          : [...new Set(input.daysOfWeek)].sort(),
         once_date: input.onceDate ?? null,
         time_of_day: input.timeOfDay,
         skip_if: input.skipIf,
         link: input.link ?? null,
-        channels: input.channels?.length ? [...new Set(input.channels)].sort() : ['telegram'],
+        channels: input.channels?.length
+          ? [...new Set(input.channels)].sort()
+          : ['telegram'],
         enabled: input.enabled ?? true,
         deleted_at: null,
       },
@@ -100,4 +104,3 @@ export function reminderRows(
 export function reminderEnabledRows(id: string, enabled: boolean): SyncRow[] {
   return [{ table: 'notification_rules', id, values: { enabled } }];
 }
-

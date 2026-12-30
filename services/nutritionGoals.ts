@@ -9,7 +9,10 @@ import {
   type NutritionGoalSpec,
   type MacroTargets,
 } from '../lib/nutritionGoals';
-import { DEFAULT_EASY_PACE_S_PER_KM, LIFT_ASSUMED_DURATION_H } from '../lib/constants';
+import {
+  DEFAULT_EASY_PACE_S_PER_KM,
+  LIFT_ASSUMED_DURATION_H,
+} from '../lib/constants';
 import { getAthleteProfile } from '../lib/athleteProfile';
 
 // Reads/writes for the modular `nutrition_goals` table, plus the water-goal
@@ -22,7 +25,9 @@ import { getAthleteProfile } from '../lib/athleteProfile';
  * Leonidas proposal changed (source 'coach', MZY-662) is left alone, so a re-seed cannot
  * quietly undo it; returns false for such a skipped goal.
  */
-export async function upsertNutritionGoal(g: NutritionGoalSpec): Promise<boolean> {
+export async function upsertNutritionGoal(
+  g: NutritionGoalSpec,
+): Promise<boolean> {
   const { rowCount } = await query(
     `INSERT INTO public.nutrition_goals (goal_key, value, unit, notes)
      VALUES ($1,$2,$3,$4)
@@ -57,7 +62,9 @@ export async function listNutritionGoals(): Promise<NutritionGoal[]> {
     value: string;
     unit: string;
     notes: string | null;
-  }>(`SELECT goal_key, value, unit, notes FROM public.nutrition_goals ORDER BY goal_key`);
+  }>(
+    `SELECT goal_key, value, unit, notes FROM public.nutrition_goals ORDER BY goal_key`,
+  );
   return rows.map((r) => ({
     goalKey: r.goal_key,
     value: Number(r.value),
@@ -87,7 +94,9 @@ interface PlannedSessionForWater {
   target_distance_km: string | null;
 }
 
-async function plannedSessionsOnDate(date: string): Promise<PlannedSessionForWater[]> {
+async function plannedSessionsOnDate(
+  date: string,
+): Promise<PlannedSessionForWater[]> {
   const { rows } = await query<PlannedSessionForWater>(
     `SELECT session_kind, target_distance_km
        FROM public.planned_sessions
@@ -110,14 +119,19 @@ export interface WaterGoalResult {
  * sessions) rather than throwing — a missing water goal shouldn't break a
  * broader nutrition summary.
  */
-export async function getWaterGoalForDate(date: string): Promise<WaterGoalResult> {
+export async function getWaterGoalForDate(
+  date: string,
+): Promise<WaterGoalResult> {
   const baseL = (await getGoalValue(NUTRITION_GOAL_KEYS.WATER_BASE_L)) ?? 2.5;
   const sessions = await plannedSessionsOnDate(date);
 
   let exerciseLossL = 0;
-  if (sessions.some((s) => s.session_kind === 'run' || s.session_kind === 'lift')) {
+  if (
+    sessions.some((s) => s.session_kind === 'run' || s.session_kind === 'lift')
+  ) {
     const sweatRateLPerH = await getBaselineSweatRate();
-    const paceSPerKm = (await recentAveragePaceSPerKm()) ?? DEFAULT_EASY_PACE_S_PER_KM;
+    const paceSPerKm =
+      (await recentAveragePaceSPerKm()) ?? DEFAULT_EASY_PACE_S_PER_KM;
 
     for (const s of sessions) {
       if (s.session_kind === 'run' && s.target_distance_km) {
@@ -148,7 +162,9 @@ async function latestBodyWeightKg(): Promise<number> {
       WHERE weight_kg IS NOT NULL
       ORDER BY date DESC, created_at DESC LIMIT 1`,
   );
-  return rows[0]?.weight_kg != null ? Number(rows[0].weight_kg) : getAthleteProfile().weightKgFallback;
+  return rows[0]?.weight_kg != null
+    ? Number(rows[0].weight_kg)
+    : getAthleteProfile().weightKgFallback;
 }
 
 /**
@@ -159,14 +175,15 @@ async function latestBodyWeightKg(): Promise<number> {
  * shouldn't produce a misleading number.
  */
 export async function getMacroGoals(): Promise<MacroTargets | null> {
-  const [kcalMin, kcalMax, proteinMin, proteinMax, carbPct, fatPct] = await Promise.all([
-    getGoalValue(NUTRITION_GOAL_KEYS.KCAL_MIN),
-    getGoalValue(NUTRITION_GOAL_KEYS.KCAL_MAX),
-    getGoalValue(NUTRITION_GOAL_KEYS.PROTEIN_G_PER_KG_MIN),
-    getGoalValue(NUTRITION_GOAL_KEYS.PROTEIN_G_PER_KG_MAX),
-    getGoalValue(NUTRITION_GOAL_KEYS.CARB_SHARE_PCT),
-    getGoalValue(NUTRITION_GOAL_KEYS.FAT_SHARE_PCT),
-  ]);
+  const [kcalMin, kcalMax, proteinMin, proteinMax, carbPct, fatPct] =
+    await Promise.all([
+      getGoalValue(NUTRITION_GOAL_KEYS.KCAL_MIN),
+      getGoalValue(NUTRITION_GOAL_KEYS.KCAL_MAX),
+      getGoalValue(NUTRITION_GOAL_KEYS.PROTEIN_G_PER_KG_MIN),
+      getGoalValue(NUTRITION_GOAL_KEYS.PROTEIN_G_PER_KG_MAX),
+      getGoalValue(NUTRITION_GOAL_KEYS.CARB_SHARE_PCT),
+      getGoalValue(NUTRITION_GOAL_KEYS.FAT_SHARE_PCT),
+    ]);
   if (
     kcalMin == null ||
     kcalMax == null ||

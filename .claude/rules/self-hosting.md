@@ -1,16 +1,16 @@
 ---
 paths:
-  - "Dockerfile"
-  - "docker-compose.yml"
-  - ".dockerignore"
-  - "scripts/bootstrap.ts"
-  - "scripts/start-web.ts"
-  - "lib/webBind.ts"
-  - "lib/auth/**"
-  - "middleware.ts"
-  - "docs/self-hosting/**"
-  - "config/*.example.json"
-  - "deploy/**"
+  - 'Dockerfile'
+  - 'docker-compose.yml'
+  - '.dockerignore'
+  - 'scripts/bootstrap.ts'
+  - 'scripts/start-web.ts'
+  - 'lib/webBind.ts'
+  - 'lib/auth/**'
+  - 'middleware.ts'
+  - 'docs/self-hosting/**'
+  - 'config/*.example.json'
+  - 'deploy/**'
 ---
 
 # Self-Hosting Packaging
@@ -44,7 +44,7 @@ design reference.
   all-interfaces bind for `AGON_WEB_BIND_HOST` unless
   `AGON_WEB_ALLOW_PUBLIC=true` — byte-for-byte the same shape as the
   sibling Hephaistos project's `webapp/config.py`. Docker path:
-  `docker-compose.yml` binds `0.0.0.0` *inside* the container (safe —
+  `docker-compose.yml` binds `0.0.0.0` _inside_ the container (safe —
   Docker's network namespace is the real boundary there) and controls REAL
   host exposure via the `ports:` mapping's `AGON_WEB_HOST_BIND_IP` (default
   `127.0.0.1`; set to your Tailscale IP to reach it from another device).

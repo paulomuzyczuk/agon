@@ -1,5 +1,9 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
-import { DARK, layers as basemapLayers, type Flavor } from '@protomaps/basemaps';
+import {
+  DARK,
+  layers as basemapLayers,
+  type Flavor,
+} from '@protomaps/basemaps';
 
 // The map's look (MZY-629): the Protomaps basemap layers in the Agon palette over
 // the self-hosted tiles, with the route on top. Imported only by the map canvas,
@@ -94,7 +98,12 @@ function withoutIcon(l: LayerSpecification): LayerSpecification {
 
 export function labelLayers(): LayerSpecification[] {
   const kept: readonly string[] = KEPT_LABEL_LAYERS;
-  return (basemapLayers(BASEMAP_SOURCE, brandFlavor(), { labelsOnly: true, lang: 'en' }) as LayerSpecification[])
+  return (
+    basemapLayers(BASEMAP_SOURCE, brandFlavor(), {
+      labelsOnly: true,
+      lang: 'en',
+    }) as LayerSpecification[]
+  )
     .filter((l) => kept.includes(l.id))
     .map(withoutIcon);
 }
@@ -115,7 +124,10 @@ export const GLYPH_PATH = '/map-fonts/';
  * that of the font files (with {fontstack} and {range}), both as the browser sees
  * them: the PMTiles protocol takes the first after "pmtiles://".
  */
-export function buildMapStyle(tilesUrl: string, glyphsUrl: string): StyleSpecification {
+export function buildMapStyle(
+  tilesUrl: string,
+  glyphsUrl: string,
+): StyleSpecification {
   const base = basemapLayers(BASEMAP_SOURCE, brandFlavor());
   return {
     version: 8,
@@ -141,7 +153,11 @@ export function buildMapStyle(tilesUrl: string, glyphsUrl: string): StyleSpecifi
         source: ROUTE_SOURCE,
         filter: ['==', ['geometry-type'], 'LineString'],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': BRAND.ground, 'line-width': 7, 'line-opacity': 0.85 },
+        paint: {
+          'line-color': BRAND.ground,
+          'line-width': 7,
+          'line-opacity': 0.85,
+        },
       },
       {
         id: 'route-line',
@@ -158,7 +174,13 @@ export function buildMapStyle(tilesUrl: string, glyphsUrl: string): StyleSpecifi
         filter: ['==', ['geometry-type'], 'Point'],
         paint: {
           'circle-radius': 7,
-          'circle-color': ['match', ['get', 'role'], 'start', BRAND.start, BRAND.finish],
+          'circle-color': [
+            'match',
+            ['get', 'role'],
+            'start',
+            BRAND.start,
+            BRAND.finish,
+          ],
           'circle-stroke-color': BRAND.ground,
           'circle-stroke-width': 2.5,
         },

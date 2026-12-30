@@ -38,7 +38,9 @@ export const defaultProbes: ModelProbes = {
   async claudeCliInstalled(bin) {
     const candidates = bin.includes('/')
       ? [bin]
-      : (process.env.PATH ?? '').split(path.delimiter).map((d) => path.join(d, bin));
+      : (process.env.PATH ?? '')
+          .split(path.delimiter)
+          .map((d) => path.join(d, bin));
     for (const c of candidates) {
       try {
         await access(c);
@@ -51,12 +53,14 @@ export const defaultProbes: ModelProbes = {
   },
 };
 
-export const ollamaBaseUrl = (env: Record<string, string | undefined> = process.env): string =>
-  env.AGON_LLM_BASE_URL?.trim() || 'http://localhost:11434';
+export const ollamaBaseUrl = (
+  env: Record<string, string | undefined> = process.env,
+): string => env.AGON_LLM_BASE_URL?.trim() || 'http://localhost:11434';
 
 // Ollama lists "qwen2.5:7b"; a bare name means ":latest".
 const hasModel = (pulled: string[], model: string): boolean =>
-  pulled.includes(model) || (!model.includes(':') && pulled.includes(`${model}:latest`));
+  pulled.includes(model) ||
+  (!model.includes(':') && pulled.includes(`${model}:latest`));
 
 async function statusOf(
   e: ModelEntry,
@@ -67,13 +71,16 @@ async function statusOf(
   let reason: string | null = null;
   if (e.provider === 'ollama') {
     const pulled = await ollama;
-    if (pulled === null) reason = `Ollama is not reachable at ${ollamaBaseUrl(env)}`;
-    else if (!hasModel(pulled, e.model)) reason = `model not pulled in Ollama (ollama pull ${e.model})`;
+    if (pulled === null)
+      reason = `Ollama is not reachable at ${ollamaBaseUrl(env)}`;
+    else if (!hasModel(pulled, e.model))
+      reason = `model not pulled in Ollama (ollama pull ${e.model})`;
   } else if (e.provider === 'anthropic') {
     if (!probes.hasApiKey()) reason = 'no API key configured on the server';
   } else if (e.provider === 'claude-cli') {
     const bin = env.AGON_LLM_CLAUDE_BIN?.trim() || 'claude';
-    if (!(await probes.claudeCliInstalled(bin))) reason = 'the claude CLI is not installed on the server';
+    if (!(await probes.claudeCliInstalled(bin)))
+      reason = 'the claude CLI is not installed on the server';
   }
   return { ...e, available: reason === null, reason };
 }
@@ -87,7 +94,9 @@ export async function listModels(
   const ollama = entries.some((e) => e.provider === 'ollama')
     ? probes.ollamaModels(ollamaBaseUrl(env))
     : Promise.resolve(null);
-  const statuses = await Promise.all(entries.map((e) => statusOf(e, probes, env, ollama)));
+  const statuses = await Promise.all(
+    entries.map((e) => statusOf(e, probes, env, ollama)),
+  );
   return { models: withDefault(statuses), invalid };
 }
 
@@ -102,6 +111,7 @@ export function completionConfigFor(
 ): CompletionClientConfig {
   const base = { provider: e.provider, model: e.model };
   if (e.provider === 'ollama') return { ...base, baseUrl: ollamaBaseUrl(env) };
-  if (e.provider === 'anthropic') return { ...base, apiKey: env.AGON_LLM_API_KEY?.trim() || undefined };
+  if (e.provider === 'anthropic')
+    return { ...base, apiKey: env.AGON_LLM_API_KEY?.trim() || undefined };
   return { ...base, claudeBin: env.AGON_LLM_CLAUDE_BIN?.trim() || undefined };
 }

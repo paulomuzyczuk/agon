@@ -67,7 +67,11 @@ function toRace(r: RaceRow): GoalRace {
     date: r.date,
     startTime: r.start_time,
     startInstant: r.start_time
-      ? raceStartInstant({ date: r.date, startTime: r.start_time, timeZone: r.time_zone })
+      ? raceStartInstant({
+          date: r.date,
+          startTime: r.start_time,
+          timeZone: r.time_zone,
+        })
       : null,
     resultRunId: r.result_run_id,
     resultTimeS: r.result_time_s,
@@ -99,17 +103,31 @@ export async function nextGoalRace(
   return rows[0] ? toRace(rows[0]) : null;
 }
 
-const RACE_KINDS = ['marathon', 'ultra', 'half_marathon', 'road', 'other'] as const;
+const RACE_KINDS = [
+  'marathon',
+  'ultra',
+  'half_marathon',
+  'road',
+  'other',
+] as const;
 
 export const goalRaceSpecSchema = z.object({
-  slug: z.string().regex(/^[a-z0-9][a-z0-9-]{1,59}$/, 'slug: lowercase letters, digits and dashes'),
+  slug: z
+    .string()
+    .regex(
+      /^[a-z0-9][a-z0-9-]{1,59}$/,
+      'slug: lowercase letters, digits and dashes',
+    ),
   name: z.string().min(1).max(120),
   kind: z.enum(RACE_KINDS),
   priority: z.enum(['A', 'B', 'C']),
   location: z.string().max(120).nullable().default(null),
   timeZone: z.string().superRefine((tz, ctx) => {
     if (!isValidTimeZone(tz)) {
-      ctx.addIssue({ code: 'custom', message: `timeZone: expected an IANA zone such as Europe/Madrid, received '${tz}'` });
+      ctx.addIssue({
+        code: 'custom',
+        message: `timeZone: expected an IANA zone such as Europe/Madrid, received '${tz}'`,
+      });
     }
   }),
   distanceKm: z.number().positive().max(1000),
@@ -131,7 +149,10 @@ export type GoalRaceSpec = z.input<typeof goalRaceSpecSchema>;
 export async function upsertGoalRace(input: GoalRaceSpec): Promise<GoalRace> {
   const spec = goalRaceSpecSchema.parse(input);
   const planKey = `${spec.sessionDate}:run`;
-  const { rows: sessions } = await query<{ id: string; start_time: string | null }>(
+  const { rows: sessions } = await query<{
+    id: string;
+    start_time: string | null;
+  }>(
     `SELECT id, to_char(start_time, 'HH24:MI') AS start_time
        FROM public.planned_sessions WHERE plan_key = $1`,
     [planKey],
@@ -143,7 +164,11 @@ export async function upsertGoalRace(input: GoalRaceSpec): Promise<GoalRace> {
     );
   }
   if (session.start_time !== spec.startTime) {
-    await setSessionStartTime(session.id, spec.startTime, `goal race ${spec.slug}`);
+    await setSessionStartTime(
+      session.id,
+      spec.startTime,
+      `goal race ${spec.slug}`,
+    );
   }
   await query(
     `INSERT INTO public.goal_races
@@ -182,21 +207,34 @@ const SETTLE_GRACE_H = 2;
  * status 'dns' by hand). The run is an ordinary run, so its best efforts already feed the
  * race predictions; nothing extra is written for them. Returns what it settled.
  */
-export async function settleGoalRaces(now: Date): Promise<{ slug: string; runId: string }[]> {
+export async function settleGoalRaces(
+  now: Date,
+): Promise<{ slug: string; runId: string }[]> {
   const settled: { slug: string; runId: string }[] = [];
   const upcoming = (await listGoalRaces()).filter(
-    (r) => r.status === 'upcoming' && r.startInstant && Date.parse(r.startInstant) + SETTLE_GRACE_H * 3_600_000 <= now.getTime(),
+    (r) =>
+      r.status === 'upcoming' &&
+      r.startInstant &&
+      Date.parse(r.startInstant) + SETTLE_GRACE_H * 3_600_000 <= now.getTime(),
   );
   for (const race of upcoming) {
     const { from, to } = raceRunWindow(race.startInstant as string);
-    const { rows } = await query<{ id: string; started_at: Date; distance_km: string }>(
+    const { rows } = await query<{
+      id: string;
+      started_at: Date;
+      distance_km: string;
+    }>(
       `SELECT id, started_at, distance_km FROM public.runs
         WHERE started_at BETWEEN $1::timestamptz AND $2::timestamptz`,
       [from, to],
     );
     const run = pickRaceRun(
       race,
-      rows.map((r) => ({ id: r.id, startedAt: r.started_at.toISOString(), distanceKm: Number(r.distance_km) })),
+      rows.map((r) => ({
+        id: r.id,
+        startedAt: r.started_at.toISOString(),
+        distanceKm: Number(r.distance_km),
+      })),
     );
     if (!run) continue;
     await query(

@@ -1,10 +1,10 @@
 ---
 paths:
-  - "analytics/**"
-  - "scripts/check-data-freshness.ts"
-  - "scripts/*backfill*.ts"
-  - "deploy/agon-freshness.service"
-  - "deploy/agon-freshness.timer"
+  - 'analytics/**'
+  - 'scripts/check-data-freshness.ts'
+  - 'scripts/*backfill*.ts'
+  - 'deploy/agon-freshness.service'
+  - 'deploy/agon-freshness.timer'
 ---
 
 # Analytics Stack — dbt + Lightdash
@@ -20,14 +20,14 @@ Full build/verification narrative: tracked in Linear.
   (deferred — needs the Cronometer import), `fct_body_comp_trend`,
   `fct_race_predictions`, `fct_relative_effort`, `fct_run_fueling` +
   `fct_ride_fueling` (MZY-64), `fct_ride_power` (MZY-267: summary watts/kJ
-  + `power_source`/`is_measured`; filter `is_measured` before treating
-  watts as data — power never feeds training load; MZY-269 adds Agon's
-  `np_w`/`intensity_factor`/`tss`/`ftp_w` and `zone1_s..zone7_s` (MZY-63) from
-  `stg_ride_power_metrics`,
-  measured streams only), `fct_ride_power_curve` (MZY-269: one row per
-  ride × mean-max duration; season-best = group by `duration_s`
-  max(`watts`) in Lightdash). Phase 4 correlation marts
-  join these once they're all live in production.
+  - `power_source`/`is_measured`; filter `is_measured` before treating
+    watts as data — power never feeds training load; MZY-269 adds Agon's
+    `np_w`/`intensity_factor`/`tss`/`ftp_w` and `zone1_s..zone7_s` (MZY-63) from
+    `stg_ride_power_metrics`,
+    measured streams only), `fct_ride_power_curve` (MZY-269: one row per
+    ride × mean-max duration; season-best = group by `duration_s`
+    max(`watts`) in Lightdash). Phase 4 correlation marts
+    join these once they're all live in production.
 - Least-privilege warehouse roles: `dbt_writer` (read whitelisted sources,
   owns `analytics` schema) and `lightdash_reader` (SELECT on `analytics`
   only). CI never holds the superuser credential.

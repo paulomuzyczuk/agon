@@ -17,10 +17,27 @@ export interface ModelsResponse {
 const POLL_MS = 3000;
 
 /** What the screen shows from the moment of the tap until the server answers: the question and a pending reply. */
-export function optimisticPair(question: string, model: ModelStatus | undefined): CoachMessage[] {
-  const base = { sources: [], error: null, createdAt: new Date().toISOString(), proposal: null };
+export function optimisticPair(
+  question: string,
+  model: ModelStatus | undefined,
+): CoachMessage[] {
+  const base = {
+    sources: [],
+    error: null,
+    createdAt: new Date().toISOString(),
+    proposal: null,
+  };
   return [
-    { ...base, id: 'local-question', role: 'user', content: question, outcome: null, modelProvider: null, modelId: null, remote: null },
+    {
+      ...base,
+      id: 'local-question',
+      role: 'user',
+      content: question,
+      outcome: null,
+      modelProvider: null,
+      modelId: null,
+      remote: null,
+    },
     {
       ...base,
       id: 'local-reply',
@@ -63,17 +80,23 @@ export function useCoach() {
   }, []);
   const loadThreads = useCallback(async () => {
     try {
-      setThreads((await getJson<{ threads: CoachThread[] }>('/api/coach/threads')).threads);
+      setThreads(
+        (await getJson<{ threads: CoachThread[] }>('/api/coach/threads'))
+          .threads,
+      );
     } catch {
       // the list is a convenience; the chat still works
     }
   }, []);
   const loadThread = useCallback(async (id: string) => {
     try {
-      const body = await getJson<{ messages: CoachMessage[] }>(`/api/coach/threads/${id}`);
+      const body = await getJson<{ messages: CoachMessage[] }>(
+        `/api/coach/threads/${id}`,
+      );
       if (alive.current) setMessages(body.messages);
     } catch (e) {
-      if (alive.current) setError(e instanceof Error ? e.message : 'could not load the thread');
+      if (alive.current)
+        setError(e instanceof Error ? e.message : 'could not load the thread');
     }
   }, []);
 
@@ -99,14 +122,28 @@ export function useCoach() {
       setSending(true);
       setError(null);
       // Show the question and "Thinking…" now: a local model can take over a minute to load.
-      setOptimistic(optimisticPair(question, models?.models.find((m) => m.id === modelId)));
+      setOptimistic(
+        optimisticPair(
+          question,
+          models?.models.find((m) => m.id === modelId),
+        ),
+      );
       try {
         const res = await fetch('/api/coach/messages', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ question, modelId, threadId: threadId ?? undefined, date: localDate() }),
+          body: JSON.stringify({
+            question,
+            modelId,
+            threadId: threadId ?? undefined,
+            date: localDate(),
+          }),
         });
-        const body = (await res.json()) as { threadId?: string | null; messages?: CoachMessage[]; error?: string };
+        const body = (await res.json()) as {
+          threadId?: string | null;
+          messages?: CoachMessage[];
+          error?: string;
+        };
         if (body.threadId) {
           setThreadId(body.threadId);
           await loadThread(body.threadId);
@@ -142,14 +179,23 @@ export function useCoach() {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ action }),
         });
-        const body = (await res.json()) as { proposal?: CoachProposalView; error?: string };
+        const body = (await res.json()) as {
+          proposal?: CoachProposalView;
+          error?: string;
+        };
         if (!res.ok) setError(body.error ?? `HTTP ${res.status}`);
         if (res.ok && body.proposal) {
           const updated = body.proposal;
-          setMessages((ms) => ms.map((m) => (m.proposal?.id === id ? { ...m, proposal: updated } : m)));
+          setMessages((ms) =>
+            ms.map((m) =>
+              m.proposal?.id === id ? { ...m, proposal: updated } : m,
+            ),
+          );
         } else if (threadId) await loadThread(threadId);
       } catch {
-        setError('the connection dropped; reload the thread to see whether it was applied');
+        setError(
+          'the connection dropped; reload the thread to see whether it was applied',
+        );
       } finally {
         if (alive.current) setDeciding(null);
       }
@@ -176,5 +222,17 @@ export function useCoach() {
     [threadId, open, loadThreads],
   );
 
-  return { models, threads, threadId, messages: [...messages, ...optimistic], sending, deciding, error, send, open, remove, decide };
+  return {
+    models,
+    threads,
+    threadId,
+    messages: [...messages, ...optimistic],
+    sending,
+    deciding,
+    error,
+    send,
+    open,
+    remove,
+    decide,
+  };
 }

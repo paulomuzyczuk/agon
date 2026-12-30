@@ -174,8 +174,13 @@ it('haversine sanity: 1° of latitude ≈ 111.2 km', () => {
 describe('pauses (MZY-515)', () => {
   // Runs 0–100 m north, pauses, resumes 5 km away and runs 100 m more.
   const before = Array.from({ length: 21 }, (_, i) => fixAt(i * 5, i * 5));
-  const after = Array.from({ length: 21 }, (_, i) => fixAt(1000 + i * 5, 5000 + i * 5));
-  const pause = { startMs: before.at(-1)!.tMs + 1000, endMs: after[0]!.tMs - 1000 };
+  const after = Array.from({ length: 21 }, (_, i) =>
+    fixAt(1000 + i * 5, 5000 + i * 5),
+  );
+  const pause = {
+    startMs: before.at(-1)!.tMs + 1000,
+    endMs: after[0]!.tMs - 1000,
+  };
 
   it('counts no distance across the pause', () => {
     const d = cumulativeDistancesM([...before, ...after], [pause]);
@@ -186,7 +191,9 @@ describe('pauses (MZY-515)', () => {
   });
 
   it('without the pause the same fixes would add the straight line across it', () => {
-    expect(cumulativeDistancesM([...before, ...after]).at(-1)!).toBeGreaterThan(5000);
+    expect(cumulativeDistancesM([...before, ...after]).at(-1)!).toBeGreaterThan(
+      5000,
+    );
   });
 
   it('the live track after breakSegment matches the flush recount', () => {

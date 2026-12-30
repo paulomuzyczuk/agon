@@ -20,7 +20,11 @@ import {
   validateProposal,
   type StoredProposal,
 } from '@/lib/coachProposal';
-import { loadCoachContext, type CoachContext, type CoachContextLoader } from '@/services/coachContext';
+import {
+  loadCoachContext,
+  type CoachContext,
+  type CoachContextLoader,
+} from '@/services/coachContext';
 import { storeProposal } from '@/services/coachProposals';
 import { defaultLoaders, withTimeout, type AskLoaders } from '@/services/ask';
 import {
@@ -33,7 +37,11 @@ import {
   threadExists,
   type AssistantStart,
 } from '@/services/coachStore';
-import { completionConfigFor, listModels, type ModelProbes } from '@/services/coachModels';
+import {
+  completionConfigFor,
+  listModels,
+  type ModelProbes,
+} from '@/services/coachModels';
 import { getCompletionClient, type LlmCompletionClient } from '@/services/llm';
 import { leonidasPrompt } from '@/services/llm/prompts';
 import { logger } from '@/services/logger';
@@ -88,16 +96,31 @@ export interface CoachReply {
 async function pickModel(id: string, deps: CoachDeps): Promise<ModelStatus> {
   const { models } = await listModels(deps.env ?? process.env, deps.probes);
   const model = models.find((m) => m.id === id);
-  if (!model) throw new CoachError(400, `coach: model '${id}' is not in the server's model list`);
-  if (!model.available) throw new CoachError(409, `coach: ${model.id} is not available: ${model.reason}`);
+  if (!model)
+    throw new CoachError(
+      400,
+      `coach: model '${id}' is not in the server's model list`,
+    );
+  if (!model.available)
+    throw new CoachError(
+      409,
+      `coach: ${model.id} is not available: ${model.reason}`,
+    );
   return model;
 }
 
 function describeFailure(err: unknown): { status: number; message: string } {
   const text = err instanceof Error ? err.message : String(err);
-  if (/fetch failed|ECONNREFUSED|ollama completion|did not answer|ENOENT/i.test(text))
+  if (
+    /fetch failed|ECONNREFUSED|ollama completion|did not answer|ENOENT/i.test(
+      text,
+    )
+  )
     return { status: 503, message: 'the model is not reachable right now' };
-  return { status: 502, message: 'the model returned an answer that could not be used' };
+  return {
+    status: 502,
+    message: 'the model returned an answer that could not be used',
+  };
 }
 
 interface ModelResult {
@@ -124,9 +147,16 @@ async function runModel(args: {
     today: context.today,
     dataBudget: context.diet ? COACH_DATA_BUDGET_DIET_CHARS : undefined,
   });
-  const client = (deps.clientFor ?? ((e) => getCompletionClient(completionConfigFor(e, deps.env))))(model);
+  const client = (
+    deps.clientFor ??
+    ((e) => getCompletionClient(completionConfigFor(e, deps.env)))
+  )(model);
   const raw = await withTimeout(
-    client.complete({ prompt: leonidasPrompt, input: text, schema: coachAnswerSchema }),
+    client.complete({
+      prompt: leonidasPrompt,
+      input: text,
+      schema: coachAnswerSchema,
+    }),
     deps.timeoutMs ?? MODEL_TIMEOUT_MS,
   );
   const supporting = [
@@ -136,7 +166,13 @@ async function runModel(args: {
     ...history.map((t) => t.content),
   ];
   const bad = unsupportedNumbers(raw.answer, supporting);
-  if (bad.length > 0) return { outcome: 'withheld', content: withheldReply(bad), sources: [], proposal: null };
+  if (bad.length > 0)
+    return {
+      outcome: 'withheld',
+      content: withheldReply(bad),
+      sources: [],
+      proposal: null,
+    };
 
   let content = raw.answer;
   let proposal: StoredProposal | null = null;
@@ -153,51 +189,96 @@ async function runModel(args: {
     if (verdict.ok) proposal = verdict.proposal;
     else content = `${content}\n\n${proposalDroppedNote(verdict.reason)}`;
   }
-  return { outcome: 'answered', content, sources: validSources(raw.sources, excerptsSent), proposal };
+  return {
+    outcome: 'answered',
+    content,
+    sources: validSources(raw.sources, excerptsSent),
+    proposal,
+  };
 }
 
 /** Everything that can refuse the request before anything is written or called. */
-async function preflight(req: CoachMessageRequest, deps: CoachDeps): Promise<ModelStatus> {
+async function preflight(
+  req: CoachMessageRequest,
+  deps: CoachDeps,
+): Promise<ModelStatus> {
   const model = await pickModel(req.modelId, deps);
-  if (req.threadId && !(await threadExists(req.threadId))) throw new CoachError(404, 'coach: thread not found');
+  if (req.threadId && !(await threadExists(req.threadId)))
+    throw new CoachError(404, 'coach: thread not found');
   const cap = deps.remoteCap ?? null;
-  if (model.remote && cap !== null && (await remoteAnswersThisMonth(deps.now)) >= cap)
-    throw new CoachError(429, `coach: the monthly limit of ${cap} remote answers is reached`);
+  if (
+    model.remote &&
+    cap !== null &&
+    (await remoteAnswersThisMonth(deps.now)) >= cap
+  )
+    throw new CoachError(
+      429,
+      `coach: the monthly limit of ${cap} remote answers is reached`,
+    );
   return model;
 }
 
-async function replyVaultEmpty(base: Omit<AssistantStart, 'provider' | 'model' | 'remote'>): Promise<void> {
-  const id = await startAssistantMessage({ ...base, provider: null, model: null, remote: null });
-  await finishAssistantMessage(id, { outcome: 'vault_empty', content: VAULT_EMPTY_REPLY });
+async function replyVaultEmpty(
+  base: Omit<AssistantStart, 'provider' | 'model' | 'remote'>,
+): Promise<void> {
+  const id = await startAssistantMessage({
+    ...base,
+    provider: null,
+    model: null,
+    remote: null,
+  });
+  await finishAssistantMessage(id, {
+    outcome: 'vault_empty',
+    content: VAULT_EMPTY_REPLY,
+  });
 }
 
 /** A proposal that cannot be stored is logged, not fatal: the answer is already written. */
-async function keepProposal(messageId: string, proposal: StoredProposal): Promise<void> {
+async function keepProposal(
+  messageId: string,
+  proposal: StoredProposal,
+): Promise<void> {
   try {
     await storeProposal(messageId, proposal);
   } catch (err) {
-    logger.error('coach proposal not stored', { route: '/api/coach/messages' }, err);
+    logger.error(
+      'coach proposal not stored',
+      { route: '/api/coach/messages' },
+      err,
+    );
   }
 }
 
-export async function askLeonidas(req: CoachMessageRequest, deps: CoachDeps = {}): Promise<CoachReply> {
+export async function askLeonidas(
+  req: CoachMessageRequest,
+  deps: CoachDeps = {},
+): Promise<CoachReply> {
   const started = Date.now();
   const model = await preflight(req, deps);
-  const threadId = req.threadId ?? (await createThread(threadTitle(req.question)));
+  const threadId =
+    req.threadId ?? (await createThread(threadTitle(req.question)));
   const history: ChatTurn[] = (await getMessages(threadId))
     .filter((m) => m.role === 'user' || m.outcome === 'answered')
     .map((m) => ({ role: m.role, content: m.content }));
   await addUserMessage(threadId, req.question);
 
-  const excerpts = await (deps.loaders ?? defaultLoaders).vault(searchTerms(req.question, history));
-  const base = { threadId, promptId: leonidasPrompt.id, promptVersion: leonidasPrompt.version };
+  const excerpts = await (deps.loaders ?? defaultLoaders).vault(
+    searchTerms(req.question, history),
+  );
+  const base = {
+    threadId,
+    promptId: leonidasPrompt.id,
+    promptVersion: leonidasPrompt.version,
+  };
   if (excerpts.length === 0) {
     await replyVaultEmpty(base);
     return { threadId, messages: await getMessages(threadId) };
   }
 
   const today = req.date ?? new Date().toISOString().slice(0, 10);
-  const context = await (deps.context ?? loadCoachContext)(today, { diet: wantsDiet(req.question, history) });
+  const context = await (deps.context ?? loadCoachContext)(today, {
+    diet: wantsDiet(req.question, history),
+  });
   const id = await startAssistantMessage({
     ...base,
     provider: model.provider,
@@ -205,8 +286,18 @@ export async function askLeonidas(req: CoachMessageRequest, deps: CoachDeps = {}
     remote: model.remote,
   });
   try {
-    const done = await runModel({ model, question: req.question, history, excerpts, context, deps });
-    await finishAssistantMessage(id, { ...done, durationMs: Date.now() - started });
+    const done = await runModel({
+      model,
+      question: req.question,
+      history,
+      excerpts,
+      context,
+      deps,
+    });
+    await finishAssistantMessage(id, {
+      ...done,
+      durationMs: Date.now() - started,
+    });
     if (done.proposal) await keepProposal(id, done.proposal);
     // Sizes and timing only: the question and the answer are health-adjacent.
     logger.info('coach answered', {
@@ -222,8 +313,16 @@ export async function askLeonidas(req: CoachMessageRequest, deps: CoachDeps = {}
     return { threadId, messages: await getMessages(threadId) };
   } catch (err) {
     const failure = describeFailure(err);
-    await finishAssistantMessage(id, { outcome: 'failed', error: failure.message, durationMs: Date.now() - started });
-    logger.error('coach failed', { route: '/api/coach/messages', model: model.id, remote: model.remote }, err);
+    await finishAssistantMessage(id, {
+      outcome: 'failed',
+      error: failure.message,
+      durationMs: Date.now() - started,
+    });
+    logger.error(
+      'coach failed',
+      { route: '/api/coach/messages', model: model.id, remote: model.remote },
+      err,
+    );
     throw new CoachError(failure.status, failure.message, threadId);
   }
 }

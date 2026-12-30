@@ -61,7 +61,16 @@ export async function illnessLog(days = 180, date?: string): Promise<string> {
   const all = await loadIllnesses(days);
   if (all.length === 0) return '_no illnesses logged in this period_';
   return mdTable(
-    ['onset', 'kind', 'status', 'day / length', 'worst severity', 'fever max °C', 'symptoms', 'test'],
+    [
+      'onset',
+      'kind',
+      'status',
+      'day / length',
+      'worst severity',
+      'fever max °C',
+      'symptoms',
+      'test',
+    ],
     all.map((i) => [
       i.onsetDate,
       i.kind,
@@ -72,7 +81,9 @@ export async function illnessLog(days = 180, date?: string): Promise<string> {
       i.severity,
       i.feverCMax,
       i.symptoms.join(', '),
-      i.tested === 'none' ? null : `${i.tested}${i.testType ? ` (${i.testType})` : ''}`,
+      i.tested === 'none'
+        ? null
+        : `${i.tested}${i.testType ? ` (${i.testType})` : ''}`,
     ]),
   );
 }
@@ -83,9 +94,8 @@ export async function illnessLog(days = 180, date?: string): Promise<string> {
  */
 export async function illnessContext(date?: string): Promise<string> {
   const now = today(date);
-  const recent = (await loadIllnesses(28)).filter(
-    (i) => i.onsetDate <= now,
-  );
-  if (recent.length === 0) return 'No illness active or logged in the last 28 days.';
+  const recent = (await loadIllnesses(28)).filter((i) => i.onsetDate <= now);
+  if (recent.length === 0)
+    return 'No illness active or logged in the last 28 days.';
   return recent.map((i) => `- ${illnessContextLine(i, now)}`).join('\n');
 }

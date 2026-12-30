@@ -2,7 +2,11 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { loadEnv } from './loadEnv';
-import { loadWebBindConfig, assertSafeBind, BindSafetyError } from '../lib/webBind';
+import {
+  loadWebBindConfig,
+  assertSafeBind,
+  BindSafetyError,
+} from '../lib/webBind';
 import { DEFAULT_HASH_PATH } from '../lib/auth/secretStore';
 import { logger } from '../services/logger';
 

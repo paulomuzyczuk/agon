@@ -35,9 +35,7 @@ export default function GearPage() {
     <main className="page">
       <header className="page-head">
         <h1>Gear</h1>
-        <p className="sub">
-          Mileage per shoe, bike and sensor.
-        </p>
+        <p className="sub">Mileage per shoe, bike and sensor.</p>
       </header>
 
       {state.kind === 'loading' && <p className="muted">Loading…</p>}
@@ -45,9 +43,7 @@ export default function GearPage() {
         <p className="muted">Couldn’t load gear ({state.message}).</p>
       )}
 
-      {state.kind === 'ready' && (
-        <GearList gear={state.data.gear} />
-      )}
+      {state.kind === 'ready' && <GearList gear={state.data.gear} />}
     </main>
   );
 }

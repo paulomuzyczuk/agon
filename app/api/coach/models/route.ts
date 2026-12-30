@@ -11,14 +11,23 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const [{ models, invalid }, used] = await Promise.all([listModels(), remoteAnswersThisMonth()]);
+    const [{ models, invalid }, used] = await Promise.all([
+      listModels(),
+      remoteAnswersThisMonth(),
+    ]);
     return NextResponse.json({
       models,
       invalid,
-      remoteUsage: { month: used, cap: parseRemoteCap(process.env.AGON_COACH_REMOTE_MAX_PER_MONTH) },
+      remoteUsage: {
+        month: used,
+        cap: parseRemoteCap(process.env.AGON_COACH_REMOTE_MAX_PER_MONTH),
+      },
     });
   } catch (err) {
     logger.error('coach models failed', { route: '/api/coach/models' }, err);
-    return NextResponse.json({ error: 'model list unavailable' }, { status: 503 });
+    return NextResponse.json(
+      { error: 'model list unavailable' },
+      { status: 503 },
+    );
   }
 }

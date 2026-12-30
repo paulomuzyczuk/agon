@@ -121,8 +121,14 @@ export async function runDueReminders(deps: ReminderDeps): Promise<RunSummary> {
         summary.sent += 1;
       } catch (err) {
         const detail = err instanceof Error ? err.message : String(err);
-        logger.error('reminder failed', { job: 'reminders', rule: rule.id }, err);
-        await setStatus(logId, 'failed', detail.slice(0, 300)).catch(() => undefined);
+        logger.error(
+          'reminder failed',
+          { job: 'reminders', rule: rule.id },
+          err,
+        );
+        await setStatus(logId, 'failed', detail.slice(0, 300)).catch(
+          () => undefined,
+        );
         summary.failed += 1;
       }
     }

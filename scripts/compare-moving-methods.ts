@@ -4,12 +4,14 @@ import { logger } from '../services/logger';
 import {
   deriveMovingFlags,
   deriveMovingFlagsFromCadence,
-  compareMovingFlags,
-  compareConfirmedStops,
   DEFAULT_STOP_SPEED_MPS,
   DEFAULT_STOP_CADENCE_SPM,
   DEFAULT_STOP_FITBIT_CADENCE_SPM,
-} from '../lib/movingTime';
+} from '../lib/movingTimeDerive';
+import {
+  compareMovingFlags,
+  compareConfirmedStops,
+} from '../lib/movingTimeCompare';
 import { loadDistanceStreams } from '../services/bestEfforts';
 
 // Compares two INDEPENDENTLY-derived moving-flag methods against each other
@@ -43,7 +45,16 @@ interface Totals {
 }
 
 function emptyTotals(): Totals {
-  return { tp: 0, tn: 0, fp: 0, fn: 0, aStops: 0, bStops: 0, matchedA: 0, matchedB: 0 };
+  return {
+    tp: 0,
+    tn: 0,
+    fp: 0,
+    fn: 0,
+    aStops: 0,
+    bStops: 0,
+    matchedA: 0,
+    matchedB: 0,
+  };
 }
 
 function accumulate(
@@ -80,7 +91,9 @@ function printRow(label: string, t: Totals): string {
 
 async function main(): Promise<void> {
   loadEnv();
-  logger.info('comparing moving-flag methods', { job: 'compare-moving-methods' });
+  logger.info('comparing moving-flag methods', {
+    job: 'compare-moving-methods',
+  });
 
   const streams = await loadDistanceStreams();
   const withCadence = streams.filter(
@@ -89,7 +102,9 @@ async function main(): Promise<void> {
   const withFitbitCadence = streams.filter(
     (s) => s.fitbitCadence && s.fitbitCadence.length === s.timeS.length,
   );
-  const withBoth = withCadence.filter((s) => s.moving && s.moving.length === s.timeS.length);
+  const withBoth = withCadence.filter(
+    (s) => s.moving && s.moving.length === s.timeS.length,
+  );
   const withFitbitAndReal = withFitbitCadence.filter(
     (s) => s.moving && s.moving.length === s.timeS.length,
   );
@@ -103,8 +118,12 @@ async function main(): Promise<void> {
   out.push(`  with phone cadence data:         ${withCadence.length}`);
   out.push(`  with Fitbit-wrist cadence data:  ${withFitbitCadence.length}`);
   out.push(`  with phone cadence AND real Strava moving:  ${withBoth.length}`);
-  out.push(`  with Fitbit cadence AND real Strava moving: ${withFitbitAndReal.length}`);
-  out.push(`  with all three (phone + Fitbit + Strava):   ${withAllThree.length}`);
+  out.push(
+    `  with Fitbit cadence AND real Strava moving: ${withFitbitAndReal.length}`,
+  );
+  out.push(
+    `  with all three (phone + Fitbit + Strava):   ${withAllThree.length}`,
+  );
   out.push('');
   out.push(
     `Speed threshold: ${DEFAULT_STOP_SPEED_MPS} m/s (calibrated vs. Strava — see docs/methodology-log.md). ` +
@@ -114,7 +133,9 @@ async function main(): Promise<void> {
   out.push('');
 
   if (withBoth.length === 0) {
-    out.push('No streams have both cadence and real Strava moving data — nothing to compare yet.');
+    out.push(
+      'No streams have both cadence and real Strava moving data — nothing to compare yet.',
+    );
   } else {
     const speedVsStrava = emptyTotals();
     const cadenceVsStrava = emptyTotals();
@@ -129,8 +150,12 @@ async function main(): Promise<void> {
       accumulate(speedVsCadence, s.timeS, speed, cadence);
     }
 
-    out.push(`Per-run comparisons (phone cadence), aggregated across ${withBoth.length} run(s):`);
-    out.push('  (a-found-in-b = precision of a vs b; b-found-in-a = recall of a vs b)');
+    out.push(
+      `Per-run comparisons (phone cadence), aggregated across ${withBoth.length} run(s):`,
+    );
+    out.push(
+      '  (a-found-in-b = precision of a vs b; b-found-in-a = recall of a vs b)',
+    );
     out.push(printRow('speed vs. Strava', speedVsStrava));
     out.push(printRow('phone-cadence vs. Strava', cadenceVsStrava));
     out.push(printRow('speed vs. phone-cadence (independent)', speedVsCadence));
@@ -139,7 +164,9 @@ async function main(): Promise<void> {
   out.push('');
 
   if (withFitbitAndReal.length === 0) {
-    out.push('No streams have both Fitbit-wrist cadence and real Strava moving data — nothing to compare yet.');
+    out.push(
+      'No streams have both Fitbit-wrist cadence and real Strava moving data — nothing to compare yet.',
+    );
   } else {
     const speedVsStrava = emptyTotals();
     const fitbitVsStrava = emptyTotals();
@@ -162,8 +189,12 @@ async function main(): Promise<void> {
       }
     }
 
-    out.push(`Per-run comparisons (Fitbit-wrist cadence), aggregated across ${withFitbitAndReal.length} run(s):`);
-    out.push('  (a-found-in-b = precision of a vs b; b-found-in-a = recall of a vs b)');
+    out.push(
+      `Per-run comparisons (Fitbit-wrist cadence), aggregated across ${withFitbitAndReal.length} run(s):`,
+    );
+    out.push(
+      '  (a-found-in-b = precision of a vs b; b-found-in-a = recall of a vs b)',
+    );
     out.push(printRow('speed vs. Strava', speedVsStrava));
     out.push(printRow('fitbit-cadence vs. Strava', fitbitVsStrava));
     out.push(printRow('speed vs. fitbit-cadence (independent)', speedVsFitbit));
@@ -197,7 +228,11 @@ async function main(): Promise<void> {
 
 main()
   .catch((err) => {
-    logger.error('compare-moving-methods failed', { job: 'compare-moving-methods' }, err);
+    logger.error(
+      'compare-moving-methods failed',
+      { job: 'compare-moving-methods' },
+      err,
+    );
     process.exitCode = 1;
   })
   .finally(() => closeDbPool());

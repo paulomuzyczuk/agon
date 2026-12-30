@@ -33,7 +33,11 @@ describe('bottom menu map', () => {
       'Run compliance',
     ]);
     expect(cat('home').subs).toEqual([]);
-    expect(cat('coach')).toMatchObject({ label: 'Coach', href: '/coach', subs: [] });
+    expect(cat('coach')).toMatchObject({
+      label: 'Coach',
+      href: '/coach',
+      subs: [],
+    });
   });
 
   it('every page of the app belongs to exactly one sub-category', () => {
@@ -78,7 +82,10 @@ describe('navState', () => {
       category: 'body',
       sub: 'nutrition',
     });
-    expect(navState('/reminders')).toMatchObject({ category: 'body', sub: 'reminders' });
+    expect(navState('/reminders')).toMatchObject({
+      category: 'body',
+      sub: 'reminders',
+    });
     expect(navState('/body-comp')).toMatchObject({
       category: 'body',
       sub: 'body-comp',
@@ -94,7 +101,11 @@ describe('navState', () => {
   });
 
   it('lights Coach for its own screen, with no chip row', () => {
-    expect(navState('/coach')).toEqual({ visible: true, category: 'coach', sub: null });
+    expect(navState('/coach')).toEqual({
+      visible: true,
+      category: 'coach',
+      sub: null,
+    });
     expect(navState('/coach/anything')).toMatchObject({ category: 'coach' });
     expect(navState('/coaching')).toMatchObject({ category: null });
     expect(categoryHref(cat('coach'), null)).toBe('/coach');

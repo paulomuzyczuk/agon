@@ -5,7 +5,11 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { closeDbPool } from '../services/db';
 import { logger } from '../services/logger';
-import { findOrCreateLabPanel, upsertLabResult, type LabResultInput } from '../services/labResults';
+import {
+  findOrCreateLabPanel,
+  upsertLabResult,
+  type LabResultInput,
+} from '../services/labResults';
 import {
   parseLabCsv,
   rowsNeedingReview,
@@ -38,21 +42,29 @@ function argValue(flag: string): string | null {
 
 function confidenceThreshold(): number {
   const env = Number(process.env.AGON_LAB_OCR_CONFIDENCE_MIN);
-  return Number.isFinite(env) && env > 0 && env <= 1 ? env : DEFAULT_LAB_CONFIDENCE_THRESHOLD;
+  return Number.isFinite(env) && env > 0 && env <= 1
+    ? env
+    : DEFAULT_LAB_CONFIDENCE_THRESHOLD;
 }
 
 async function main(): Promise<void> {
   const csvPath = process.argv[2];
   if (!csvPath || csvPath.startsWith('--')) {
-    console.error('Usage: pnpm import:labs <path-to-csv> [--model <extractor model id>]');
+    console.error(
+      'Usage: pnpm import:labs <path-to-csv> [--model <extractor model id>]',
+    );
     process.exit(1);
   }
   const model = argValue('--model');
 
-  const rows = parseLabCsv(readFileSync(resolve(process.cwd(), csvPath), 'utf-8'));
+  const rows = parseLabCsv(
+    readFileSync(resolve(process.cwd(), csvPath), 'utf-8'),
+  );
   const threshold = confidenceThreshold();
   const lowKeys = new Set(
-    rowsNeedingReview(rows, threshold).map((row) => `${row.date}|${row.panelType}|${row.marker}`),
+    rowsNeedingReview(rows, threshold).map(
+      (row) => `${row.date}|${row.panelType}|${row.marker}`,
+    ),
   );
 
   // Resolve one panel per distinct (date, panel_type, lab_name) group so a
@@ -91,8 +103,12 @@ async function main(): Promise<void> {
     resultCount += 1;
   }
 
-  console.log(`Imported ${resultCount} result(s) across ${panelCount} panel(s) from ${csvPath}`);
-  console.log(buildReviewSummary(rowsNeedingReview(rows, threshold), threshold));
+  console.log(
+    `Imported ${resultCount} result(s) across ${panelCount} panel(s) from ${csvPath}`,
+  );
+  console.log(
+    buildReviewSummary(rowsNeedingReview(rows, threshold), threshold),
+  );
 }
 
 main()

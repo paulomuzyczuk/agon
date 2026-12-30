@@ -29,7 +29,11 @@ export function HomeBrief() {
   }, []);
 
   return (
-    <HomeBriefView brief={brief} illnesses={illnesses} hour={new Date().getHours()}>
+    <HomeBriefView
+      brief={brief}
+      illnesses={illnesses}
+      hour={new Date().getHours()}
+    >
       <UnfinishedRecordingNote />
       <OpenStopSuggestions />
     </HomeBriefView>

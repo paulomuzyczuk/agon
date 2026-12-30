@@ -11,12 +11,19 @@ import { logger } from '../services/logger';
 async function main(): Promise<void> {
   loadEnv();
   const settled = await settleGoalRaces(new Date());
-  logger.info('goal races settled', { job: 'settle-goal-races', count: settled.length, settled });
+  logger.info('goal races settled', {
+    job: 'settle-goal-races',
+    count: settled.length,
+    settled,
+  });
 }
 
 main()
   .catch((err) => {
-    logger.error('settle-goal-races failed', { job: 'settle-goal-races', err: String(err) });
+    logger.error('settle-goal-races failed', {
+      job: 'settle-goal-races',
+      err: String(err),
+    });
     process.exitCode = 1;
   })
   .finally(() => closeDbPool());

@@ -1,12 +1,12 @@
 ---
 paths:
-  - "services/voice/**"
-  - "services/telegram/**"
-  - "services/llm/**"
-  - "scripts/telegram-poll.ts"
-  - "scripts/mlx_transcribe.py"
-  - "app/api/telegram/**"
-  - "docs/telegram-commands.md"
+  - 'services/voice/**'
+  - 'services/telegram/**'
+  - 'services/llm/**'
+  - 'scripts/telegram-poll.ts'
+  - 'scripts/mlx_transcribe.py'
+  - 'app/api/telegram/**'
+  - 'docs/telegram-commands.md'
 ---
 
 # Telegram Bot + Voice Capture
@@ -40,8 +40,8 @@ Captured via voice note, parsed by the LLM layer into structured JSON:
   "shoe_used": null,
   "fueling": [
     {
-      "product": null,      // matched against fueling_products.name; unmatched → flagged for catalog add
-      "quantity": null,     // servings, fractional allowed ("half a Powerade" → 0.5)
+      "product": null, // matched against fueling_products.name; unmatched → flagged for catalog add
+      "quantity": null, // servings, fractional allowed ("half a Powerade" → 0.5)
       "timing_km": null
     }
   ],

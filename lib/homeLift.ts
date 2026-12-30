@@ -30,14 +30,20 @@ const REASON_RANK: Record<Hint['reason'], number> = {
   hold_hard: 3,
 };
 
-const fmtKg = (kg: number): string => (Number.isInteger(kg) ? String(kg) : kg.toFixed(1));
+const fmtKg = (kg: number): string =>
+  Number.isInteger(kg) ? String(kg) : kg.toFixed(1);
 
 /** Sets done at the session's working weight, in the order they were logged. */
-function lastWorkingSets(history: WorkingSet[][]): { weightKg: number; reps: number[] } | null {
+function lastWorkingSets(
+  history: WorkingSet[][],
+): { weightKg: number; reps: number[] } | null {
   const last = history.find((s) => s.length > 0);
   if (!last) return null;
   const weightKg = Math.max(...last.map((s) => s.weightKg));
-  return { weightKg, reps: last.filter((s) => s.weightKg === weightKg).map((s) => s.reps) };
+  return {
+    weightKg,
+    reps: last.filter((s) => s.weightKg === weightKg).map((s) => s.reps),
+  };
 }
 
 function hintSentence(h: Hint, repMax: number): string {
@@ -54,7 +60,10 @@ function hintSentence(h: Hint, repMax: number): string {
 }
 
 /** The one exercise of tonight's routine worth a note, or null with no history to go on. */
-export function buildHintNote(routine: string, exercises: LiftHintExercise[]): HomeHintNote | null {
+export function buildHintNote(
+  routine: string,
+  exercises: LiftHintExercise[],
+): HomeHintNote | null {
   const scored = exercises
     .map((e, position) => ({
       e,
@@ -67,7 +76,11 @@ export function buildHintNote(routine: string, exercises: LiftHintExercise[]): H
       }),
     }))
     .filter((x): x is typeof x & { hint: Hint } => x.hint !== null)
-    .sort((a, b) => REASON_RANK[a.hint.reason] - REASON_RANK[b.hint.reason] || a.position - b.position);
+    .sort(
+      (a, b) =>
+        REASON_RANK[a.hint.reason] - REASON_RANK[b.hint.reason] ||
+        a.position - b.position,
+    );
   const top = scored[0];
   if (!top) return null;
   const last = lastWorkingSets(top.e.history)!;
@@ -95,7 +108,10 @@ export interface HistoryRow {
   rpe: number | null;
 }
 
-export function groupHistory(rows: HistoryRow[], maxSessions = 2): Map<string, WorkingSet[][]> {
+export function groupHistory(
+  rows: HistoryRow[],
+  maxSessions = 2,
+): Map<string, WorkingSet[][]> {
   const bySession = new Map<string, HistoryRow[]>();
   for (const r of rows) {
     const key = `${r.exercise}\u0000${r.sessionId}`;
@@ -103,20 +119,26 @@ export function groupHistory(rows: HistoryRow[], maxSessions = 2): Map<string, W
   }
   const perExercise = new Map<string, HistoryRow[][]>();
   for (const sets of bySession.values())
-    perExercise.set(sets[0]!.exercise, [...(perExercise.get(sets[0]!.exercise) ?? []), sets]);
+    perExercise.set(sets[0]!.exercise, [
+      ...(perExercise.get(sets[0]!.exercise) ?? []),
+      sets,
+    ]);
   const out = new Map<string, WorkingSet[][]>();
   for (const [exercise, sessions] of perExercise) {
     sessions.sort(
       (a, b) =>
-        b[0]!.date.localeCompare(a[0]!.date) || b[0]!.createdAt.localeCompare(a[0]!.createdAt),
+        b[0]!.date.localeCompare(a[0]!.date) ||
+        b[0]!.createdAt.localeCompare(a[0]!.createdAt),
     );
     out.set(
       exercise,
-      sessions.slice(0, maxSessions).map((sets) =>
-        [...sets]
-          .sort((a, b) => a.setNumber - b.setNumber)
-          .map(({ weightKg, reps, rpe }) => ({ weightKg, reps, rpe })),
-      ),
+      sessions
+        .slice(0, maxSessions)
+        .map((sets) =>
+          [...sets]
+            .sort((a, b) => a.setNumber - b.setNumber)
+            .map(({ weightKg, reps, rpe }) => ({ weightKg, reps, rpe })),
+        ),
     );
   }
   return out;
@@ -152,7 +174,15 @@ export interface KneeNote {
   physioChip: boolean;
 }
 
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const WEEKDAYS = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
 
 function isoWeekday(dateISO: string): number {
   return ((new Date(`${dateISO}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
@@ -169,7 +199,8 @@ function nextPhysioDay(p: PhysioSchedule, today: string): string | null {
   for (let i = 1; i <= 7; i++) {
     const date = addDays(today, i);
     if (p.endsOn && date > p.endsOn) return null;
-    if (p.weekdays.includes(isoWeekday(date))) return WEEKDAYS[isoWeekday(date) - 1]!;
+    if (p.weekdays.includes(isoWeekday(date)))
+      return WEEKDAYS[isoWeekday(date) - 1]!;
   }
   return null;
 }
@@ -177,9 +208,12 @@ function nextPhysioDay(p: PhysioSchedule, today: string): string | null {
 function physioLine(i: KneeInput, running: PhysioSchedule | null): string {
   if (!running) return 'No home physio is scheduled.';
   if (i.physioDoneToday) return 'Home physio done today.';
-  if (running.weekdays.includes(isoWeekday(i.today))) return 'Home physio is on today.';
+  if (running.weekdays.includes(isoWeekday(i.today)))
+    return 'Home physio is on today.';
   const next = nextPhysioDay(running, i.today);
-  return next ? `Home physio is on for ${next}.` : 'No home physio is scheduled.';
+  return next
+    ? `Home physio is on for ${next}.`
+    : 'No home physio is scheduled.';
 }
 
 function kneeTitle(checks: KneeCheck[]): string {
@@ -188,7 +222,9 @@ function kneeTitle(checks: KneeCheck[]): string {
   if (last !== 'fine') return `Knee: ${last} at the last lift`;
   const rest = checks.slice(1);
   if (rest.every((c) => c === 'fine'))
-    return checks.length === 1 ? 'Knee: fine at the last lift' : `Knee: fine on the last ${checks.length} lifts`;
+    return checks.length === 1
+      ? 'Knee: fine at the last lift'
+      : `Knee: fine on the last ${checks.length} lifts`;
   return `Knee: fine at the last lift, ${rest.find((c) => c !== 'fine')} before`;
 }
 
@@ -200,7 +236,8 @@ export function buildKneeNote(input: KneeInput): KneeNote | null {
   const checks = input.checks.slice(0, 3);
   if (checks.length === 0 && !input.activeInjury) return null;
   const running =
-    input.physio && (input.physio.endsOn == null || input.today <= input.physio.endsOn)
+    input.physio &&
+    (input.physio.endsOn == null || input.today <= input.physio.endsOn)
       ? input.physio
       : null;
   return {

@@ -21,7 +21,9 @@ export function parseByteRange(
   if (!m || size <= 0) return 'unsatisfiable';
   const [, first = '', last = ''] = m;
   if (first === '' && last === '') return 'unsatisfiable';
-  return first === '' ? suffixRange(Number(last), size) : boundedRange(Number(first), last, size);
+  return first === ''
+    ? suffixRange(Number(last), size)
+    : boundedRange(Number(first), last, size);
 }
 
 /** `bytes=-n`: the last n bytes. */
@@ -31,7 +33,11 @@ function suffixRange(n: number, size: number): ByteRange | 'unsatisfiable' {
 }
 
 /** `bytes=a-b` or `bytes=a-`: from a to b (clamped to the file) or to the end. */
-function boundedRange(start: number, last: string, size: number): ByteRange | 'unsatisfiable' {
+function boundedRange(
+  start: number,
+  last: string,
+  size: number,
+): ByteRange | 'unsatisfiable' {
   if (start >= size) return 'unsatisfiable';
   const end = last === '' ? size - 1 : Math.min(Number(last), size - 1);
   return end < start ? 'unsatisfiable' : { start, end };

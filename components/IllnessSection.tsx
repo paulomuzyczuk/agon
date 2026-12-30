@@ -77,7 +77,9 @@ function ActiveIllness({
       <div className="ill-head">
         <span className="ill-dot" aria-hidden />
         <strong>{ILLNESS_KIND_LABELS[i.kind]}</strong>
-        <span className="ill-day">Day {illnessDayCount(i.onsetDate, today)}</span>
+        <span className="ill-day">
+          Day {illnessDayCount(i.onsetDate, today)}
+        </span>
       </div>
       <p className="small muted ill-line">
         {i.status}, since {i.onsetDate}
@@ -95,7 +97,11 @@ function ActiveIllness({
           }}
         />
       ) : (
-        <button type="button" className="ill-link" onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          className="ill-link"
+          onClick={() => setOpen(true)}
+        >
           Add update
         </button>
       )}

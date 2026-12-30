@@ -14,7 +14,8 @@
 //   next 0/2 bytes  energy expended (per bit 3)
 //   remaining bytes RR-intervals, UInt16 each, repeated to the end of the buffer
 
-export type SensorContact = 'not-supported' | 'supported-detected' | 'supported-not-detected';
+export type SensorContact =
+  'not-supported' | 'supported-detected' | 'supported-not-detected';
 
 export interface HeartRateMeasurement {
   bpm: number;
@@ -36,7 +37,9 @@ const RR_INTERVAL_UNIT_S = 1 / 1024;
  * (never throws) on a too-short or otherwise malformed buffer — a single bad
  * BLE frame must not crash the caller.
  */
-export function parseHeartRateMeasurement(data: DataView): HeartRateMeasurement | null {
+export function parseHeartRateMeasurement(
+  data: DataView,
+): HeartRateMeasurement | null {
   if (data.byteLength < 2) return null;
 
   const flags = data.getUint8(0);

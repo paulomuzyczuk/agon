@@ -43,7 +43,8 @@ interface Args {
 
 function epochFromDateArg(value: string): number {
   const ms = Date.parse(value);
-  if (Number.isNaN(ms)) throw new Error(`invalid date '${value}' (use YYYY-MM-DD)`);
+  if (Number.isNaN(ms))
+    throw new Error(`invalid date '${value}' (use YYYY-MM-DD)`);
   return Math.floor(ms / 1000);
 }
 
@@ -52,8 +53,10 @@ function parseArgs(argv: string[]): Args {
   for (const arg of argv) {
     if (arg === '--write') a.write = true;
     else if (arg === '--refresh') a.refresh = true;
-    else if (arg.startsWith('--after=')) a.after = epochFromDateArg(arg.slice(8));
-    else if (arg.startsWith('--before=')) a.before = epochFromDateArg(arg.slice(9));
+    else if (arg.startsWith('--after='))
+      a.after = epochFromDateArg(arg.slice(8));
+    else if (arg.startsWith('--before='))
+      a.before = epochFromDateArg(arg.slice(9));
   }
   return a;
 }
@@ -179,15 +182,25 @@ async function main(): Promise<void> {
 
   const out: string[] = [];
   out.push('');
-  out.push(`Run activities scanned:       ${activities.length}${rateLimited ? ' (PARTIAL — rate-limited listing)' : ''}`);
-  out.push(`  already stored (skipped):   ${activities.length - toFetch.length}`);
-  out.push(`  queued for detail fetch:    ${toFetch.length}${stoppedOnRateLimit ? ' (stopped early on rate limit)' : ''}`);
+  out.push(
+    `Run activities scanned:       ${activities.length}${rateLimited ? ' (PARTIAL — rate-limited listing)' : ''}`,
+  );
+  out.push(
+    `  already stored (skipped):   ${activities.length - toFetch.length}`,
+  );
+  out.push(
+    `  queued for detail fetch:    ${toFetch.length}${stoppedOnRateLimit ? ' (stopped early on rate limit)' : ''}`,
+  );
   out.push(`Activities with best efforts: ${activitiesWithEfforts}`);
   out.push(`Effort rows fetched this pass: ${fetched.length}`);
   out.push('');
-  out.push('Best effort PR per distance (fastest split across all activities):');
+  out.push(
+    'Best effort PR per distance (fastest split across all activities):',
+  );
   if (prs.length === 0) {
-    out.push('  (none yet — run against activities that have Strava best efforts)');
+    out.push(
+      '  (none yet — run against activities that have Strava best efforts)',
+    );
   } else {
     for (const p of prs) {
       const date = (p.activityStartedAt ?? p.startedAt ?? '').slice(0, 10);
@@ -215,9 +228,13 @@ async function main(): Promise<void> {
 
 main()
   .catch((err) => {
-    logger.error('strava best-efforts pull failed', {
-      job: 'strava-best-efforts',
-    }, err);
+    logger.error(
+      'strava best-efforts pull failed',
+      {
+        job: 'strava-best-efforts',
+      },
+      err,
+    );
     process.exitCode = 1;
   })
   .finally(() => closeDbPool());

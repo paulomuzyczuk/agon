@@ -13,7 +13,9 @@ import type { MealTemplateSpec } from '../lib/mealTemplates';
  * program-derived rows: the seed file is the source of truth). Returns false when the
  * template was skipped because the coach changed it.
  */
-export async function upsertMealTemplate(spec: MealTemplateSpec): Promise<boolean> {
+export async function upsertMealTemplate(
+  spec: MealTemplateSpec,
+): Promise<boolean> {
   return withTransaction(async (client) => {
     // A template an applied Leonidas proposal changed (MZY-662) is kept, not re-seeded over.
     const kept = await client.query(

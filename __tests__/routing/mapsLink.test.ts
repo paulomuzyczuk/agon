@@ -118,9 +118,9 @@ describe('selectWaypointIndices', () => {
   });
 
   it('returns [] for empty interior geometry', () => {
-    expect(selectWaypointIndices([], [{ lat: 52.4269, lng: 13.3551 }], 8)).toEqual(
-      [],
-    );
+    expect(
+      selectWaypointIndices([], [{ lat: 52.4269, lng: 13.3551 }], 8),
+    ).toEqual([]);
   });
 });
 
