@@ -23,9 +23,11 @@ import {
 import { illnessContext } from '@/services/mcp/curatedIllness';
 import { racePredictionChanges } from '@/services/mcp/curatedPredictions';
 import { wellnessRows } from '@/services/mcp/curatedWellness';
+import type { CoachSource } from '@/lib/coachSources';
 import { searchVault, type VaultMatch } from '@/services/mcp/vault';
 import {
   loadBookIndex,
+  pageSources,
   sourcesFor,
   type BookIndex,
 } from '@/services/coachSources';
@@ -89,12 +91,13 @@ function collectLines(
   perPage: Map<string, number>,
   books: BookIndex,
   requireSource: boolean,
+  fromPage: Map<string, CoachSource[]>,
 ): void {
   for (const m of matches) {
     if (out.length >= MAX_EXCERPTS) return;
     const n = perPage.get(m.page) ?? 0;
     if (n >= MAX_PER_PAGE || m.text.length < 25) continue;
-    const sources = sourcesFor(m.page, m.text, books);
+    const sources = sourcesFor(m.page, m.text, books, fromPage.get(m.page));
     if (requireSource && sources.length === 0) continue;
     perPage.set(m.page, n + 1);
     out.push({ page: m.page, text: m.text, sources });
@@ -108,12 +111,16 @@ async function searchExcerpts(
 ): Promise<VaultExcerpt[]> {
   const out: VaultExcerpt[] = [];
   const perPage = new Map<string, number>();
+  const fromPage = new Map<string, CoachSource[]>();
   try {
     const books = await loadBookIndex();
     for (const term of terms) {
       // Curated pages only (`wiki/`); the raw inputs stay out of answers.
       const matches = await searchVault(term, requireSource ? 40 : 8, 'wiki');
-      collectLines(matches, out, perPage, books, requireSource);
+      for (const m of matches)
+        if (!fromPage.has(m.page))
+          fromPage.set(m.page, await pageSources(m.page, books));
+      collectLines(matches, out, perPage, books, requireSource, fromPage);
       if (out.length >= MAX_EXCERPTS) break;
     }
   } catch {

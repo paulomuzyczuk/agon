@@ -258,7 +258,7 @@ describe('unsupportedNumbers and dates', () => {
 
 describe('leonidasPrompt', () => {
   it('is versioned and carries the persona and the guards', () => {
-    expect(leonidasPrompt).toMatchObject({ id: 'leonidas', version: 'v4' });
+    expect(leonidasPrompt).toMatchObject({ id: 'leonidas', version: 'v5' });
     const s = leonidasPrompt.system;
     expect(s).toContain('You are Leonidas');
     expect(s).toMatch(/No cheerleading/);

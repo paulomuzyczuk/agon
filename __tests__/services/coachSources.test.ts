@@ -30,6 +30,15 @@ beforeAll(() => {
       'Zebra pacing is also something the athlete once wrote down without a source.',
     ].join('\n'),
   );
+  writeFileSync(
+    path.join(root, 'wiki/topics/llama-care.md'),
+    [
+      'Llama care rests on a claim that has no inline citation of its own.',
+      '## Sources',
+      '([Zz & Yy 2001](../../raw-input/books/zz-book/zz-book.pdf#page=9), pp. 3-4)',
+      '**Source entities:** [[zz-book]]',
+    ].join('\n'),
+  );
   process.env.AGON_VAULT_PATH = root;
 });
 afterAll(() => {
@@ -48,6 +57,7 @@ describe('loadBookIndex and sourcesFor', () => {
         authors: 'Zz & Yy',
         year: 2001,
         title: 'The Zz Book of Pacing',
+        edition: null,
         pages: ['12-14'],
       },
     ]);
@@ -66,6 +76,25 @@ describe('loadBookIndex and sourcesFor', () => {
     expect(
       sourcesFor('wiki/topics/pacing.md', 'No citation here.', index),
     ).toEqual([]);
+  });
+});
+
+describe('a line with no inline citation', () => {
+  it("falls back to the works of its page's Sources section, without pages", async () => {
+    const got = await defaultLoaders.vault(['llama care'], {
+      requireSource: true,
+    });
+    expect(got).toHaveLength(1);
+    expect(got[0]!.sources).toEqual([
+      {
+        work: 'zz-book',
+        authors: 'Zz & Yy',
+        year: 2001,
+        title: 'The Zz Book of Pacing',
+        edition: null,
+        pages: [],
+      },
+    ]);
   });
 });
 

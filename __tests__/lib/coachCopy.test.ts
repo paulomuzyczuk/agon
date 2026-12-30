@@ -4,7 +4,7 @@ import {
   numbersReason,
   withheldReply,
 } from '@/lib/coach';
-import { proposalDroppedNote } from '@/lib/coachProposal';
+import { proposalDroppedNote, restNote } from '@/lib/coachProposal';
 import { leonidasPrompt } from '@/services/llm/prompts';
 
 // MZY-667 item 3: "vault" and "sports-science" mean something only to the owner. Nothing the
@@ -21,6 +21,7 @@ describe('user-facing copy has no internal names', () => {
     'dropped: no source': proposalDroppedNote(NO_SOURCE_REASON),
     'dropped: one number': proposalDroppedNote(numbersReason(['14'])),
     'dropped: numbers': proposalDroppedNote(numbersReason(['14', '15'])),
+    'rest note (server-written)': restNote('2031-06-03'),
     'prompt system text': leonidasPrompt.system,
   };
 

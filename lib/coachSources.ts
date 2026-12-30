@@ -10,6 +10,8 @@ export interface CoachSource {
   authors: string | null;
   year: number | null;
   title: string | null;
+  /** "5th" for a fifth edition; null when the work has none or it is not recorded. */
+  edition?: string | null;
   /** Page labels as the page wrote them ("580-585", "39"), without duplicates. */
   pages: string[];
 }
@@ -19,6 +21,7 @@ export interface BookInfo {
   title: string;
   authors: string | null;
   year: number | null;
+  edition: string | null;
 }
 
 const DASH = /[\u2010-\u2015\u2212]/g;
@@ -43,6 +46,26 @@ function workKey(path: string): string {
 
 /** "(Burke & Deakin 2006)" at the end of a title -> its authors and year. */
 const TRAILING_BYLINE = /\s*\(([^()]*?)\s+((?:19|20)\d{2})[a-z]?\)\s*$/;
+/** ", 5th Edition" or ", 2nd Edition (v2.0)" at the end of a title. */
+const EDITION = /,?\s*(\d+(?:st|nd|rd|th))\s+edition(?:\s*\([^)]*\))?\s*$/i;
+const DEGREE =
+  /,?\s*\b(?:PhD|PhD\.|MD|MSc|MS|MA|DSc|CSCS\*?D?|RD|DrPH|FACSM)\b\.?/gi;
+
+/** "G. Gregory Haff, PhD & N. Travis Triplett, PhD" -> "Haff & Triplett"; null when nothing usable. */
+export function surnames(list: string): string | null {
+  const names = list
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(DEGREE, ' ')
+    .replace(/\beds?\.?/gi, ' ')
+    .split(/\s*(?:&|,|\band\b)\s*/)
+    .map((n) => n.trim().split(/\s+/).pop() ?? '')
+    .filter((n) => /\p{L}/u.test(n));
+  if (names.length === 0) return null;
+  if (names.length > 3) return `${names[0]} et al.`;
+  return names.length === 1
+    ? names[0]!
+    : `${names.slice(0, -1).join(', ')} & ${names.at(-1)}`;
+}
 
 /** Read a book's metadata page (wiki/entities/books/*.md); null when it names no PDF. */
 export function parseBookPage(md: string): BookInfo | null {
@@ -54,15 +77,26 @@ export function parseBookPage(md: string): BookInfo | null {
   const full = md.match(/^\*\*Full title:\*\*\s*(.+)$/m)?.[1];
   const frontTitle = front ? clean(front) : null;
   const byline = frontTitle?.match(TRAILING_BYLINE);
-  const title = clean(full ?? frontTitle?.replace(TRAILING_BYLINE, '') ?? '');
-  if (!title) return null;
+  const rawTitle = clean(
+    full ?? frontTitle?.replace(TRAILING_BYLINE, '') ?? '',
+  );
+  if (!rawTitle) return null;
+  const edition = rawTitle.match(EDITION)?.[1]?.toLowerCase() ?? null;
+  const people = md.match(/^\*\*(?:Editors|Authors|Author):\*\*\s*(.+)$/m)?.[1];
+  const published = md.match(
+    /^\*\*Publisher:\*\*[^\n]*?\b((?:19|20)\d{2})\b/m,
+  )?.[1];
   return {
     work: workKey(pdf),
-    title,
+    title: rawTitle.replace(EDITION, '').trim(),
+    edition,
+    // The page's own byline wins; the Editors/Authors and Publisher lines fill what it lacks.
     authors: byline
-      ? clean(byline[1]!.replace(/[,\s]*eds?\.?[,\s]*$/i, ''))
-      : null,
-    year: byline ? Number(byline[2]) : null,
+      ? surnames(byline[1]!)
+      : people
+        ? surnames(clean(people))
+        : null,
+    year: byline ? Number(byline[2]) : published ? Number(published) : null,
   };
 }
 
@@ -93,6 +127,7 @@ export function mergeSources(list: CoachSource[]): CoachSource[] {
     have.authors ??= s.authors;
     have.year ??= s.year;
     have.title ??= s.title;
+    have.edition ??= s.edition;
     for (const p of s.pages) if (!have.pages.includes(p)) have.pages.push(p);
   }
   return [...byWork.values()];
@@ -106,15 +141,45 @@ export function parseCitations(
   const out: CoachSource[] = [];
   for (const m of line.matchAll(CITATION)) {
     const work = workKey(m[3]!);
+    const book = books.get(work);
+    // The work's own metadata page wins over the label of the link; the label fills a gap.
     out.push({
       work,
-      authors: clean(m[1]!) || null,
-      year: Number(m[2]),
-      title: books.get(work)?.title ?? null,
+      authors: book?.authors ?? (clean(m[1]!) || null),
+      year: book?.year ?? Number(m[2]),
+      title: book?.title ?? null,
+      edition: book?.edition ?? null,
       pages: pageLabels(m[4]),
     });
   }
   return mergeSources(out);
+}
+
+/**
+ * The works a page lists in its own `## Sources` section: the inline-style links and the
+ * `**Source entities:** [[x-book]]` line. Recorded provenance of the page, but a page cannot
+ * tie a page number to one claim, so the works come WITHOUT pages. [] when there is no section.
+ */
+export function parseSourcesSection(
+  md: string,
+  books: ReadonlyMap<string, BookInfo>,
+  byLink: (name: string) => BookInfo | undefined,
+): CoachSource[] {
+  const start = md.search(/^## Sources\s*$/m);
+  if (start < 0) return [];
+  const rest = md.slice(start).replace(/^## Sources\s*$/m, '');
+  const end = rest.search(/^## /m);
+  const section = end < 0 ? rest : rest.slice(0, end);
+  const linked = [...section.matchAll(/\[\[([^\]|#]+?)(?:[|#][^\]]*)?\]\]/g)]
+    .map((m) => byLink(m[1]!.trim()))
+    .filter((b): b is BookInfo => b !== undefined)
+    .map(bookSource);
+  return mergeSources(
+    [...parseCitations(section, books), ...linked].map((w) => ({
+      ...w,
+      pages: [],
+    })),
+  );
 }
 
 /** The book a metadata page describes, as a source with no pages. */
@@ -123,6 +188,7 @@ export const bookSource = (b: BookInfo): CoachSource => ({
   authors: b.authors,
   year: b.year,
   title: b.title,
+  edition: b.edition,
   pages: [],
 });
 
@@ -131,6 +197,7 @@ export function formatSource(s: CoachSource): string {
   const head = [
     s.authors && s.year ? `${s.authors} (${s.year})` : (s.authors ?? ''),
     s.title ?? '',
+    s.edition && s.title ? `${s.edition} ed.` : '',
   ].filter(Boolean);
   if (s.pages.length > 0) {
     const range = s.pages.length > 1 || s.pages[0]!.includes('-');

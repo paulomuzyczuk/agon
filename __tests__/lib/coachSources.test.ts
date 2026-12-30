@@ -1,5 +1,6 @@
 import {
   bookSource,
+  parseSourcesSection,
   formatSource,
   mergeSources,
   parseBookPage,
@@ -14,7 +15,8 @@ const books = new Map<string, BookInfo>([
     'zz-pacing',
     {
       work: 'zz-pacing',
-      title: 'The Zz Book of Pacing, 2nd Edition',
+      title: 'The Zz Book of Pacing',
+      edition: '2nd',
       authors: 'Zz & Yy',
       year: 2001,
     },
@@ -31,7 +33,8 @@ describe('parseCitations', () => {
         work: 'zz-pacing',
         authors: 'Zz & Yy',
         year: 2001,
-        title: 'The Zz Book of Pacing, 2nd Edition',
+        title: 'The Zz Book of Pacing',
+        edition: '2nd',
         pages: ['12-14'],
       },
     ]);
@@ -105,7 +108,8 @@ describe('parseBookPage', () => {
     ].join('\n');
     expect(parseBookPage(md)).toEqual({
       work: 'zz-training',
-      title: 'Zz Training, 3rd Edition',
+      title: 'Zz Training',
+      edition: '3rd',
       authors: 'Zz & Yy',
       year: 2001,
     });
@@ -120,7 +124,8 @@ describe('parseBookPage', () => {
     ].join('\n');
     expect(parseBookPage(md)).toEqual({
       work: 'zz-handbook',
-      title: 'Zz Handbook, 5th Edition',
+      title: 'Zz Handbook',
+      edition: '5th',
       authors: null,
       year: null,
     });
@@ -128,6 +133,66 @@ describe('parseBookPage', () => {
 
   it('returns null for a page that names no PDF', () => {
     expect(parseBookPage('---\ntitle: Zz\n---\nnothing')).toBeNull();
+  });
+});
+
+describe('parseBookPage: Editors/Authors and Publisher lines', () => {
+  const page = (
+    who: string,
+    publisher: string,
+    title = 'Zz Handbook, 5th Edition',
+  ) =>
+    [
+      '---',
+      `title: ${title}`,
+      '---',
+      who,
+      publisher,
+      '**PDF:** `zz-handbook.pdf`',
+    ].join('\n');
+  it('reads the surnames of editors with degrees and the publisher year, and the edition from the title', () => {
+    expect(
+      parseBookPage(
+        page(
+          '**Editors:** G. Gregory Haff, PhD & N. Travis Triplett, PhD',
+          '**Publisher:** Human Kinetics, 2027',
+        ),
+      ),
+    ).toMatchObject({
+      authors: 'Haff & Triplett',
+      year: 2027,
+      edition: '5th',
+      title: 'Zz Handbook',
+    });
+  });
+  it('reads Authors, and editors with affiliations in brackets', () => {
+    expect(
+      parseBookPage(
+        page(
+          '**Authors:** Tudor O. Bompa & G. Gregory Haff',
+          '**Publisher:** Human Kinetics, 2009',
+        ),
+      ),
+    ).toMatchObject({ authors: 'Bompa & Haff', year: 2009 });
+    expect(
+      parseBookPage(
+        page(
+          '**Editors:** Christophe Hausswirth, PhD (INSEP) & Iñigo Mujika, PhD (University of the Basque Country)',
+          '**Publisher:** Human Kinetics, 2013 (revised English edition of *X*, 2010)',
+        ),
+      ),
+    ).toMatchObject({ authors: 'Hausswirth & Mujika', year: 2013 });
+  });
+  it('lets the title byline win over the Editors and Publisher lines', () => {
+    expect(
+      parseBookPage(
+        page(
+          '**Editors:** A. Other',
+          '**Publisher:** X, 2020',
+          '"Zz Handbook (Zz & Yy 2001)"',
+        ),
+      ),
+    ).toMatchObject({ authors: 'Zz & Yy', year: 2001 });
   });
 });
 
@@ -170,7 +235,12 @@ describe('formatSource and sourceLines', () => {
   });
   it('gives a book metadata page as a source with no pages', () => {
     expect(formatSource(bookSource(books.get('zz-pacing')!))).toBe(
-      'Zz & Yy (2001), The Zz Book of Pacing, 2nd Edition',
+      'Zz & Yy (2001), The Zz Book of Pacing, 2nd ed.',
+    );
+  });
+  it('shows the edition after the title, before the pages', () => {
+    expect(formatSource({ ...s, edition: '5th', pages: ['580-585'] })).toBe(
+      'Zz & Yy (2001), The Zz Book, 5th ed., pp. 580-585',
     );
   });
   it('mergeSources fills a gap from another citation of the same work', () => {
@@ -180,5 +250,51 @@ describe('formatSource and sourceLines', () => {
         { ...s, authors: null, pages: ['5'] },
       ]),
     ).toEqual([{ ...s, pages: ['5'] }]);
+  });
+});
+
+describe('parseSourcesSection', () => {
+  const byLink = (n: string) => (n === 'zz-other-book' ? other : undefined);
+  const other: BookInfo = {
+    work: 'zz-other',
+    title: 'Other Book',
+    edition: null,
+    authors: 'Xx',
+    year: 1999,
+  };
+  const page = [
+    '# Zz topic',
+    'Body text with a claim.',
+    '## Sources',
+    '',
+    `${cite('Zz & Yy 2001', 'zz-pacing', 41, 'pp. 12-14')}`,
+    '',
+    '**Source entities:** [[zz-pacing-book]], [[zz-other-book]]',
+    '',
+    '## Related',
+    `${cite('Ww 2010', 'zz-unrelated', 3, 'p. 3')}`,
+  ].join('\n');
+  it('lists the works of the section without pages, from links and the entities line, and stops at the next heading', () => {
+    expect(parseSourcesSection(page, books, byLink)).toEqual([
+      {
+        work: 'zz-pacing',
+        authors: 'Zz & Yy',
+        year: 2001,
+        title: 'The Zz Book of Pacing',
+        edition: '2nd',
+        pages: [],
+      },
+      {
+        work: 'zz-other',
+        authors: 'Xx',
+        year: 1999,
+        title: 'Other Book',
+        edition: null,
+        pages: [],
+      },
+    ]);
+  });
+  it('returns nothing for a page with no Sources section', () => {
+    expect(parseSourcesSection('# Zz\nBody.', books, byLink)).toEqual([]);
   });
 });
