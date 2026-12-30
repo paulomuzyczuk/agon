@@ -68,8 +68,8 @@ deviate:
 
 - **Stack**: TypeScript strict, Next.js App Router + React, Postgres,
   `zod` at every API boundary, `pino` structured logging, `pnpm`, Jest unit
-  + separate integration suite, Prettier (not yet enforced: 107 files fail
-  `format:check`; no pre-commit hook yet — see decision 0001).
+  + separate integration suite, Prettier (`format:check` runs in CI since MZY-211, fix
+  with `pnpm format:write`; no pre-commit hook yet — see decision 0001).
 - **Directory split**: `app/api/` + `services/` + migrations = backend;
   `app/<pages>/` + `components/` = frontend; `lib/` = shared types/
   constants; `scripts/` = tsx admin/seed scripts; `analytics/` = dbt.

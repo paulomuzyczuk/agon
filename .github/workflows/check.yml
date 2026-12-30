@@ -37,9 +37,9 @@ jobs:
       - run: pnpm lint --max-warnings 88
       - run: pnpm budget:files
       - run: pnpm test
-      # Not yet: 107 files fail Prettier today. Add this step back in the same
-      # change as a one-off `pnpm format:write` commit.
-      # - run: pnpm format:check
+      # Formatting (MZY-211): the whole tree was formatted in one commit, so this stays green.
+      # Fix a failure with `pnpm format:write`, never by editing .prettierignore.
+      - run: pnpm format:check
       # A high or critical advisory in production dependencies fails the build
       # (blocking since MZY-298 cleared the backlog). Fix by updating, or by an
       # override in pnpm-workspace.yaml; never by ignoring it.
