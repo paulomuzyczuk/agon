@@ -49,6 +49,8 @@ import {
   ClaudeUsageLimitError,
 } from '@/services/llm/adapters/claudeCliCompletion';
 import { leonidasPrompt } from '@/services/llm/prompts';
+import { recordUsage } from '@/services/coachUsage';
+import type { TokenUsage } from '@/services/llm/completion';
 import { logger } from '@/services/logger';
 
 // Leonidas (MZY-661, MZY-663): one question in a thread, one answer from book and paper
@@ -148,8 +150,10 @@ async function runModel(args: {
   excerpts: VaultExcerpt[];
   context: CoachContext;
   deps: CoachDeps;
+  /** Receives the token counts as soon as the model reports them, even if the answer is then unusable. */
+  onUsage: (u: TokenUsage) => void;
 }): Promise<ModelResult> {
-  const { model, question, history, excerpts, context, deps } = args;
+  const { model, question, history, excerpts, context, deps, onUsage } = args;
   const { text, excerptsSent, dataSent } = buildCoachInput({
     question,
     history,
@@ -167,6 +171,7 @@ async function runModel(args: {
       prompt: leonidasPrompt,
       input: text,
       schema: coachAnswerSchema,
+      onUsage,
     }),
     deps.timeoutMs ?? MODEL_TIMEOUT_MS,
   );
@@ -260,6 +265,21 @@ async function keepProposal(
   }
 }
 
+/** A usage row that cannot be written is logged, not fatal: the answer is already stored. */
+async function keepUsage(
+  record: Parameters<typeof recordUsage>[0],
+): Promise<void> {
+  try {
+    await recordUsage(record);
+  } catch (err) {
+    logger.error(
+      'coach usage not stored',
+      { route: '/api/coach/messages' },
+      err,
+    );
+  }
+}
+
 export async function askLeonidas(
   req: CoachMessageRequest,
   deps: CoachDeps = {},
@@ -300,6 +320,16 @@ export async function askLeonidas(
     model: model.model,
     remote: model.remote,
   });
+  let usage: TokenUsage | undefined;
+  const usageRecord = (outcome: 'answered' | 'withheld' | 'failed') => ({
+    messageId: id,
+    provider: model.provider,
+    model: model.model,
+    remote: model.remote,
+    outcome,
+    usage,
+    durationMs: Date.now() - started,
+  });
   try {
     const done = await runModel({
       model,
@@ -308,11 +338,15 @@ export async function askLeonidas(
       excerpts,
       context,
       deps,
+      onUsage: (u) => {
+        usage = u;
+      },
     });
     await finishAssistantMessage(id, {
       ...done,
       durationMs: Date.now() - started,
     });
+    await keepUsage(usageRecord(done.outcome));
     if (done.proposal) await keepProposal(id, done.proposal);
     // Sizes and timing only: the question and the answer are health-adjacent.
     logger.info('coach answered', {
@@ -333,6 +367,7 @@ export async function askLeonidas(
       error: failure.message,
       durationMs: Date.now() - started,
     });
+    await keepUsage(usageRecord('failed'));
     logger.error(
       'coach failed',
       { route: '/api/coach/messages', model: model.id, remote: model.remote },

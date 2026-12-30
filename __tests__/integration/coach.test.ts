@@ -9,6 +9,7 @@ import {
   remoteAnswersThisMonth,
 } from '@/services/coachStore';
 import { FakeCompletionClient } from '@/services/llm';
+import { usageThisMonth } from '@/services/coachUsage';
 import {
   ClaudeHostError,
   ClaudeUsageLimitError,
@@ -353,6 +354,222 @@ describe('askLeonidas', () => {
   });
 });
 
+describe('token usage log (MZY-764)', () => {
+  const counts = (n: number) => ({
+    inputTokens: n,
+    outputTokens: n * 2,
+    cacheReadTokens: n * 100,
+    cacheCreationTokens: n * 10,
+  });
+  const usageRows = (threadId: string) =>
+    query<Record<string, unknown>>(
+      `SELECT u.* FROM public.coach_usage u
+         JOIN public.coach_messages m ON m.id = u.message_id
+        WHERE m.thread_id = $1 ORDER BY u.created_at`,
+      [threadId],
+    );
+  const total = async (model: string) =>
+    (await usageThisMonth()).models.find((m) => m.model === model);
+  // The totals are the month's, shared with whatever else is in agon_test: compare before and after.
+  const clear = () =>
+    query(`DELETE FROM public.coach_usage WHERE model_id LIKE 'zz-%'`);
+  beforeEach(clear);
+  afterAll(clear);
+
+  it('stores the reported counts, the model and the outcome of an answer, and nothing from the text', async () => {
+    const client = new FakeCompletionClient(() => good, counts(3));
+    const r = await ask(
+      'zz-Usage stored?',
+      REMOTE,
+      deps({ responses: { [REMOTE]: client } }),
+    );
+    const { rows } = await usageRows(r.threadId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      model_provider: 'claude-cli',
+      model_id: 'zz-remote',
+      remote: true,
+      outcome: 'answered',
+      input_tokens: '3',
+      output_tokens: '6',
+      cache_read_tokens: '300',
+      cache_creation_tokens: '30',
+    });
+    // Numbers, ids and the outcome: no column can hold the question, an excerpt or the answer.
+    expect(JSON.stringify(rows[0])).not.toMatch(/zz-Usage|easy runs|zz-book/i);
+    expect(Object.keys(rows[0]!).sort()).toEqual(
+      [
+        'cache_creation_tokens',
+        'cache_read_tokens',
+        'created_at',
+        'duration_ms',
+        'id',
+        'input_tokens',
+        'message_id',
+        'model_id',
+        'model_provider',
+        'outcome',
+        'output_tokens',
+        'remote',
+      ].sort(),
+    );
+  });
+
+  it('stores a local answer flagged local, with the counts the local model reported', async () => {
+    const r = await ask(
+      'zz-Local usage',
+      LOCAL,
+      deps({
+        responses: { [LOCAL]: new FakeCompletionClient(() => good, counts(1)) },
+      }),
+    );
+    expect((await usageRows(r.threadId)).rows[0]).toMatchObject({
+      remote: false,
+      model_provider: 'ollama',
+      outcome: 'answered',
+    });
+  });
+
+  it('stores unknown (NULL), not zero, when the model reported nothing', async () => {
+    const r = await ask('zz-No counts', REMOTE, deps());
+    const row = (await usageRows(r.threadId)).rows[0]!;
+    expect(row).toMatchObject({ outcome: 'answered', input_tokens: null });
+    expect(row.output_tokens).toBeNull();
+  });
+
+  it('stores no counts for a failed answer, and does not count it as reported', async () => {
+    const failing = new FakeCompletionClient(() => {
+      throw new ClaudeUsageLimitError();
+    });
+    const err = await ask(
+      'zz-Fails',
+      REMOTE,
+      deps({ responses: { [REMOTE]: failing } }),
+    ).catch((e) => e);
+    const row = (await usageRows(err.threadId)).rows[0]!;
+    expect(row).toMatchObject({ outcome: 'failed', input_tokens: null });
+    const t = await total('zz-remote');
+    expect(t).toMatchObject({ answers: 1, counted: 0, inputTokens: 0 });
+  });
+
+  it('keeps the tokens of a reply our schema rejected: they were used', async () => {
+    const bad = new FakeCompletionClient(() => ({ nope: true }), counts(2));
+    const err = await ask(
+      'zz-Rejected shape',
+      REMOTE,
+      deps({ responses: { [REMOTE]: bad } }),
+    ).catch((e) => e);
+    expect(err.status).toBe(502);
+    expect((await usageRows(err.threadId)).rows[0]).toMatchObject({
+      outcome: 'failed',
+      input_tokens: '2',
+    });
+  });
+
+  it('records no usage when no model was called (nothing sourced)', async () => {
+    const r = await ask(
+      'zz-Nothing sourced',
+      REMOTE,
+      deps({ loaders: { vault: async () => [] } }),
+    );
+    expect((await usageRows(r.threadId)).rows).toHaveLength(0);
+  });
+
+  it('sums the month by model and keeps local apart from remote', async () => {
+    const run = (model: string, n: number | null, q: string) =>
+      ask(
+        q,
+        model,
+        deps({
+          responses: {
+            [model]: new FakeCompletionClient(
+              () => good,
+              n === null ? undefined : counts(n),
+            ),
+          },
+        }),
+      );
+    await run(REMOTE, 1, 'zz-Sum one');
+    await run(REMOTE, 4, 'zz-Sum two');
+    await run(REMOTE, null, 'zz-Sum three, nothing reported');
+    await run(LOCAL, 5, 'zz-Sum local');
+    expect(await total('zz-remote')).toMatchObject({
+      remote: true,
+      answers: 3,
+      counted: 2,
+      inputTokens: 5,
+      outputTokens: 10,
+      cacheReadTokens: 500,
+      cacheCreationTokens: 50,
+    });
+    expect(await total('zz-local')).toMatchObject({
+      remote: false,
+      answers: 1,
+      counted: 1,
+      inputTokens: 5,
+    });
+  });
+
+  it('counts only this month', async () => {
+    const r = await ask(
+      'zz-Last month',
+      REMOTE,
+      deps({
+        responses: {
+          [REMOTE]: new FakeCompletionClient(() => good, counts(9)),
+        },
+      }),
+    );
+    await query(
+      `UPDATE public.coach_usage SET created_at = date_trunc('month', now()) - interval '1 day'
+        WHERE message_id IN (SELECT id FROM public.coach_messages WHERE thread_id = $1)`,
+      [r.threadId],
+    );
+    expect(await total('zz-remote')).toBeUndefined();
+  });
+
+  it('keeps the numbers when the thread is deleted', async () => {
+    const r = await ask(
+      'zz-Delete me',
+      REMOTE,
+      deps({
+        responses: {
+          [REMOTE]: new FakeCompletionClient(() => good, counts(7)),
+        },
+      }),
+    );
+    await deleteThread(r.threadId);
+    expect(await total('zz-remote')).toMatchObject({
+      answers: 1,
+      inputTokens: 7,
+    });
+  });
+
+  it('does not let a usage-write failure lose the answer', async () => {
+    // A model id longer than nothing is fine; force the failure with a rejecting outcome-less check instead:
+    // drop the constraint's column by renaming it for the duration of the call.
+    await query(
+      `ALTER TABLE public.coach_usage RENAME COLUMN input_tokens TO input_tokens_x`,
+    );
+    try {
+      const r = await ask(
+        'zz-Usage write fails',
+        REMOTE,
+        deps({
+          responses: {
+            [REMOTE]: new FakeCompletionClient(() => good, counts(1)),
+          },
+        }),
+      );
+      expect(r.messages.at(-1)).toMatchObject({ outcome: 'answered' });
+    } finally {
+      await query(
+        `ALTER TABLE public.coach_usage RENAME COLUMN input_tokens_x TO input_tokens`,
+      );
+    }
+  });
+});
+
 describe('thread storage', () => {
   it('closes a reply that stayed pending past the limit as failed', async () => {
     const r = await ask('zz-Stale pending', LOCAL, deps());
@@ -382,7 +599,7 @@ describe('thread storage', () => {
   it('is invisible to the read-only roles', async () => {
     const { rows } = await query<{ role: string; t: string; ok: boolean }>(
       `SELECT r.rolname AS role, t.name AS t, has_table_privilege(r.rolname, 'public.' || t.name, 'SELECT') AS ok
-         FROM pg_roles r CROSS JOIN (VALUES ('coach_threads'), ('coach_messages')) AS t(name)
+         FROM pg_roles r CROSS JOIN (VALUES ('coach_threads'), ('coach_messages'), ('coach_usage')) AS t(name)
         WHERE r.rolname IN ('mcp_reader', 'dbt_writer', 'lightdash_reader')`,
     );
     expect(rows.length).toBeGreaterThan(0);
