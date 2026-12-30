@@ -36,10 +36,23 @@ function loadExtent(): Promise<Extent> {
 
 type View = 'checking' | 'map' | 'flat';
 
+/**
+ * Said under the flat line when the map was expected and failed (WebGL missing, the style or
+ * tiles unreadable). Not shown for the expected fallbacks: outside the extract, no tiles installed.
+ */
+export function MapUnavailable({ reason }: { reason: string }) {
+  return (
+    <p className="muted small" data-testid="map-unavailable">
+      Map unavailable: {reason}
+    </p>
+  );
+}
+
 export function RouteMap({ lat, lng }: { lat: (number | null)[]; lng: (number | null)[] }) {
   const points = useMemo(() => validPoints(lat, lng), [lat, lng]);
   const [view, setView] = useState<View>('checking');
   const [extent, setExtent] = useState<Extent | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -53,7 +66,18 @@ export function RouteMap({ lat, lng }: { lat: (number | null)[]; lng: (number | 
     };
   }, [points]);
 
-  if (view === 'flat') return <RunRoute lat={lat} lng={lng} />;
+  if (view === 'flat') {
+    return (
+      <>
+        <RunRoute lat={lat} lng={lng} />
+        {failure && <MapUnavailable reason={failure} />}
+      </>
+    );
+  }
   if (view === 'checking' || !extent?.bounds) return <div className="route-map" aria-busy="true" />;
-  return <RouteMapCanvas points={points} extent={extent.bounds} onFail={() => setView('flat')} />;
+  return <RouteMapCanvas points={points} extent={extent.bounds} onFail={(reason) => {
+        console.warn('route map failed', reason);
+        setFailure(reason);
+        setView('flat');
+      }} />;
 }

@@ -38,7 +38,8 @@ export default function RouteMapCanvas({
 }: {
   points: LngLat[];
   extent: Bounds;
-  onFail: () => void;
+  /** Why the map cannot be shown: the page says so under the flat line. */
+  onFail: (reason: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -74,9 +75,9 @@ export default function RouteMapCanvas({
         renderWorldCopies: false,
         attributionControl: { compact: false },
       });
-    } catch {
+    } catch (err) {
       // No WebGL, or the library failed to start: the flat line takes over.
-      failRef.current();
+      failRef.current(`could not start (${err instanceof Error ? err.message : String(err)})`.slice(0, 160));
       return;
     }
     mapRef.current = map;
@@ -90,7 +91,8 @@ export default function RouteMapCanvas({
     // Before the first paint an error means the style or the tiles cannot be read:
     // fall back rather than show a blank box. After it, a missed tile is not fatal.
     map.on('error', (e) => {
-      if (!loaded && isFatalMapError(`${e.error?.message ?? ''} ${(e.error as { url?: string } | undefined)?.url ?? ''}`)) failRef.current();
+      const message = `${e.error?.message ?? ''} ${(e.error as { url?: string } | undefined)?.url ?? ''}`.trim();
+      if (!loaded && isFatalMapError(message)) failRef.current((message || 'unknown error').slice(0, 160));
     });
 
     return () => {
