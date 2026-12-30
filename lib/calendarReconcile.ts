@@ -332,7 +332,9 @@ export function reconcileSession(
 
   // Nothing usable (or unparseable) for date/time — never guess at the
   // athlete's calendar there; content edits are independent and still stand.
-  const split = event.dateTime ? wallClockFor(event.dateTime, session.timeZone) : null;
+  const split = event.dateTime
+    ? wallClockFor(event.dateTime, session.timeZone)
+    : null;
   if (!split) return withContent(null, null, []);
 
   // Where Agon left it is not a move, even if today's default slot differs

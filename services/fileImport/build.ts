@@ -130,7 +130,10 @@ export function buildRun(
   }
 
   const startedAtISO = new Date(metrics.startTimeMs).toISOString();
-  const date = athleteLocalParts(startedAtISO, getAthleteProfile().timeZone).date;
+  const date = athleteLocalParts(
+    startedAtISO,
+    getAthleteProfile().timeZone,
+  ).date;
   const { block, week } = computeBlockWeek(date);
   const distanceKm = round(metrics.distanceM / 1000, 3);
 

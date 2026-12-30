@@ -1,7 +1,19 @@
 import type { PoolClient } from 'pg';
 import { withTransaction } from '../db';
-import { clampHlc, formatHlc, isHlc, parseHlc, tickHlc, type Hlc } from '@/lib/sync/hlc';
-import { mergeRow, type FieldStamps, type FieldWrite, type Origin } from '@/lib/sync/mergeField';
+import {
+  clampHlc,
+  formatHlc,
+  isHlc,
+  parseHlc,
+  tickHlc,
+  type Hlc,
+} from '@/lib/sync/hlc';
+import {
+  mergeRow,
+  type FieldStamps,
+  type FieldWrite,
+  type Origin,
+} from '@/lib/sync/mergeField';
 import { isSyncTable, syncTable, type SyncTableName } from '@/lib/sync/schema';
 
 // The server's write path for replicated tables (MZY-206). Every field-level
@@ -50,7 +62,14 @@ export interface ApplyOptions {
 }
 
 const DEFAULT_MAX_DRIFT_MS = 10 * 60_000;
-const BOOKKEEPING = new Set(['id', 'created_at', 'updated_at', 'sync_seq', 'field_hlc', 'edit_origin']);
+const BOOKKEEPING = new Set([
+  'id',
+  'created_at',
+  'updated_at',
+  'sync_seq',
+  'field_hlc',
+  'edit_origin',
+]);
 
 interface PreparedRow {
   table: SyncTableName;
@@ -65,16 +84,24 @@ function prepare(
 ): PreparedRow[] {
   const rows = new Map<string, PreparedRow>();
   mutations.forEach((m, index) => {
-    const reject = (error: string) => (results[index] = { status: 'rejected', error });
-    if (!isSyncTable(m.table)) return reject(`table "${m.table}" is not replicated`);
+    const reject = (error: string) =>
+      (results[index] = { status: 'rejected', error });
+    if (!isSyncTable(m.table))
+      return reject(`table "${m.table}" is not replicated`);
     const spec = syncTable(m.table);
-    if (!spec.pushable && !opts.serverWriter) return reject(`table "${m.table}" is read-only for devices`);
+    if (!spec.pushable && !opts.serverWriter)
+      return reject(`table "${m.table}" is read-only for devices`);
     const schema = spec.fields[m.field];
-    if (!schema || BOOKKEEPING.has(m.field)) return reject(`field "${m.table}.${m.field}" is not syncable`);
+    if (!schema || BOOKKEEPING.has(m.field))
+      return reject(`field "${m.table}.${m.field}" is not syncable`);
     const parsed = schema.safeParse(m.value);
-    if (!parsed.success) return reject(`invalid value for ${m.table}.${m.field}: ${parsed.error.issues[0]?.message}`);
+    if (!parsed.success)
+      return reject(
+        `invalid value for ${m.table}.${m.field}: ${parsed.error.issues[0]?.message}`,
+      );
     if (!isHlc(m.hlc)) return reject('invalid hlc');
-    if (m.origin !== 'human' && m.origin !== 'machine') return reject('invalid origin');
+    if (m.origin !== 'human' && m.origin !== 'machine')
+      return reject('invalid origin');
 
     const key = `${m.table}:${m.id}`;
     const row = rows.get(key) ?? { table: m.table, id: m.id, writes: [] };
@@ -82,7 +109,10 @@ function prepare(
       index,
       field: m.field,
       value: parsed.data,
-      stamp: { hlc: clampHlc(m.hlc, opts.nowMs, opts.maxDriftMs), origin: m.origin },
+      stamp: {
+        hlc: clampHlc(m.hlc, opts.nowMs, opts.maxDriftMs),
+        origin: m.origin,
+      },
     });
     rows.set(key, row);
   });
@@ -103,7 +133,10 @@ function lastValues(writes: FieldWrite[]): Record<string, unknown> {
   return out;
 }
 
-async function hasUpdatedAt(client: PoolClient, table: string): Promise<boolean> {
+async function hasUpdatedAt(
+  client: PoolClient,
+  table: string,
+): Promise<boolean> {
   const { rows } = await client.query(
     `SELECT 1 FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = $1 AND column_name = 'updated_at'`,
@@ -134,26 +167,38 @@ async function updateRow(
   sets.push(`field_hlc = $${fields.length + 2}`);
   sets.push(`edit_origin = $${fields.length + 3}`);
   if (await hasUpdatedAt(client, row.table)) sets.push('updated_at = now()');
-  const lastOrigin = row.writes.filter((w) => w.field in merged.apply).at(-1)!.stamp.origin;
+  const lastOrigin = row.writes.filter((w) => w.field in merged.apply).at(-1)!
+    .stamp.origin;
   await client.query(
     `UPDATE public.${quoteIdent(row.table)} SET ${sets.join(', ')} WHERE id = $1`,
-    [id, ...fields.map((f) => merged.apply[f]), JSON.stringify(merged.stamps), lastOrigin],
+    [
+      id,
+      ...fields.map((f) => merged.apply[f]),
+      JSON.stringify(merged.stamps),
+      lastOrigin,
+    ],
   );
 }
 
 function quoteIdent(name: string): string {
-  if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error(`bad identifier ${name}`);
+  if (!/^[a-z_][a-z0-9_]*$/.test(name))
+    throw new Error(`bad identifier ${name}`);
   return `"${name}"`;
 }
 
-async function applyRow(client: PoolClient, row: PreparedRow, results: MutationResult[]): Promise<void> {
+async function applyRow(
+  client: PoolClient,
+  row: PreparedRow,
+  results: MutationResult[],
+): Promise<void> {
   const spec = syncTable(row.table);
   const id = await resolveAlias(client, row.id);
   const aliased = id !== row.id ? id : undefined;
 
   // FK values pointing at replicated rows may themselves be aliases.
   for (const w of row.writes) {
-    if (w.field in spec.refs && typeof w.value === 'string') w.value = await resolveAlias(client, w.value);
+    if (w.field in spec.refs && typeof w.value === 'string')
+      w.value = await resolveAlias(client, w.value);
   }
 
   const table = quoteIdent(row.table);
@@ -162,21 +207,35 @@ async function applyRow(client: PoolClient, row: PreparedRow, results: MutationR
     [id],
   );
   if (existing.rows[0]) {
-    await updateRow(client, row, id, existing.rows[0].field_hlc, results, aliased);
+    await updateRow(
+      client,
+      row,
+      id,
+      existing.rows[0].field_hlc,
+      results,
+      aliased,
+    );
     return;
   }
 
   const values = lastValues(row.writes);
-  const missing = spec.required.filter((f) => values[f] === undefined || values[f] === null);
+  const missing = spec.required.filter(
+    (f) => values[f] === undefined || values[f] === null,
+  );
   if (missing.length > 0) {
     for (const w of row.writes) {
-      results[w.index] = { status: 'rejected', error: `row ${row.id} does not exist; creating it needs ${missing.join(', ')}` };
+      results[w.index] = {
+        status: 'rejected',
+        error: `row ${row.id} does not exist; creating it needs ${missing.join(', ')}`,
+      };
     }
     return;
   }
 
   if (spec.naturalKey) {
-    const conds = spec.naturalKey.map((f, i) => `${quoteIdent(f)} = $${i + 1}`).join(' AND ');
+    const conds = spec.naturalKey
+      .map((f, i) => `${quoteIdent(f)} = $${i + 1}`)
+      .join(' AND ');
     const found = await client.query<{ id: string; field_hlc: FieldStamps }>(
       `SELECT id, field_hlc FROM public.${table} WHERE ${conds} FOR UPDATE`,
       spec.naturalKey.map((f) => values[f]),
@@ -188,15 +247,30 @@ async function applyRow(client: PoolClient, row: PreparedRow, results: MutationR
          ON CONFLICT (alias_id) DO NOTHING`,
         [row.id, row.table, match.id],
       );
-      await updateRow(client, row, match.id, match.field_hlc, results, match.id);
+      await updateRow(
+        client,
+        row,
+        match.id,
+        match.field_hlc,
+        results,
+        match.id,
+      );
       return;
     }
   }
 
   const merged = mergeRow({}, row.writes);
   const fields = Object.keys(merged.apply);
-  const firstWall = Math.min(...row.writes.map((w) => parseHlc(w.stamp.hlc).wall));
-  const cols = ['id', ...fields.map(quoteIdent), 'field_hlc', 'edit_origin', 'created_at'];
+  const firstWall = Math.min(
+    ...row.writes.map((w) => parseHlc(w.stamp.hlc).wall),
+  );
+  const cols = [
+    'id',
+    ...fields.map(quoteIdent),
+    'field_hlc',
+    'edit_origin',
+    'created_at',
+  ];
   const params = [
     id,
     ...fields.map((f) => merged.apply[f]),
@@ -228,7 +302,9 @@ export async function applyMutations(
   if (rows.length === 0) return results;
 
   await withTransaction(async (client) => {
-    await client.query("SELECT pg_advisory_xact_lock(hashtext('agon.sync_seq'))");
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtext('agon.sync_seq'))",
+    );
     await client.query("SELECT set_config('agon.sync_apply', 'on', true)");
     for (const [n, row] of rows.entries()) {
       await client.query(`SAVEPOINT row_${n}`);
@@ -238,7 +314,8 @@ export async function applyMutations(
       } catch (err) {
         await client.query(`ROLLBACK TO SAVEPOINT row_${n}`);
         const error = err instanceof Error ? err.message : String(err);
-        for (const w of row.writes) results[w.index] = { status: 'rejected', error };
+        for (const w of row.writes)
+          results[w.index] = { status: 'rejected', error };
       }
     }
   });

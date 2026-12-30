@@ -65,7 +65,10 @@ export function RacePredictionsTable({
           <div className="pred-dist">
             <span className="pred-label">{p.label}</span>
             {p.extrapolated && (
-              <span className="pred-tag" title="Extrapolated beyond the longest real effort">
+              <span
+                className="pred-tag"
+                title="Extrapolated beyond the longest real effort"
+              >
                 extrapolated
               </span>
             )}
@@ -82,7 +85,10 @@ export function RacePredictionsTable({
             <div className="pred-pace">{fmtPace(p.predictedPaceSPerKm)}</div>
             <div className="pred-band">
               {fmtTime(p.lowS)} – {fmtTime(p.highS)}
-              <span className="pred-band-pct"> (±{(p.bandPct * 100).toFixed(0)}%)</span>
+              <span className="pred-band-pct">
+                {' '}
+                (±{(p.bandPct * 100).toFixed(0)}%)
+              </span>
             </div>
 
             <VerifiedLine prediction={p} />
@@ -96,9 +102,7 @@ export function RacePredictionsTable({
 function VerifiedLine({ prediction: p }: { prediction: RacePrediction }) {
   if (!p.verified) {
     return (
-      <div className="pred-verified pred-verified-none">
-        No verified PR yet
-      </div>
+      <div className="pred-verified pred-verified-none">No verified PR yet</div>
     );
   }
 
@@ -129,7 +133,10 @@ function VerifiedLine({ prediction: p }: { prediction: RacePrediction }) {
   return (
     <div className="pred-verified">
       {p.verified.prRunId ? (
-        <Link href={`/runs/${p.verified.prRunId}`} className="pred-verified-link">
+        <Link
+          href={`/runs/${p.verified.prRunId}`}
+          className="pred-verified-link"
+        >
           {content}
         </Link>
       ) : (

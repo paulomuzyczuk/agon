@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import type { VaultExcerpt } from './ask';
-import { citedPagesSchema, unsupportedNumbers, validSources, type ChatTurn } from './coach';
+import {
+  citedPagesSchema,
+  unsupportedNumbers,
+  validSources,
+  type ChatTurn,
+} from './coach';
 
 // Diet proposals from Leonidas (MZY-662): change one nutrition goal, or swap or add a
 // food in one of the usual meals. Same contract as the plan proposals (lib/coachProposal.ts):
@@ -87,7 +92,13 @@ export interface StoredGoalProposal {
 export interface StoredMealProposal {
   kind: 'meal_item';
   action: 'swap' | 'add';
-  item: { ref: string; itemId: string; templateId: string; templateName: string; slot: string };
+  item: {
+    ref: string;
+    itemId: string;
+    templateId: string;
+    templateName: string;
+    slot: string;
+  };
   /** The food and quantity replaced; null for an add. */
   from: { foodId: string; foodName: string; quantity: number } | null;
   to: { foodId: string; foodName: string; quantity: number };
@@ -96,8 +107,12 @@ export interface StoredMealProposal {
   conflict: string | null;
 }
 
-export type DietVerdict<T> = { ok: true; proposal: T } | { ok: false; reason: string };
-const reject = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
+export type DietVerdict<T> =
+  { ok: true; proposal: T } | { ok: false; reason: string };
+const reject = (reason: string): { ok: false; reason: string } => ({
+  ok: false,
+  reason,
+});
 
 // Diet data is sent only for a question about food, so a remote model never receives it
 // otherwise. Deliberately broad: a miss costs one rephrase, a false hit costs privacy.
@@ -105,16 +120,19 @@ const DIET_WORDS =
   /\b(eat|eating|ate|diet|food|foods|meal|meals|kcal|calorie|calories|protein|carb|carbs|carbohydrate|carbohydrates|fat|fats|nutrition|nutritional|supplement|supplements|creatine|water|hydrat\w*|breakfast|lunch|dinner|snack|snacks|weight|vitamin|vitamins|zinc|macro|macros|intake|appetite|fuel|fuelling|fueling)\b/i;
 
 export function wantsDiet(question: string, history: ChatTurn[]): boolean {
-  const lastAsked = [...history].reverse().find((t) => t.role === 'user')?.content ?? '';
+  const lastAsked =
+    [...history].reverse().find((t) => t.role === 'user')?.content ?? '';
   return DIET_WORDS.test(question) || DIET_WORDS.test(lastAsked);
 }
 
 const lower = (s: string) => s.trim().toLowerCase();
-const mentions = (text: string, name: string) => name.trim().length >= 3 && lower(text).includes(lower(name));
+const mentions = (text: string, name: string) =>
+  name.trim().length >= 3 && lower(text).includes(lower(name));
 
 /** Goals that are not water, energy or macros: supplement-like targets. */
 const CORE_GOAL = /^(water|kcal|protein|carb|fat)/;
-export const isSupplementGoal = (goalKey: string): boolean => !CORE_GOAL.test(goalKey);
+export const isSupplementGoal = (goalKey: string): boolean =>
+  !CORE_GOAL.test(goalKey);
 
 /** The records a text mentions, grouped. */
 function touched(text: string, h: HealthRecords) {
@@ -130,14 +148,19 @@ function touched(text: string, h: HealthRecords) {
  * names an allergy, condition or medication on record triggers it; so does any change to a
  * supplement-like goal while a medication or condition is on record.
  */
-export function healthNote(text: string, h: HealthRecords, supplementGoal = false): string | null {
+export function healthNote(
+  text: string,
+  h: HealthRecords,
+  supplementGoal = false,
+): string | null {
   const t = touched(text, h);
   const named = [
     ...t.allergies.map((n) => `allergy: ${n}`),
     ...t.conditions.map((n) => `condition: ${n}`),
     ...t.medications.map((n) => `medication: ${n}`),
   ];
-  const interacts = supplementGoal && (h.medications.length > 0 || h.conditions.length > 0);
+  const interacts =
+    supplementGoal && (h.medications.length > 0 || h.conditions.length > 0);
   if (named.length === 0 && !interacts) return null;
   const what = named.length
     ? `This touches your health records (${named.join('; ')}).`
@@ -159,14 +182,21 @@ function checkEvidence(
   a: DietValidateArgs,
 ): { ok: true; sources: string[] } | { ok: false; reason: string } {
   const sources = validSources(cited, a.excerptsSent);
-  if (sources.length === 0) return reject('it cites no vault page that was sent');
+  if (sources.length === 0)
+    return reject('it cites no vault page that was sent');
   const bad = unsupportedNumbers(written, a.supportingTexts);
-  if (bad.length > 0) return reject(`it uses numbers that are not in the data or the vault pages (${bad.join(', ')})`);
+  if (bad.length > 0)
+    return reject(
+      `it uses numbers that are not in the data or the vault pages (${bad.join(', ')})`,
+    );
   return { ok: true, sources };
 }
 
 /** The other end of a _min/_max pair, when both are goals. */
-function partnerOf(goalKey: string, goals: GoalTarget[]): GoalTarget | undefined {
+function partnerOf(
+  goalKey: string,
+  goals: GoalTarget[],
+): GoalTarget | undefined {
   const partner = goalKey.endsWith('_min')
     ? `${goalKey.slice(0, -4)}_max`
     : goalKey.endsWith('_max')
@@ -175,9 +205,14 @@ function partnerOf(goalKey: string, goals: GoalTarget[]): GoalTarget | undefined
   return partner ? goals.find((g) => g.goalKey === partner) : undefined;
 }
 
-function checkGoalValue(draft: GoalProposalDraft, goal: GoalTarget, goals: GoalTarget[]): string | null {
+function checkGoalValue(
+  draft: GoalProposalDraft,
+  goal: GoalTarget,
+  goals: GoalTarget[],
+): string | null {
   if (draft.value === goal.value) return 'it changes nothing';
-  if (goal.value <= 0) return `${goal.goalKey} is zero, so a relative step cannot be checked`;
+  if (goal.value <= 0)
+    return `${goal.goalKey} is zero, so a relative step cannot be checked`;
   if (Math.abs(draft.value - goal.value) / goal.value > GOAL_STEP_MAX)
     return `a goal moves by at most ${Math.round(GOAL_STEP_MAX * 100)} percent in one proposal`;
   const partner = partnerOf(draft.goalKey, goals);
@@ -188,12 +223,20 @@ function checkGoalValue(draft: GoalProposalDraft, goal: GoalTarget, goals: GoalT
   return null;
 }
 
-export function validateGoalProposal(draft: GoalProposalDraft, a: DietValidateArgs): DietVerdict<StoredGoalProposal> {
+export function validateGoalProposal(
+  draft: GoalProposalDraft,
+  a: DietValidateArgs,
+): DietVerdict<StoredGoalProposal> {
   const goal = a.targets.goals.find((g) => g.goalKey === draft.goalKey);
-  if (!goal) return reject(`goal ${draft.goalKey} is not in the goals it was shown`);
+  if (!goal)
+    return reject(`goal ${draft.goalKey} is not in the goals it was shown`);
   const bad = checkGoalValue(draft, goal, a.targets.goals);
   if (bad) return reject(bad);
-  const evidence = checkEvidence(draft.sources, `${draft.value} ${draft.reason}`, a);
+  const evidence = checkEvidence(
+    draft.sources,
+    `${draft.value} ${draft.reason}`,
+    a,
+  );
   if (!evidence.ok) return reject(evidence.reason);
   return {
     ok: true,
@@ -205,7 +248,11 @@ export function validateGoalProposal(draft: GoalProposalDraft, a: DietValidateAr
       to: draft.value,
       reason: draft.reason,
       sources: evidence.sources,
-      conflict: healthNote(`${draft.goalKey} ${draft.reason}`, a.targets.health, isSupplementGoal(goal.goalKey)),
+      conflict: healthNote(
+        `${draft.goalKey} ${draft.reason}`,
+        a.targets.health,
+        isSupplementGoal(goal.goalKey),
+      ),
     },
   };
 }
@@ -218,19 +265,41 @@ function pickFood(
 ): { ok: true; food: CatalogFood } | { ok: false; reason: string } {
   const food = t.foods.find((f) => lower(f.name) === lower(draft.food));
   if (!food) return reject(`food '${draft.food}' is not in the food catalog`);
-  if (draft.action === 'swap' && food.id === item.foodId && draft.quantity === item.quantity) return reject('it changes nothing');
-  if (draft.action === 'add' && t.items.some((i) => i.templateId === item.templateId && i.slot === item.slot && i.foodId === food.id))
+  if (
+    draft.action === 'swap' &&
+    food.id === item.foodId &&
+    draft.quantity === item.quantity
+  )
+    return reject('it changes nothing');
+  if (
+    draft.action === 'add' &&
+    t.items.some(
+      (i) =>
+        i.templateId === item.templateId &&
+        i.slot === item.slot &&
+        i.foodId === food.id,
+    )
+  )
     return reject(`${food.name} is already in that meal`);
-  if (t.health.allergies.some((n) => mentions(food.name, n))) return reject(`${food.name} matches an allergy on your health records`);
+  if (t.health.allergies.some((n) => mentions(food.name, n)))
+    return reject(`${food.name} matches an allergy on your health records`);
   return { ok: true, food };
 }
 
-export function validateMealProposal(draft: MealProposalDraft, a: DietValidateArgs): DietVerdict<StoredMealProposal> {
+export function validateMealProposal(
+  draft: MealProposalDraft,
+  a: DietValidateArgs,
+): DietVerdict<StoredMealProposal> {
   const item = a.targets.items.find((i) => i.ref === draft.item);
-  if (!item) return reject(`item ${draft.item} is not in the meals it was shown`);
+  if (!item)
+    return reject(`item ${draft.item} is not in the meals it was shown`);
   const picked = pickFood(draft, item, a.targets);
   if (!picked.ok) return reject(picked.reason);
-  const evidence = checkEvidence(draft.sources, `${draft.quantity} ${draft.reason}`, a);
+  const evidence = checkEvidence(
+    draft.sources,
+    `${draft.quantity} ${draft.reason}`,
+    a,
+  );
   if (!evidence.ok) return reject(evidence.reason);
   const { food } = picked;
   return {
@@ -238,12 +307,28 @@ export function validateMealProposal(draft: MealProposalDraft, a: DietValidateAr
     proposal: {
       kind: 'meal_item',
       action: draft.action,
-      item: { ref: item.ref, itemId: item.itemId, templateId: item.templateId, templateName: item.templateName, slot: item.slot },
-      from: draft.action === 'swap' ? { foodId: item.foodId, foodName: item.foodName, quantity: item.quantity } : null,
+      item: {
+        ref: item.ref,
+        itemId: item.itemId,
+        templateId: item.templateId,
+        templateName: item.templateName,
+        slot: item.slot,
+      },
+      from:
+        draft.action === 'swap'
+          ? {
+              foodId: item.foodId,
+              foodName: item.foodName,
+              quantity: item.quantity,
+            }
+          : null,
       to: { foodId: food.id, foodName: food.name, quantity: draft.quantity },
       reason: draft.reason,
       sources: evidence.sources,
-      conflict: healthNote(`${item.foodName} ${draft.reason}`, a.targets.health),
+      conflict: healthNote(
+        `${item.foodName} ${draft.reason}`,
+        a.targets.health,
+      ),
     },
   };
 }

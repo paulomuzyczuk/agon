@@ -15,8 +15,16 @@ import { athleteLocalToUtcISO } from '@/lib/time';
 // Goal-race rules (MZY-670). Pure: fictional-free, the dates are the real races but
 // carry no personal data. 2027-03-28 is the Europe DST change.
 
-const JEREZ: RaceTiming = { date: '2027-04-18', startTime: '08:00', timeZone: 'Europe/Madrid' };
-const SERGIPE: RaceTiming = { date: '2027-08-21', startTime: '23:30', timeZone: 'America/Maceio' };
+const JEREZ: RaceTiming = {
+  date: '2027-04-18',
+  startTime: '08:00',
+  timeZone: 'Europe/Madrid',
+};
+const SERGIPE: RaceTiming = {
+  date: '2027-08-21',
+  startTime: '23:30',
+  timeZone: 'America/Maceio',
+};
 
 describe('raceStartInstant', () => {
   it('reads a 23:30 start at UTC-3 as 02:30Z the next day', () => {
@@ -28,8 +36,12 @@ describe('raceStartInstant', () => {
   });
 
   it('names the zone and the value in the error', () => {
-    expect(() => raceStartInstant({ ...JEREZ, timeZone: 'Mars/Olympus' })).toThrow(/Mars\/Olympus/);
-    expect(() => raceStartInstant({ ...JEREZ, startTime: '8am' })).toThrow(/8am/);
+    expect(() =>
+      raceStartInstant({ ...JEREZ, timeZone: 'Mars/Olympus' }),
+    ).toThrow(/Mars\/Olympus/);
+    expect(() => raceStartInstant({ ...JEREZ, startTime: '8am' })).toThrow(
+      /8am/,
+    );
   });
 });
 
@@ -68,14 +80,25 @@ describe('countdown', () => {
   });
 
   it('measures the real time to the gun across the DST change: 47 h, not 48', () => {
-    const race: RaceTiming = { date: '2027-03-29', startTime: '08:00', timeZone: 'Europe/Madrid' };
+    const race: RaceTiming = {
+      date: '2027-03-29',
+      startTime: '08:00',
+      timeZone: 'Europe/Madrid',
+    };
     // 2027-03-27 08:00 in Madrid is CET (UTC+1) = 07:00Z; the start is 06:00Z two local days later.
     const now = new Date('2027-03-27T07:00:00Z');
-    expect(countdown('2027-03-27', now, race)).toEqual({ daysToGo: 2, msToStart: 47 * 3_600_000 });
+    expect(countdown('2027-03-27', now, race)).toEqual({
+      daysToGo: 2,
+      msToStart: 47 * 3_600_000,
+    });
   });
 
   it('goes negative once the race has started', () => {
-    const c = countdown('2027-08-22', new Date('2027-08-22T03:30:00Z'), SERGIPE);
+    const c = countdown(
+      '2027-08-22',
+      new Date('2027-08-22T03:30:00Z'),
+      SERGIPE,
+    );
     expect(c.msToStart).toBe(-3_600_000);
   });
 });
@@ -92,7 +115,11 @@ describe('loading window and race morning', () => {
   it('puts the marathon meals at 04:00, 06:00 and 07:00 in Jerez', () => {
     const t = raceMorningTimetable(JEREZ);
     expect(t.map((m) => m.localTime)).toEqual(['04:00', '06:00', '07:00']);
-    expect(t.map((m) => m.localDate)).toEqual(['2027-04-18', '2027-04-18', '2027-04-18']);
+    expect(t.map((m) => m.localDate)).toEqual([
+      '2027-04-18',
+      '2027-04-18',
+      '2027-04-18',
+    ]);
     expect(t.map((m) => m.carbsGPerKg)).toEqual([2, 1, 0.5]);
   });
 
@@ -105,7 +132,10 @@ describe('loading window and race morning', () => {
 
 describe('weigh-in exclusion', () => {
   it('covers the first loading day through three days after the race', () => {
-    expect(weighInExclusionWindow(JEREZ)).toEqual({ from: '2027-04-15', to: '2027-04-21' });
+    expect(weighInExclusionWindow(JEREZ)).toEqual({
+      from: '2027-04-15',
+      to: '2027-04-21',
+    });
   });
 
   it('excludes inside the window, keeps the edges outside it', () => {
@@ -120,8 +150,12 @@ describe('weigh-in exclusion', () => {
 
 describe('the calendar and the race agree on the instant', () => {
   it('an event written as 23:30 in the race zone is the same instant as the race start', () => {
-    expect(athleteLocalToUtcISO('2027-08-21T23:30:00', 'America/Maceio')).toBe(raceStartInstant(SERGIPE));
+    expect(athleteLocalToUtcISO('2027-08-21T23:30:00', 'America/Maceio')).toBe(
+      raceStartInstant(SERGIPE),
+    );
     // The old behaviour: the same wall clock in Berlin is five hours earlier in Sergipe.
-    expect(athleteLocalToUtcISO('2027-08-21T23:30:00', 'Europe/Berlin')).not.toBe(raceStartInstant(SERGIPE));
+    expect(
+      athleteLocalToUtcISO('2027-08-21T23:30:00', 'Europe/Berlin'),
+    ).not.toBe(raceStartInstant(SERGIPE));
   });
 });

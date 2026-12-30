@@ -82,7 +82,9 @@ export default function HealthPage() {
           ← Agon
         </Link>
         <h1>General health</h1>
-        <p className="sub">Test results, routines, meds, injuries, illness &amp; more</p>
+        <p className="sub">
+          Test results, routines, meds, injuries, illness &amp; more
+        </p>
       </header>
 
       {state.kind === 'loading' && <p className="muted">Loading…</p>}

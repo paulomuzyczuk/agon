@@ -30,7 +30,10 @@ export interface VerifiedSession {
 function base64url(bytes: Uint8Array): string {
   let binary = '';
   for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(binary)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
 function base64urlToBytes(s: string): Uint8Array {
@@ -122,7 +125,10 @@ export async function verifySessionCookie(
 }
 
 async function sha256(input: string): Promise<Uint8Array> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(input),
+  );
   return new Uint8Array(digest);
 }
 
@@ -132,7 +138,10 @@ async function sha256(input: string): Promise<Uint8Array> {
  * comparison never leaks the raw input length, then compared byte-by-byte
  * without short-circuiting. Empty inputs never authenticate.
  */
-export async function verifyLoginSecret(provided: string, expected: string): Promise<boolean> {
+export async function verifyLoginSecret(
+  provided: string,
+  expected: string,
+): Promise<boolean> {
   if (!provided || !expected) return false;
   const [a, b] = await Promise.all([sha256(provided), sha256(expected)]);
   let diff = 0;
@@ -141,7 +150,10 @@ export async function verifyLoginSecret(provided: string, expected: string): Pro
 }
 
 /** Constant-time-ish CSRF token compare (same digest trick as verifyLoginSecret). */
-export async function verifyCsrf(session: VerifiedSession, submitted: string | null): Promise<boolean> {
+export async function verifyCsrf(
+  session: VerifiedSession,
+  submitted: string | null,
+): Promise<boolean> {
   if (!submitted) return false;
   return verifyLoginSecret(submitted, session.payload.csrf);
 }

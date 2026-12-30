@@ -80,7 +80,9 @@ export function parseLabCsv(content: string): LabCsvRow[] {
       sourceFile,
     ] = cells;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date!)) {
-      throw new Error(`parseLabCsv: row ${index + 2} date "${date}" is not YYYY-MM-DD`);
+      throw new Error(
+        `parseLabCsv: row ${index + 2} date "${date}" is not YYYY-MM-DD`,
+      );
     }
     if (!panelType) {
       throw new Error(`parseLabCsv: row ${index + 2} missing panel_type`);
@@ -92,7 +94,9 @@ export function parseLabCsv(content: string): LabCsvRow[] {
       if (!cell) return null;
       const parsed = Number(cell);
       if (!Number.isFinite(parsed)) {
-        throw new Error(`parseLabCsv: row ${index + 2} has non-numeric ${field} "${cell}"`);
+        throw new Error(
+          `parseLabCsv: row ${index + 2} has non-numeric ${field} "${cell}"`,
+        );
       }
       return parsed;
     };
@@ -103,7 +107,10 @@ export function parseLabCsv(content: string): LabCsvRow[] {
       );
     }
     const parsedConfidence = num(confidence, 'confidence');
-    if (parsedConfidence != null && (parsedConfidence < 0 || parsedConfidence > 1)) {
+    if (
+      parsedConfidence != null &&
+      (parsedConfidence < 0 || parsedConfidence > 1)
+    ) {
       throw new Error(
         `parseLabCsv: row ${index + 2} confidence ${parsedConfidence} outside [0, 1]`,
       );
@@ -126,8 +133,13 @@ export function parseLabCsv(content: string): LabCsvRow[] {
 }
 
 /** Rows whose extraction confidence the athlete should double-check before trusting the figure. */
-export function rowsNeedingReview(rows: LabCsvRow[], threshold: number): LabCsvRow[] {
-  return rows.filter((row) => row.confidence != null && row.confidence < threshold);
+export function rowsNeedingReview(
+  rows: LabCsvRow[],
+  threshold: number,
+): LabCsvRow[] {
+  return rows.filter(
+    (row) => row.confidence != null && row.confidence < threshold,
+  );
 }
 
 /**
@@ -135,7 +147,10 @@ export function rowsNeedingReview(rows: LabCsvRow[], threshold: number): LabCsvR
  * the athlete — Agon has no e-mail/alerting infra (single-user; mirrors
  * sihha's buildLabReviewEmailBody, minus the e-mail transport).
  */
-export function buildReviewSummary(lowRows: LabCsvRow[], threshold: number): string {
+export function buildReviewSummary(
+  lowRows: LabCsvRow[],
+  threshold: number,
+): string {
   if (lowRows.length === 0) {
     return 'All rows at or above the confidence threshold — no review needed.';
   }

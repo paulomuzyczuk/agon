@@ -76,18 +76,37 @@ export function RunStreamChart({
         const [, y] = toSvg([minX, v]);
         return (
           <g key={i}>
-            <line x1={PAD_L} y1={y} x2={CHART_W - PAD_R} y2={y} stroke={GRID} strokeWidth={1} />
+            <line
+              x1={PAD_L}
+              y1={y}
+              x2={CHART_W - PAD_R}
+              y2={y}
+              stroke={GRID}
+              strokeWidth={1}
+            />
             <text x={2} y={y + 3} fontSize={9} fill={AXIS}>
               {Math.round(v)}
             </text>
           </g>
         );
       })}
-      <path d={d} fill="none" stroke={HR_COLOR} strokeWidth={1.5} strokeLinejoin="round" />
+      <path
+        d={d}
+        fill="none"
+        stroke={HR_COLOR}
+        strokeWidth={1.5}
+        strokeLinejoin="round"
+      />
       <text x={PAD_L} y={CHART_H - 4} fontSize={9} fill={AXIS}>
         {xLabel(minX)}
       </text>
-      <text x={CHART_W - PAD_R} y={CHART_H - 4} fontSize={9} fill={AXIS} textAnchor="end">
+      <text
+        x={CHART_W - PAD_R}
+        y={CHART_H - 4}
+        fontSize={9}
+        fill={AXIS}
+        textAnchor="end"
+      >
         {xLabel(maxX)}
       </text>
     </svg>

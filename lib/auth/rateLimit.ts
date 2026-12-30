@@ -29,7 +29,10 @@ export class LoginRateLimiter {
   private readonly failures = new Map<string, number[]>();
   private readonly lockedUntil = new Map<string, number>();
 
-  constructor(config: RateLimitConfig = DEFAULT_RATE_LIMIT, clock: () => number = Date.now) {
+  constructor(
+    config: RateLimitConfig = DEFAULT_RATE_LIMIT,
+    clock: () => number = Date.now,
+  ) {
     this.config = config;
     this.clock = clock;
   }
@@ -44,7 +47,9 @@ export class LoginRateLimiter {
   recordFailure(key: string): void {
     const now = this.clock();
     const windowStart = now - this.config.windowSeconds * 1000;
-    const recent = (this.failures.get(key) ?? []).filter((t) => t >= windowStart);
+    const recent = (this.failures.get(key) ?? []).filter(
+      (t) => t >= windowStart,
+    );
     recent.push(now);
     if (recent.length >= this.config.maxAttempts) {
       this.lockedUntil.set(key, now + this.config.lockoutSeconds * 1000);

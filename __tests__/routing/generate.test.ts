@@ -261,7 +261,7 @@ describe('suggestRoutes — detour routes (MZY-215)', () => {
   }
 
   const START = { lat: 52.5163, lng: 13.3777 };
-  const FINISH = { lat: 52.4835, lng: 13.3760 }; // ~3.6 km south of START
+  const FINISH = { lat: 52.4835, lng: 13.376 }; // ~3.6 km south of START
 
   it('stretches a one-way route to the target with a detour, not a pad loop', async () => {
     const { provider, roundTrips } = geometricProvider();
@@ -448,7 +448,11 @@ describe('suggestRoutes — round-trip length calibration', () => {
   it('does not re-request when the first loop is already within tolerance', async () => {
     const { provider, requestedKm } = overshootingProvider(1.02); // 2% off
     await suggestRoutes(
-      { targetKm: 10, start: { coord: { lat: 52.5269, lng: 13.4551 } }, seeds: [1] },
+      {
+        targetKm: 10,
+        start: { coord: { lat: 52.5269, lng: 13.4551 } },
+        seeds: [1],
+      },
       provider,
     );
     expect(requestedKm()).toEqual([10]); // one call only — no retry
@@ -476,7 +480,11 @@ describe('suggestRoutes — round-trip length calibration', () => {
       },
     };
     const result = await suggestRoutes(
-      { targetKm: 10, start: { coord: { lat: 52.5269, lng: 13.4551 } }, seeds: [1] },
+      {
+        targetKm: 10,
+        start: { coord: { lat: 52.5269, lng: 13.4551 } },
+        seeds: [1],
+      },
       provider,
     );
     // A failed retry must never lose the route we already had.

@@ -36,7 +36,9 @@ export interface LabTrendSeries {
   points: LabTrendPoint[];
 }
 
-function seriesKey(row: Pick<LabResultTrendRow, 'panelType' | 'marker'>): string {
+function seriesKey(
+  row: Pick<LabResultTrendRow, 'panelType' | 'marker'>,
+): string {
   return `${row.panelType} · ${row.marker}`;
 }
 
@@ -47,9 +49,11 @@ function normalize(value: number, low: number, high: number): number | null {
   return Math.min(DISPLAY_MAX, Math.max(DISPLAY_MIN, pct));
 }
 
-function isChartable(
-  row: LabResultTrendRow,
-): row is LabResultTrendRow & { valueNumeric: number; referenceLow: number; referenceHigh: number } {
+function isChartable(row: LabResultTrendRow): row is LabResultTrendRow & {
+  valueNumeric: number;
+  referenceLow: number;
+  referenceHigh: number;
+} {
   return (
     row.valueNumeric != null &&
     row.referenceLow != null &&
@@ -80,25 +84,38 @@ export function buildLabTrends(rows: LabResultTrendRow[]): {
     else byMarker.set(key, [row]);
   }
 
-  const series: LabTrendSeries[] = [...byMarker.entries()].map(([key, group]) => ({
-    key,
-    label: group[0]!.marker,
-    group: group[0]!.panelType,
-    points: dates.map((date) => {
-      const match = group.find((r) => r.date === date);
-      if (!match) {
-        return { date, value: null, raw: null, unit: null, flag: null, needsReview: false };
-      }
-      return {
-        date,
-        value: normalize(match.valueNumeric, match.referenceLow, match.referenceHigh),
-        raw: match.valueNumeric,
-        unit: match.unit,
-        flag: match.flag,
-        needsReview: match.needsReview,
-      };
+  const series: LabTrendSeries[] = [...byMarker.entries()].map(
+    ([key, group]) => ({
+      key,
+      label: group[0]!.marker,
+      group: group[0]!.panelType,
+      points: dates.map((date) => {
+        const match = group.find((r) => r.date === date);
+        if (!match) {
+          return {
+            date,
+            value: null,
+            raw: null,
+            unit: null,
+            flag: null,
+            needsReview: false,
+          };
+        }
+        return {
+          date,
+          value: normalize(
+            match.valueNumeric,
+            match.referenceLow,
+            match.referenceHigh,
+          ),
+          raw: match.valueNumeric,
+          unit: match.unit,
+          flag: match.flag,
+          needsReview: match.needsReview,
+        };
+      }),
     }),
-  }));
+  );
 
   return { dates, series };
 }

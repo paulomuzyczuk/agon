@@ -94,5 +94,9 @@ export function matchActivity(
     best.distanceKm > 0
       ? ((activity.distanceKm - best.distanceKm) / best.distanceKm) * 100
       : null;
-  return { run: best, startDeltaS: Math.round(bestDeltaMs / 1000), distDeltaPct };
+  return {
+    run: best,
+    startDeltaS: Math.round(bestDeltaMs / 1000),
+    distDeltaPct,
+  };
 }

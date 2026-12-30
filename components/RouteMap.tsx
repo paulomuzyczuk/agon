@@ -48,7 +48,13 @@ export function MapUnavailable({ reason }: { reason: string }) {
   );
 }
 
-export function RouteMap({ lat, lng }: { lat: (number | null)[]; lng: (number | null)[] }) {
+export function RouteMap({
+  lat,
+  lng,
+}: {
+  lat: (number | null)[];
+  lng: (number | null)[];
+}) {
   const points = useMemo(() => validPoints(lat, lng), [lat, lng]);
   const [view, setView] = useState<View>('checking');
   const [extent, setExtent] = useState<Extent | null>(null);
@@ -74,10 +80,17 @@ export function RouteMap({ lat, lng }: { lat: (number | null)[]; lng: (number | 
       </>
     );
   }
-  if (view === 'checking' || !extent?.bounds) return <div className="route-map" aria-busy="true" />;
-  return <RouteMapCanvas points={points} extent={extent.bounds} onFail={(reason) => {
+  if (view === 'checking' || !extent?.bounds)
+    return <div className="route-map" aria-busy="true" />;
+  return (
+    <RouteMapCanvas
+      points={points}
+      extent={extent.bounds}
+      onFail={(reason) => {
         console.warn('route map failed', reason);
         setFailure(reason);
         setView('flat');
-      }} />;
+      }}
+    />
+  );
 }

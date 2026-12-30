@@ -40,7 +40,11 @@ async function main(): Promise<void> {
 
 main()
   .catch((err) => {
-    logger.error('seed-meal-templates failed', { job: 'seed-meal-templates' }, err);
+    logger.error(
+      'seed-meal-templates failed',
+      { job: 'seed-meal-templates' },
+      err,
+    );
     process.exitCode = 1;
   })
   .finally(() => closeDbPool());

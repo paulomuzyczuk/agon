@@ -207,7 +207,8 @@ export default function RecordPage() {
   }
 
   async function handleResume() {
-    if (recording.kind !== 'recording' || !isOpenPause(recording.pauses)) return;
+    if (recording.kind !== 'recording' || !isOpenPause(recording.pauses))
+      return;
     const at = Date.now();
     setConfirmingStop(false);
     sampleIdRef.current = recording.recordingId;

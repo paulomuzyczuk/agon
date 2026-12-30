@@ -22,7 +22,10 @@ async function factsForToday(): Promise<PlanFacts> {
   try {
     const res = await fetch(`/api/home?date=${todayISO()}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const brief = (await res.json()) as { sleep: unknown; lastWeightDate: string | null };
+    const brief = (await res.json()) as {
+      sleep: unknown;
+      lastWeightDate: string | null;
+    };
     return {
       sleepLoggedToday: brief.sleep != null,
       weightLoggedToday: brief.lastWeightDate === todayISO(),
@@ -44,14 +47,17 @@ export function DeviceReminders() {
     const current = latest.current;
     if (!current || (await devicePermission()) !== 'granted') return;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    await applyPlan(planDeviceNotifications(current, new Date(), tz, await factsForToday()));
+    await applyPlan(
+      planDeviceNotifications(current, new Date(), tz, await factsForToday()),
+    );
   }
 
   useEffect(() => {
     if (!isNativeApp() || key === null) return;
     void replan().catch(() => undefined);
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void replan().catch(() => undefined);
+      if (document.visibilityState === 'visible')
+        void replan().catch(() => undefined);
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);

@@ -194,10 +194,7 @@ function Trend({
   const up = delta > 0;
   const good = lowerBetter ? !up : up;
   return (
-    <span
-      className="wl-trend"
-      style={{ color: good ? '#aebf92' : '#d2604e' }}
-    >
+    <span className="wl-trend" style={{ color: good ? '#aebf92' : '#d2604e' }}>
       {up ? '▲' : '▼'} {Math.abs(delta).toFixed(delta % 1 === 0 ? 0 : 1)}
     </span>
   );

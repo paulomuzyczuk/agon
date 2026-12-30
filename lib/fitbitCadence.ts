@@ -62,7 +62,10 @@ export function resampleCadence(
   let bucketIdx = 0;
   for (let i = 0; i < timeS.length; i++) {
     const absMs = runStartMs + timeS[i]! * 1000;
-    while (bucketIdx < buckets.length - 1 && absMs >= buckets[bucketIdx]!.endMs) {
+    while (
+      bucketIdx < buckets.length - 1 &&
+      absMs >= buckets[bucketIdx]!.endMs
+    ) {
       bucketIdx++;
     }
     const b = buckets[bucketIdx]!;
@@ -85,7 +88,10 @@ export function resampleCadence(
  * sample density). Used to gate which runs are trustworthy enough to include
  * in a moving-flag comparison at all — see scripts/backfill-fitbit-cadence.ts.
  */
-export function bucketCoverageFraction(buckets: StepsBucket[], durationS: number): number {
+export function bucketCoverageFraction(
+  buckets: StepsBucket[],
+  durationS: number,
+): number {
   if (durationS <= 0) return 0;
   const expectedBuckets = Math.max(1, Math.ceil(durationS / 60));
   return Math.min(1, buckets.length / expectedBuckets);

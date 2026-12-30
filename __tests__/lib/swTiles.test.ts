@@ -6,24 +6,47 @@ import vm from 'vm';
 // and served back as a 206 offline. public/sw.js is plain JS, so it runs here in a
 // sandbox with a fake Cache API and a scripted fetch. Fictional bytes.
 
-type Handler = (e: { request: Request; respondWith: (p: Promise<Response>) => void }) => void;
+type Handler = (e: {
+  request: Request;
+  respondWith: (p: Promise<Response>) => void;
+}) => void;
 
 function load(fetchImpl: (r: Request) => Promise<Response>) {
   const store = new Map<string, Response>();
   const cacheFor = () => ({
-    match: async (k: Request | string) => store.get(typeof k === 'string' ? k : k.url)?.clone(),
-    put: async (k: Request | string, v: Response) => void store.set(typeof k === 'string' ? k : k.url, v),
-    delete: async (k: Request | string) => store.delete(typeof k === 'string' ? k : k.url),
+    match: async (k: Request | string) =>
+      store.get(typeof k === 'string' ? k : k.url)?.clone(),
+    put: async (k: Request | string, v: Response) =>
+      void store.set(typeof k === 'string' ? k : k.url, v),
+    delete: async (k: Request | string) =>
+      store.delete(typeof k === 'string' ? k : k.url),
     keys: async () => [...store.keys()].map((u) => new Request(u)),
   });
   const handlers: Record<string, Handler> = {};
   const sandbox = {
-    self: { location: { origin: 'http://tower' }, addEventListener: (t: string, h: Handler) => (handlers[t] = h), clients: { claim() {} }, skipWaiting() {} },
-    caches: { open: async () => cacheFor(), keys: async () => [], delete: async () => true },
+    self: {
+      location: { origin: 'http://tower' },
+      addEventListener: (t: string, h: Handler) => (handlers[t] = h),
+      clients: { claim() {} },
+      skipWaiting() {},
+    },
+    caches: {
+      open: async () => cacheFor(),
+      keys: async () => [],
+      delete: async () => true,
+    },
     fetch: fetchImpl,
-    Request, Response, Headers, URL, Promise, console,
+    Request,
+    Response,
+    Headers,
+    URL,
+    Promise,
+    console,
   };
-  vm.runInNewContext(readFileSync(join(process.cwd(), 'public/sw.js'), 'utf8'), sandbox);
+  vm.runInNewContext(
+    readFileSync(join(process.cwd(), 'public/sw.js'), 'utf8'),
+    sandbox,
+  );
   const run = async (headers: Record<string, string>) => {
     let out: Promise<Response> | undefined;
     handlers.fetch?.({
@@ -36,7 +59,14 @@ function load(fetchImpl: (r: Request) => Promise<Response>) {
 }
 
 const partial = (data: string, etag = '"v1"') =>
-  new Response(data, { status: 206, headers: { 'content-range': `bytes 0-${data.length - 1}/9999`, etag, 'content-type': 'application/octet-stream' } });
+  new Response(data, {
+    status: 206,
+    headers: {
+      'content-range': `bytes 0-${data.length - 1}/9999`,
+      etag,
+      'content-type': 'application/octet-stream',
+    },
+  });
 
 describe('tile ranges in the service worker', () => {
   it('passes a ranged answer through online and keeps it under its range', async () => {
@@ -44,7 +74,9 @@ describe('tile ranges in the service worker', () => {
     const res = await sw.run({ range: 'bytes=0-3' });
     expect(res?.status).toBe(206);
     expect(await res?.text()).toBe('abcd');
-    expect([...sw.store.keys()].some((k) => k.includes('range=bytes%3D0-3'))).toBe(true);
+    expect(
+      [...sw.store.keys()].some((k) => k.includes('range=bytes%3D0-3')),
+    ).toBe(true);
   });
 
   it('serves the kept range as a 206 with its Content-Range when the network is down', async () => {

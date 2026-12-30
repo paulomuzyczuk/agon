@@ -45,7 +45,12 @@ export function validPoints(
 export function boundsOf(points: LngLat[]): Bounds | null {
   const first = points[0];
   if (!first) return null;
-  const b: Bounds = { west: first[0], east: first[0], south: first[1], north: first[1] };
+  const b: Bounds = {
+    west: first[0],
+    east: first[0],
+    south: first[1],
+    north: first[1],
+  };
   for (const [lo, la] of points) {
     if (lo < b.west) b.west = lo;
     if (lo > b.east) b.east = lo;
@@ -60,7 +65,11 @@ export function boundsOf(points: LngLat[]): Bounds | null {
  * `minDeg` degrees: a track that is a single point (or a straight north-south
  * line) has no span to take a fraction of.
  */
-export function padBounds(b: Bounds, fraction: number, minDeg = 0.0005): Bounds {
+export function padBounds(
+  b: Bounds,
+  fraction: number,
+  minDeg = 0.0005,
+): Bounds {
   const padX = Math.max((b.east - b.west) * fraction, minDeg);
   const padY = Math.max((b.north - b.south) * fraction, minDeg);
   return {
@@ -148,7 +157,8 @@ export function thin(points: LngLat[], max: number): LngLat[] {
   if (points.length <= max) return points;
   const out: LngLat[] = [];
   const step = (points.length - 1) / (max - 1);
-  for (let i = 0; i < max; i++) out.push(points[Math.round(i * step)] as LngLat);
+  for (let i = 0; i < max; i++)
+    out.push(points[Math.round(i * step)] as LngLat);
   return out;
 }
 
@@ -158,8 +168,16 @@ export const MAX_ROUTE_VERTICES = 1500;
 export interface RouteFeatures {
   type: 'FeatureCollection';
   features: (
-    | { type: 'Feature'; properties: Record<string, never>; geometry: { type: 'LineString'; coordinates: LngLat[] } }
-    | { type: 'Feature'; properties: { role: 'start' | 'finish' }; geometry: { type: 'Point'; coordinates: LngLat } }
+    | {
+        type: 'Feature';
+        properties: Record<string, never>;
+        geometry: { type: 'LineString'; coordinates: LngLat[] };
+      }
+    | {
+        type: 'Feature';
+        properties: { role: 'start' | 'finish' };
+        geometry: { type: 'Point'; coordinates: LngLat };
+      }
   )[];
 }
 
@@ -167,17 +185,29 @@ export interface RouteFeatures {
 export function routeFeatures(points: LngLat[]): RouteFeatures {
   const first = points[0];
   const last = points[points.length - 1];
-  if (!first || !last || points.length < 2) return { type: 'FeatureCollection', features: [] };
+  if (!first || !last || points.length < 2)
+    return { type: 'FeatureCollection', features: [] };
   return {
     type: 'FeatureCollection',
     features: [
       {
         type: 'Feature',
         properties: {},
-        geometry: { type: 'LineString', coordinates: thin(points, MAX_ROUTE_VERTICES) },
+        geometry: {
+          type: 'LineString',
+          coordinates: thin(points, MAX_ROUTE_VERTICES),
+        },
       },
-      { type: 'Feature', properties: { role: 'start' }, geometry: { type: 'Point', coordinates: first } },
-      { type: 'Feature', properties: { role: 'finish' }, geometry: { type: 'Point', coordinates: last } },
+      {
+        type: 'Feature',
+        properties: { role: 'start' },
+        geometry: { type: 'Point', coordinates: first },
+      },
+      {
+        type: 'Feature',
+        properties: { role: 'finish' },
+        geometry: { type: 'Point', coordinates: last },
+      },
     ],
   };
 }

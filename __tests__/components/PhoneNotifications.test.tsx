@@ -5,8 +5,17 @@ import { ReminderList } from '@/components/ReminderList';
 import type { ReminderRule } from '@/lib/reminders';
 
 // MZY-654: the permission card in each state, and the channel choice.
-const view = (state: 'unavailable' | 'prompt' | 'granted' | 'denied', scheduled = 0) =>
-  renderToStaticMarkup(<PhoneNotificationsView state={state} scheduled={scheduled} onEnable={() => {}} />);
+const view = (
+  state: 'unavailable' | 'prompt' | 'granted' | 'denied',
+  scheduled = 0,
+) =>
+  renderToStaticMarkup(
+    <PhoneNotificationsView
+      state={state}
+      scheduled={scheduled}
+      onEnable={() => {}}
+    />,
+  );
 
 describe('PhoneNotificationsView', () => {
   it('in a browser it says reminders come on Telegram only, with no button', () => {
@@ -32,22 +41,42 @@ describe('PhoneNotificationsView', () => {
 
 describe('channel choice', () => {
   const rule: ReminderRule = {
-    id: 'zz-1', title: 'Weigh yourself', message: null, daysOfWeek: [3], onceDate: null,
-    timeOfDay: '19:00', skipIf: 'none', link: null, channels: ['device'], enabled: true,
+    id: 'zz-1',
+    title: 'Weigh yourself',
+    message: null,
+    daysOfWeek: [3],
+    onceDate: null,
+    timeOfDay: '19:00',
+    skipIf: 'none',
+    link: null,
+    channels: ['device'],
+    enabled: true,
   };
   it('the form offers Telegram and the phone, Telegram on by default for a new reminder', () => {
-    const out = renderToStaticMarkup(<ReminderForm editing={null} onDone={() => {}} />);
+    const out = renderToStaticMarkup(
+      <ReminderForm editing={null} onDone={() => {}} />,
+    );
     expect(out).toContain('aria-label="Notify me on"');
     expect(out).toMatch(/aria-pressed="true"[^>]*>Telegram</);
     expect(out).toMatch(/aria-pressed="false"[^>]*>This phone \(Agon app\)</);
   });
   it('editing a phone-only reminder shows the phone chosen and Telegram not', () => {
-    const out = renderToStaticMarkup(<ReminderForm editing={rule} onDone={() => {}} />);
+    const out = renderToStaticMarkup(
+      <ReminderForm editing={rule} onDone={() => {}} />,
+    );
     expect(out).toMatch(/aria-pressed="false"[^>]*>Telegram</);
     expect(out).toMatch(/aria-pressed="true"[^>]*>This phone \(Agon app\)</);
   });
   it('the list says where each reminder goes', () => {
-    const out = renderToStaticMarkup(<ReminderList rules={[rule, { ...rule, id: 'zz-2', channels: ['telegram', 'device'] }]} onEdit={() => {}} />);
+    const out = renderToStaticMarkup(
+      <ReminderList
+        rules={[
+          rule,
+          { ...rule, id: 'zz-2', channels: ['telegram', 'device'] },
+        ]}
+        onEdit={() => {}}
+      />,
+    );
     expect(out).toContain('Wed at 19:00 · This phone (Agon app)');
     expect(out).toContain('Telegram + This phone (Agon app)');
   });

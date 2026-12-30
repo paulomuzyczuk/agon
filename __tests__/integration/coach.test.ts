@@ -2,10 +2,18 @@ import { loadEnv } from '@/scripts/loadEnv';
 import { query, closeDbPool } from '@/services/db';
 import { closeReadPool } from '@/services/mcp/readonlyDb';
 import { askLeonidas, CoachError, type CoachDeps } from '@/services/coach';
-import { deleteThread, getMessages, listThreads, remoteAnswersThisMonth } from '@/services/coachStore';
+import {
+  deleteThread,
+  getMessages,
+  listThreads,
+  remoteAnswersThisMonth,
+} from '@/services/coachStore';
 import { FakeCompletionClient } from '@/services/llm';
 import type { ModelProbes } from '@/services/coachModels';
-import { GET as threadGet, DELETE as threadDelete } from '@/app/api/coach/threads/[id]/route';
+import {
+  GET as threadGet,
+  DELETE as threadDelete,
+} from '@/app/api/coach/threads/[id]/route';
 import { POST as messagePost } from '@/app/api/coach/messages/route';
 
 // Integration lane (agon_test). MZY-661: the coaching chat. Every model is a fake;
@@ -18,10 +26,19 @@ const probes: ModelProbes = {
   hasApiKey: () => true,
   claudeCliInstalled: async () => true,
 };
-const excerpts = [{ page: 'zz/pacing', text: 'Easy runs stay below 80 percent of the cap.' }];
-const good = { answer: 'Keep easy runs below 80 percent of the cap.', sources: ['zz/pacing', 'zz/invented'] };
+const excerpts = [
+  { page: 'zz/pacing', text: 'Easy runs stay below 80 percent of the cap.' },
+];
+const good = {
+  answer: 'Keep easy runs below 80 percent of the cap.',
+  sources: ['zz/pacing', 'zz/invented'],
+};
 
-function deps(over: Partial<CoachDeps> & { responses?: Record<string, FakeCompletionClient> } = {}): CoachDeps & { calls: string[] } {
+function deps(
+  over: Partial<CoachDeps> & {
+    responses?: Record<string, FakeCompletionClient>;
+  } = {},
+): CoachDeps & { calls: string[] } {
   const calls: string[] = [];
   const clients: Record<string, FakeCompletionClient> = over.responses ?? {};
   return {
@@ -50,8 +67,12 @@ afterAll(async () => {
   await closeDbPool();
 });
 
-const ask = (question: string, modelId: string, d: CoachDeps, threadId?: string) =>
-  askLeonidas({ question, modelId, threadId }, d);
+const ask = (
+  question: string,
+  modelId: string,
+  d: CoachDeps,
+  threadId?: string,
+) => askLeonidas({ question, modelId, threadId }, d);
 
 describe('askLeonidas', () => {
   it('answers with the picked local model, records who wrote it and keeps only sent pages as citations', async () => {
@@ -59,7 +80,10 @@ describe('askLeonidas', () => {
     const r = await ask('zz-How hard should easy runs be?', LOCAL, d);
     expect(d.calls).toEqual([LOCAL]);
     const [q, a] = r.messages;
-    expect(q).toMatchObject({ role: 'user', content: 'zz-How hard should easy runs be?' });
+    expect(q).toMatchObject({
+      role: 'user',
+      content: 'zz-How hard should easy runs be?',
+    });
     expect(a).toMatchObject({
       role: 'assistant',
       outcome: 'answered',
@@ -75,7 +99,12 @@ describe('askLeonidas', () => {
   it('continues a thread and sends the earlier turns to the model', async () => {
     const first = await ask('zz-First question here', LOCAL, deps());
     const client = new FakeCompletionClient(() => good);
-    const second = await ask('zz-And on a bike?', LOCAL, deps({ responses: { [LOCAL]: client } }), first.threadId);
+    const second = await ask(
+      'zz-And on a bike?',
+      LOCAL,
+      deps({ responses: { [LOCAL]: client } }),
+      first.threadId,
+    );
     expect(second.messages).toHaveLength(4);
     expect(client.calls[0]!.input).toContain('Athlete: zz-First question here');
   });
@@ -92,7 +121,11 @@ describe('askLeonidas', () => {
     expect(d.calls).toEqual([LOCAL]);
     expect(remote.calls).toHaveLength(0);
     const msgs = await getMessages(err.threadId);
-    expect(msgs.at(-1)).toMatchObject({ outcome: 'failed', modelId: 'zz-local', remote: false });
+    expect(msgs.at(-1)).toMatchObject({
+      outcome: 'failed',
+      modelId: 'zz-local',
+      remote: false,
+    });
   });
 
   it('calls a remote model only when it is named, and counts the attempt even when it fails', async () => {
@@ -101,18 +134,26 @@ describe('askLeonidas', () => {
       throw new Error('fetch failed');
     });
     const d = deps({ responses: { [REMOTE]: failing } });
-    await expect(ask('zz-Remote on purpose', REMOTE, d)).rejects.toMatchObject({ status: 503 });
+    await expect(ask('zz-Remote on purpose', REMOTE, d)).rejects.toMatchObject({
+      status: 503,
+    });
     expect(d.calls).toEqual([REMOTE]);
     expect(await remoteAnswersThisMonth()).toBe(before + 1);
     const ok = await ask('zz-Remote answer', REMOTE, deps());
-    expect(ok.messages.at(-1)).toMatchObject({ remote: true, modelProvider: 'anthropic', outcome: 'answered' });
+    expect(ok.messages.at(-1)).toMatchObject({
+      remote: true,
+      modelProvider: 'anthropic',
+      outcome: 'answered',
+    });
     expect(await remoteAnswersThisMonth()).toBe(before + 2);
   });
 
   it('stops a remote model at the monthly cap, but not a local one', async () => {
     const used = await remoteAnswersThisMonth();
     const d = deps({ remoteCap: used });
-    await expect(ask('zz-Over the cap', REMOTE, d)).rejects.toMatchObject({ status: 429 });
+    await expect(ask('zz-Over the cap', REMOTE, d)).rejects.toMatchObject({
+      status: 429,
+    });
     expect(d.calls).toEqual([]);
     await expect(ask('zz-Local is free', LOCAL, d)).resolves.toBeDefined();
   });
@@ -123,7 +164,9 @@ describe('askLeonidas', () => {
       status: 409,
       message: expect.stringContaining('no API key configured'),
     });
-    await expect(ask('zz-Unknown model', 'ollama/zz-other', d)).rejects.toMatchObject({ status: 400 });
+    await expect(
+      ask('zz-Unknown model', 'ollama/zz-other', d),
+    ).rejects.toMatchObject({ status: 400 });
     expect(d.calls).toEqual([]);
   });
 
@@ -142,21 +185,42 @@ describe('askLeonidas', () => {
   });
 
   it('withholds an answer whose numbers are not in the vault pages', async () => {
-    const invented = new FakeCompletionClient(() => ({ answer: 'Run 12 times at 77 percent.', sources: ['zz/pacing'] }));
-    const r = await ask('zz-Give me numbers', LOCAL, deps({ responses: { [LOCAL]: invented } }));
-    expect(r.messages.at(-1)).toMatchObject({ outcome: 'withheld', sources: [] });
+    const invented = new FakeCompletionClient(() => ({
+      answer: 'Run 12 times at 77 percent.',
+      sources: ['zz/pacing'],
+    }));
+    const r = await ask(
+      'zz-Give me numbers',
+      LOCAL,
+      deps({ responses: { [LOCAL]: invented } }),
+    );
+    expect(r.messages.at(-1)).toMatchObject({
+      outcome: 'withheld',
+      sources: [],
+    });
     expect(r.messages.at(-1)!.content).toContain('(12, 77)');
     expect(r.messages.at(-1)!.content).not.toContain('Run 12 times');
   });
 
   it('rejects an answer that is not the agreed JSON as a 502, stored as failed', async () => {
     const bad = new FakeCompletionClient(() => ({ nope: true }));
-    const err = await ask('zz-Bad output', LOCAL, deps({ responses: { [LOCAL]: bad } })).catch((e) => e);
+    const err = await ask(
+      'zz-Bad output',
+      LOCAL,
+      deps({ responses: { [LOCAL]: bad } }),
+    ).catch((e) => e);
     expect(err.status).toBe(502);
   });
 
   it('answers 404 for a thread that does not exist', async () => {
-    await expect(ask('zz-Ghost thread', LOCAL, deps(), '6f1c1a8e-1f3c-4a0e-9b8e-2d0d6f0f0a11')).rejects.toMatchObject({ status: 404 });
+    await expect(
+      ask(
+        'zz-Ghost thread',
+        LOCAL,
+        deps(),
+        '6f1c1a8e-1f3c-4a0e-9b8e-2d0d6f0f0a11',
+      ),
+    ).rejects.toMatchObject({ status: 404 });
   });
 });
 
@@ -168,7 +232,9 @@ describe('thread storage', () => {
        VALUES ($1, 'assistant', 'pending', 'ollama', 'zz-local', false, now() - interval '10 minutes')`,
       [r.threadId],
     );
-    const stale = (await getMessages(r.threadId)).filter((m) => m.error?.includes('no reply'));
+    const stale = (await getMessages(r.threadId)).filter((m) =>
+      m.error?.includes('no reply'),
+    );
     expect(stale).toHaveLength(1);
     expect(stale[0]).toMatchObject({ outcome: 'failed', modelId: 'zz-local' });
   });
@@ -176,7 +242,10 @@ describe('thread storage', () => {
   it('deletes the thread with its messages', async () => {
     const r = await ask('zz-To delete', LOCAL, deps());
     expect(await deleteThread(r.threadId)).toBe(true);
-    const n = await query(`SELECT 1 FROM public.coach_messages WHERE thread_id = $1`, [r.threadId]);
+    const n = await query(
+      `SELECT 1 FROM public.coach_messages WHERE thread_id = $1`,
+      [r.threadId],
+    );
     expect(n.rowCount).toBe(0);
     expect(await deleteThread(r.threadId)).toBe(false);
   });
@@ -194,23 +263,45 @@ describe('thread storage', () => {
 
 describe('/api/coach routes', () => {
   const post = (body: unknown) =>
-    messagePost(new Request('http://localhost/api/coach/messages', { method: 'POST', body: JSON.stringify(body) }));
+    messagePost(
+      new Request('http://localhost/api/coach/messages', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    );
   it('rejects bad bodies with 400 before touching a model', async () => {
     expect((await post({ question: 'zz-no model' })).status).toBe(400);
     expect((await post({ question: 'x', modelId: LOCAL })).status).toBe(400);
-    expect((await messagePost(new Request('http://localhost/x', { method: 'POST', body: 'not json' }))).status).toBe(400);
+    expect(
+      (
+        await messagePost(
+          new Request('http://localhost/x', {
+            method: 'POST',
+            body: 'not json',
+          }),
+        )
+      ).status,
+    ).toBe(400);
   });
   it('rejects a thread id that is not a UUID, and a missing thread, on GET and DELETE', async () => {
     const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
     const req = new Request('http://localhost/x');
     expect((await threadGet(req, ctx("1'; DROP TABLE x"))).status).toBe(400);
     expect((await threadDelete(req, ctx('abc'))).status).toBe(400);
-    expect((await threadGet(req, ctx('6f1c1a8e-1f3c-4a0e-9b8e-2d0d6f0f0a11'))).status).toBe(404);
-    expect((await threadDelete(req, ctx('6f1c1a8e-1f3c-4a0e-9b8e-2d0d6f0f0a11'))).status).toBe(404);
+    expect(
+      (await threadGet(req, ctx('6f1c1a8e-1f3c-4a0e-9b8e-2d0d6f0f0a11')))
+        .status,
+    ).toBe(404);
+    expect(
+      (await threadDelete(req, ctx('6f1c1a8e-1f3c-4a0e-9b8e-2d0d6f0f0a11')))
+        .status,
+    ).toBe(404);
   });
   it('returns a stored thread', async () => {
     const r = await ask('zz-Route read', LOCAL, deps());
-    const res = await threadGet(new Request('http://localhost/x'), { params: Promise.resolve({ id: r.threadId }) });
+    const res = await threadGet(new Request('http://localhost/x'), {
+      params: Promise.resolve({ id: r.threadId }),
+    });
     expect(res.status).toBe(200);
     expect((await res.json()).messages).toHaveLength(2);
   });

@@ -25,13 +25,21 @@ export function ThreadList({
           Close
         </button>
       </div>
-      {threads.length === 0 && <p className="coach-note">No conversations yet.</p>}
+      {threads.length === 0 && (
+        <p className="coach-note">No conversations yet.</p>
+      )}
       <ul>
         {threads.map((t) => (
           <li key={t.id} className={t.id === currentId ? 'on' : ''}>
-            <button type="button" className="coach-thread" onClick={() => onOpen(t.id)}>
+            <button
+              type="button"
+              className="coach-thread"
+              onClick={() => onOpen(t.id)}
+            >
               <span>{t.title}</span>
-              <span className="coach-note">{new Date(t.updatedAt).toLocaleDateString()}</span>
+              <span className="coach-note">
+                {new Date(t.updatedAt).toLocaleDateString()}
+              </span>
             </button>
             <button
               type="button"

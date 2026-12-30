@@ -11,7 +11,13 @@ import {
 // The weekly-distance and last-activity notes of the home page (MZY-615), in the
 // Figma note style: a dot, a title, one muted line, a chip into the app.
 
-export function WeekNote({ week, today }: { week: WeekDistance; today: string }) {
+export function WeekNote({
+  week,
+  today,
+}: {
+  week: WeekDistance;
+  today: string;
+}) {
   const n = weekNote(week, today);
   const done = week.plannedKm > 0 && week.doneKm >= week.plannedKm;
   return (
@@ -28,7 +34,10 @@ export function WeekNote({ week, today }: { week: WeekDistance; today: string })
   );
 }
 
-const ACTIVITY_LINK: Record<LastActivity['kind'], { href: string; label: string }> = {
+const ACTIVITY_LINK: Record<
+  LastActivity['kind'],
+  { href: string; label: string }
+> = {
   run: { href: '/runs', label: 'Open Runs →' },
   ride: { href: '/rides', label: 'Open Rides →' },
   lift: { href: '/lift', label: 'Open Lift →' },
@@ -55,7 +64,10 @@ export function RaceNote({ race }: { race: HomeRace }) {
   return (
     <div className="note-card" data-testid="race-countdown">
       <p className="note-title">
-        <span className={`note-dot${race.phase === 'race_week' || race.phase === 'race_day' ? '' : ' ok'}`} aria-hidden />
+        <span
+          className={`note-dot${race.phase === 'race_week' || race.phase === 'race_day' ? '' : ' ok'}`}
+          aria-hidden
+        />
         {n.title}
       </p>
       {n.lines.map((line, i) => (

@@ -47,7 +47,9 @@ describe('normalizePauses', () => {
   });
 
   it('ignores a pause that begins after the recording ended', () => {
-    expect(normalizePauses([{ startMs: s(120), endMs: null }], s(0), s(100))).toEqual([]);
+    expect(
+      normalizePauses([{ startMs: s(120), endMs: null }], s(0), s(100)),
+    ).toEqual([]);
   });
 });
 
@@ -68,7 +70,9 @@ describe('active time', () => {
   });
 
   it('never goes below 1 s (runs.duration_s is CHECK > 0)', () => {
-    expect(activeDurationS(s(0), s(10), [{ startMs: s(0), endMs: null }])).toBe(1);
+    expect(activeDurationS(s(0), s(10), [{ startMs: s(0), endMs: null }])).toBe(
+      1,
+    );
   });
 
   it('counts an open pause up to now, freezing the live clock', () => {
@@ -117,12 +121,20 @@ describe('journal replay keeps pauses (MZY-515)', () => {
       status: 'recording',
       pauses: [{ startMs: s(10), endMs: null }],
     };
-    expect(planReplay([entry(journaled)], {}, stored).header).toEqual(journaled);
+    expect(planReplay([entry(journaled)], {}, stored).header).toEqual(
+      journaled,
+    );
   });
 
   it('does not rewind: an up-to-date stored header wins', () => {
-    const stored = { status: 'recording', pauses: [{ startMs: s(10), endMs: s(20) }] };
-    const journaled = { status: 'recording', pauses: [{ startMs: s(10), endMs: null }] };
+    const stored = {
+      status: 'recording',
+      pauses: [{ startMs: s(10), endMs: s(20) }],
+    };
+    const journaled = {
+      status: 'recording',
+      pauses: [{ startMs: s(10), endMs: null }],
+    };
     expect(planReplay([entry(journaled)], {}, stored).header).toBeNull();
   });
 });
@@ -142,12 +154,16 @@ describe('finish body', () => {
 
   it('accepts an open pause and rejects a malformed one', () => {
     expect(
-      FinishRunBodySchema.safeParse({ ...base, pauses: [{ startMs: T0, endMs: null }] })
-        .success,
+      FinishRunBodySchema.safeParse({
+        ...base,
+        pauses: [{ startMs: T0, endMs: null }],
+      }).success,
     ).toBe(true);
     expect(
-      FinishRunBodySchema.safeParse({ ...base, pauses: [{ startMs: 'x', endMs: 1 }] })
-        .success,
+      FinishRunBodySchema.safeParse({
+        ...base,
+        pauses: [{ startMs: 'x', endMs: 1 }],
+      }).success,
     ).toBe(false);
   });
 });

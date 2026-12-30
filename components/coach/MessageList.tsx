@@ -6,11 +6,13 @@ import { ProposalCard } from './ProposalCard';
 // in the app. Every reply names the model that wrote it, or says none did.
 
 function Byline({ m }: { m: CoachMessage }) {
-  if (m.outcome === 'vault_empty') return <p className="coach-by">Leonidas · no model used</p>;
+  if (m.outcome === 'vault_empty')
+    return <p className="coach-by">Leonidas · no model used</p>;
   if (!m.modelId) return <p className="coach-by">Leonidas</p>;
   return (
     <p className="coach-by" data-testid="byline">
-      Leonidas · {m.modelId} · {m.remote ? `remote (${m.modelProvider})` : 'local'}
+      Leonidas · {m.modelId} ·{' '}
+      {m.remote ? `remote (${m.modelProvider})` : 'local'}
     </p>
   );
 }
@@ -23,7 +25,11 @@ interface Decisions {
 function Reply({ m, deciding, onDecide }: { m: CoachMessage } & Decisions) {
   if (m.outcome === 'pending')
     return (
-      <div className="coach-msg bot" data-testid="reply-pending" aria-live="polite">
+      <div
+        className="coach-msg bot"
+        data-testid="reply-pending"
+        aria-live="polite"
+      >
         <Byline m={m} />
         <p className="coach-thinking">Thinking…</p>
       </div>
@@ -36,7 +42,10 @@ function Reply({ m, deciding, onDecide }: { m: CoachMessage } & Decisions) {
       </div>
     );
   return (
-    <div className={`coach-msg bot${m.outcome === 'withheld' ? ' withheld' : ''}`} data-testid="reply">
+    <div
+      className={`coach-msg bot${m.outcome === 'withheld' ? ' withheld' : ''}`}
+      data-testid="reply"
+    >
       <Byline m={m} />
       <p className="coach-text">{m.content}</p>
       {m.outcome === 'answered' &&
@@ -51,7 +60,13 @@ function Reply({ m, deciding, onDecide }: { m: CoachMessage } & Decisions) {
         ) : (
           <p className="coach-note">No vault page is cited for this answer.</p>
         ))}
-      {m.proposal && <ProposalCard view={m.proposal} busy={deciding === m.proposal.id} onDecide={onDecide} />}
+      {m.proposal && (
+        <ProposalCard
+          view={m.proposal}
+          busy={deciding === m.proposal.id}
+          onDecide={onDecide}
+        />
+      )}
     </div>
   );
 }

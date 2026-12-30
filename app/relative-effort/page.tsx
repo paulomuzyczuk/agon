@@ -28,8 +28,7 @@ export default function RelativeEffortPage() {
       .then((data) => live && setState({ kind: 'ready', data }))
       .catch(
         (err) =>
-          live &&
-          setState({ kind: 'error', message: err.message ?? 'failed' }),
+          live && setState({ kind: 'error', message: err.message ?? 'failed' }),
       );
     return () => {
       live = false;
@@ -48,7 +47,9 @@ export default function RelativeEffortPage() {
 
       {state.kind === 'loading' && <p className="muted">Loading…</p>}
       {state.kind === 'error' && (
-        <p className="muted">Couldn’t load relative effort ({state.message}).</p>
+        <p className="muted">
+          Couldn’t load relative effort ({state.message}).
+        </p>
       )}
 
       {state.kind === 'ready' && state.data.runs.length > 0 && (
@@ -58,14 +59,15 @@ export default function RelativeEffortPage() {
           </section>
 
           <p className="muted small" style={{ marginTop: '1rem' }}>
-            Relative Effort is a per-session training-load score (Banister TRIMP)
-            — higher = harder, weighting heart rate relative to max by duration.
-            The daily sum feeds the Fitness/Fatigue/Form curve. Method:{' '}
-            <strong style={{ color: '#aebf92' }}>stream</strong> integrates the
-            full HR series (most accurate);{' '}
-            <strong style={{ color: '#d9a441' }}>avg HR</strong> uses the session
-            average; <strong style={{ color: '#d2604e' }}>est. pace</strong> has
-            no HR and is inferred from pace — treat it as a rough estimate.
+            Relative Effort is a per-session training-load score (Banister
+            TRIMP) — higher = harder, weighting heart rate relative to max by
+            duration. The daily sum feeds the Fitness/Fatigue/Form curve.
+            Method: <strong style={{ color: '#aebf92' }}>stream</strong>{' '}
+            integrates the full HR series (most accurate);{' '}
+            <strong style={{ color: '#d9a441' }}>avg HR</strong> uses the
+            session average;{' '}
+            <strong style={{ color: '#d2604e' }}>est. pace</strong> has no HR
+            and is inferred from pace — treat it as a rough estimate.
           </p>
         </>
       )}

@@ -1,20 +1,20 @@
 ---
 paths:
-  - "lib/coach.ts"
-  - "lib/coachModels.ts"
-  - "services/coach*.ts"
-  - "services/llm/prompts/leonidas.ts"
-  - "app/api/coach/**"
-  - "app/coach/**"
-  - "components/coach/**"
-  - "migrations/20261228090000_coach_threads.sql"
-  - "migrations/20261228100000_coach_proposals.sql"
-  - "lib/coachContext.ts"
-  - "lib/coachProposal.ts"
-  - "lib/coachDiet.ts"
-  - "services/coachDiet.ts"
-  - "migrations/20261228110000_coach_diet_markers.sql"
-  - "lib/coachRace.ts"
+  - 'lib/coach.ts'
+  - 'lib/coachModels.ts'
+  - 'services/coach*.ts'
+  - 'services/llm/prompts/leonidas.ts'
+  - 'app/api/coach/**'
+  - 'app/coach/**'
+  - 'components/coach/**'
+  - 'migrations/20261228090000_coach_threads.sql'
+  - 'migrations/20261228100000_coach_proposals.sql'
+  - 'lib/coachContext.ts'
+  - 'lib/coachProposal.ts'
+  - 'lib/coachDiet.ts'
+  - 'services/coachDiet.ts'
+  - 'migrations/20261228110000_coach_diet_markers.sql'
+  - 'lib/coachRace.ts'
 ---
 
 # Coach (Leonidas) — MZY-657 / MZY-661 / MZY-663 / MZY-662

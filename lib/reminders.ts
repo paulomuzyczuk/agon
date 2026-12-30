@@ -65,7 +65,14 @@ function offsetMs(at: Date, tz: string): number {
     second: '2-digit',
   }).formatToParts(at);
   const n = (t: string) => Number(parts.find((p) => p.type === t)!.value);
-  const asUtc = Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second'));
+  const asUtc = Date.UTC(
+    n('year'),
+    n('month') - 1,
+    n('day'),
+    n('hour'),
+    n('minute'),
+    n('second'),
+  );
   return asUtc - Math.floor(at.getTime() / 1000) * 1000;
 }
 
@@ -103,7 +110,9 @@ export function zonedInstant(dateISO: string, hhmm: string, tz: string): Date {
 export function firesOn(rule: ReminderRule, dateISO: string): boolean {
   if (!rule.enabled) return false;
   if (rule.onceDate) return rule.onceDate === dateISO;
-  return rule.daysOfWeek.length === 0 || rule.daysOfWeek.includes(weekdayOf(dateISO));
+  return (
+    rule.daysOfWeek.length === 0 || rule.daysOfWeek.includes(weekdayOf(dateISO))
+  );
 }
 
 /**
@@ -132,10 +141,14 @@ export function dueOccurrences(
 }
 
 /** The Telegram text: the title, the message, and a link when the app's address is known. */
-export function reminderText(rule: ReminderRule, appUrl?: string | null): string {
+export function reminderText(
+  rule: ReminderRule,
+  appUrl?: string | null,
+): string {
   const lines = [rule.title.trim()];
   if (rule.message?.trim()) lines.push(rule.message.trim());
-  if (rule.link && appUrl) lines.push(`${appUrl.replace(/\/+$/, '')}${rule.link}`);
+  if (rule.link && appUrl)
+    lines.push(`${appUrl.replace(/\/+$/, '')}${rule.link}`);
   return lines.join('\n');
 }
 
@@ -144,7 +157,9 @@ export function describeSchedule(rule: ReminderRule): string {
   const at = clock(rule.timeOfDay);
   if (rule.onceDate) return `${rule.onceDate} at ${at}`;
   if (rule.daysOfWeek.length === 0) return `Every day at ${at}`;
-  const days = [...rule.daysOfWeek].sort((a, b) => a - b).map((d) => WEEKDAYS[d]);
+  const days = [...rule.daysOfWeek]
+    .sort((a, b) => a - b)
+    .map((d) => WEEKDAYS[d]);
   return `${days.join(', ')} at ${at}`;
 }
 
@@ -180,11 +195,16 @@ export interface ReminderDraft {
 /** What is wrong with a draft, in words that say what was received; null when it can be saved. */
 export function checkReminder(d: ReminderDraft): string | null {
   if (!d.title.trim()) return 'Give the reminder a title.';
-  if (d.title.trim().length > 120) return `The title is ${d.title.trim().length} characters; the limit is 120.`;
-  if (d.message.trim().length > 500) return `The message is ${d.message.trim().length} characters; the limit is 500.`;
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.timeOfDay)) return `Time must be HH:MM, got "${d.timeOfDay}".`;
-  if (d.channels.length === 0) return 'Choose where to be notified: Telegram, this phone, or both.';
-  if (d.mode === 'weekly' && d.days.length === 0) return 'Choose at least one day of the week.';
+  if (d.title.trim().length > 120)
+    return `The title is ${d.title.trim().length} characters; the limit is 120.`;
+  if (d.message.trim().length > 500)
+    return `The message is ${d.message.trim().length} characters; the limit is 500.`;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.timeOfDay))
+    return `Time must be HH:MM, got "${d.timeOfDay}".`;
+  if (d.channels.length === 0)
+    return 'Choose where to be notified: Telegram, this phone, or both.';
+  if (d.mode === 'weekly' && d.days.length === 0)
+    return 'Choose at least one day of the week.';
   if (d.mode === 'once' && !/^\d{4}-\d{2}-\d{2}$/.test(d.onceDate)) {
     return `Choose the date, got "${d.onceDate}".`;
   }

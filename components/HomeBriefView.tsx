@@ -7,7 +7,11 @@ import {
   type HomeBrief,
   type PlannedToday,
 } from '@/lib/homeBrief';
-import { ILLNESS_KIND_LABELS, illnessDayCount, type IllnessSummary } from '@/lib/illness';
+import {
+  ILLNESS_KIND_LABELS,
+  illnessDayCount,
+  type IllnessSummary,
+} from '@/lib/illness';
 import { ActiveIllnessNotes } from './ActiveIllnessNote';
 import { LastActivityNote, RaceNote, WeekNote } from './HomeNotes';
 import { ReadinessCard } from './ReadinessCard';
@@ -18,18 +22,41 @@ import { ReadinessCard } from './ReadinessCard';
 
 function ReminderIcon({ k }: { k: 'sleep' | 'weight' }) {
   return k === 'sleep' ? (
-    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
     </svg>
   ) : (
-    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="3" y="4" width="18" height="16" rx="4" />
       <path d="M9 9a3 3 0 0 1 6 0" />
     </svg>
   );
 }
 
-const SHORT: Record<'sleep' | 'weight', string> = { sleep: 'Sleep', weight: 'Weight' };
+const SHORT: Record<'sleep' | 'weight', string> = {
+  sleep: 'Sleep',
+  weight: 'Weight',
+};
 
 function sessionChip(s: PlannedToday): { href: string; label: string } {
   return s.kind === 'lift'
@@ -47,7 +74,11 @@ function SessionNote({ s }: { s: PlannedToday }) {
         {s.description ?? sessionTitle(s)}
       </p>
       <p className="note-text">
-        {done ? 'Done today.' : s.startTime ? `Planned for ${s.startTime}.` : 'Planned for today.'}
+        {done
+          ? 'Done today.'
+          : s.startTime
+            ? `Planned for ${s.startTime}.`
+            : 'Planned for today.'}
       </p>
       {!done && (
         <Link href={chip.href} className="note-chip">
@@ -58,10 +89,21 @@ function SessionNote({ s }: { s: PlannedToday }) {
   );
 }
 
-function Heading({ brief, illnesses, hour }: { brief: HomeBrief | null; illnesses: IllnessSummary[]; hour: number }) {
+function Heading({
+  brief,
+  illnesses,
+  hour,
+}: {
+  brief: HomeBrief | null;
+  illnesses: IllnessSummary[];
+  hour: number;
+}) {
   const first = illnesses[0];
   const illness = first
-    ? { kind: ILLNESS_KIND_LABELS[first.kind].toLowerCase(), day: illnessDayCount(first.onsetDate, brief?.date ?? '') }
+    ? {
+        kind: ILLNESS_KIND_LABELS[first.kind].toLowerCase(),
+        day: illnessDayCount(first.onsetDate, brief?.date ?? ''),
+      }
     : null;
   const verdict = brief ? buildVerdict(brief.planned, hour, illness) : null;
   return (
@@ -90,7 +132,13 @@ function Reminders({ brief }: { brief: HomeBrief | null }) {
   return (
     <div className="home-reminders" data-testid="reminders">
       {reminders.map((r) => (
-        <Link key={r.key} href={r.href} className="home-reminder" title={r.label} aria-label={r.label}>
+        <Link
+          key={r.key}
+          href={r.href}
+          className="home-reminder"
+          title={r.label}
+          aria-label={r.label}
+        >
           <ReminderIcon k={r.key} />
           {SHORT[r.key]}
         </Link>
@@ -117,7 +165,9 @@ export function HomeBriefView({
     <>
       <Heading brief={brief} illnesses={illnesses} hour={hour} />
       <Reminders brief={brief} />
-      {brief && <ReadinessCard readiness={brief.readiness} sleep={brief.sleep} />}
+      {brief && (
+        <ReadinessCard readiness={brief.readiness} sleep={brief.sleep} />
+      )}
       <div className="home-notes">
         {brief?.race && <RaceNote race={brief.race} />}
         {sessions.map((s, n) => (
@@ -125,7 +175,9 @@ export function HomeBriefView({
         ))}
         {brief?.week && <WeekNote week={brief.week} today={today} />}
         <ActiveIllnessNotes illnesses={illnesses} today={today} />
-        {brief?.lastActivity && <LastActivityNote activity={brief.lastActivity} />}
+        {brief?.lastActivity && (
+          <LastActivityNote activity={brief.lastActivity} />
+        )}
         {children}
       </div>
     </>

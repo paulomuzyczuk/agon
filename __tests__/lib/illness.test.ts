@@ -38,7 +38,10 @@ describe('illness day counting', () => {
   it('length is inclusive and null while ongoing', () => {
     expect(illnessLengthDays(flu)).toBeNull();
     expect(
-      illnessLengthDays({ onsetDate: '2031-03-10', resolvedDate: '2031-03-14' }),
+      illnessLengthDays({
+        onsetDate: '2031-03-10',
+        resolvedDate: '2031-03-14',
+      }),
     ).toBe(5);
   });
 });
@@ -97,9 +100,18 @@ describe('sync whitelist for illnesses', () => {
 describe('illnessesView (device replica)', () => {
   it('lists live rows newest onset first and hides tombstones', () => {
     const tables: ReplicaTables = {};
-    const base = { kind: 'cold', status: 'active', tested: 'none', symptoms: [] };
+    const base = {
+      kind: 'cold',
+      status: 'active',
+      tested: 'none',
+      symptoms: [],
+    };
     applyLocal(tables, [
-      { table: 'illnesses', id: 'a', values: { ...base, onset_date: '2031-01-02' } },
+      {
+        table: 'illnesses',
+        id: 'a',
+        values: { ...base, onset_date: '2031-01-02' },
+      },
       {
         table: 'illnesses',
         id: 'b',
@@ -108,7 +120,11 @@ describe('illnessesView (device replica)', () => {
       {
         table: 'illnesses',
         id: 'c',
-        values: { ...base, onset_date: '2031-03-02', deleted_at: '2031-03-03T00:00:00Z' },
+        values: {
+          ...base,
+          onset_date: '2031-03-02',
+          deleted_at: '2031-03-03T00:00:00Z',
+        },
       },
     ]);
     const view = illnessesView(tables);
@@ -135,13 +151,21 @@ describe('checkUpdateDate (MZY-650)', () => {
 
 describe('checkUpdateInput', () => {
   it('passes a blank severity through as undefined', () => {
-    expect(checkUpdateInput('', '2031-03-12', '2031-03-10')).toEqual({ severity: undefined });
+    expect(checkUpdateInput('', '2031-03-12', '2031-03-10')).toEqual({
+      severity: undefined,
+    });
   });
   it('rejects a severity outside 1-10 before looking at the date', () => {
-    expect(checkUpdateInput('11', '2031-03-12', '2031-03-10').error).toContain('Severity');
-    expect(checkUpdateInput('x', '2031-03-12', '2031-03-10').error).toContain('Severity');
+    expect(checkUpdateInput('11', '2031-03-12', '2031-03-10').error).toContain(
+      'Severity',
+    );
+    expect(checkUpdateInput('x', '2031-03-12', '2031-03-10').error).toContain(
+      'Severity',
+    );
   });
   it('rejects a date before onset', () => {
-    expect(checkUpdateInput('5', '2031-03-01', '2031-03-10').error).toContain('before the illness began');
+    expect(checkUpdateInput('5', '2031-03-01', '2031-03-10').error).toContain(
+      'before the illness began',
+    );
   });
 });

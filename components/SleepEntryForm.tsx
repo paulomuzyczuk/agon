@@ -67,7 +67,13 @@ function manualSessions(
     .slice(0, 10);
 }
 
-function KindChips({ kind, onPick }: { kind: Kind; onPick: (k: Kind) => void }) {
+function KindChips({
+  kind,
+  onPick,
+}: {
+  kind: Kind;
+  onPick: (k: Kind) => void;
+}) {
   return (
     <div className="ill-chips" role="group" aria-label="Kind of sleep">
       {(['night', 'nap'] as const).map((k) => (
@@ -94,7 +100,9 @@ function previewText(
   const { minutesAsleep, timeInBed } = computed.night;
   if (kind === 'nap') return `Nap of ${fmtHoursMin(minutesAsleep)}.`;
   const base = `Asleep ${fmtHoursMin(minutesAsleep)}, ${fmtHoursMin(timeInBed)} in bed.`;
-  return replaces ? `${base} This replaces the night you logged for that date.` : base;
+  return replaces
+    ? `${base} This replaces the night you logged for that date.`
+    : base;
 }
 
 function LoggedList({
@@ -183,7 +191,9 @@ export function SleepEntryForm({ onSaved }: { onSaved?: () => void }) {
         ),
       });
       if (result.state === 'rejected') throw new Error(result.error);
-      setSaved(`${fmtHoursMin(computed.night.minutesAsleep)} saved for ${date}.`);
+      setSaved(
+        `${fmtHoursMin(computed.night.minutesAsleep)} saved for ${date}.`,
+      );
       onSaved?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'save failed');
@@ -201,8 +211,14 @@ export function SleepEntryForm({ onSaved }: { onSaved?: () => void }) {
   }
 
   return (
-    <section id="log-sleep" className="card hc-form" style={{ marginTop: '1rem' }}>
-      <h2 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>{copy.title}</h2>
+    <section
+      id="log-sleep"
+      className="card hc-form"
+      style={{ marginTop: '1rem' }}
+    >
+      <h2 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>
+        {copy.title}
+      </h2>
       <KindChips kind={kind} onPick={pick} />
       <p className="muted small" style={{ margin: '0.5rem 0 0' }}>
         For sleep the device did not record. If the device recorded the same
@@ -210,16 +226,28 @@ export function SleepEntryForm({ onSaved }: { onSaved?: () => void }) {
       </p>
       <div className="hc-field">
         <label>{copy.date}</label>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
       </div>
       <div className="hc-row">
         <div className="hc-field">
           <label>{copy.from}</label>
-          <input type="time" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input
+            type="time"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+          />
         </div>
         <div className="hc-field">
           <label>{copy.to}</label>
-          <input type="time" value={to} onChange={(e) => setTo(e.target.value)} />
+          <input
+            type="time"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          />
         </div>
       </div>
       {kind === 'night' && (
@@ -240,7 +268,11 @@ export function SleepEntryForm({ onSaved }: { onSaved?: () => void }) {
         <label>Notes (optional)</label>
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
-      <p className="small" data-testid="sleep-preview" style={{ margin: '0.6rem 0 0' }}>
+      <p
+        className="small"
+        data-testid="sleep-preview"
+        style={{ margin: '0.6rem 0 0' }}
+      >
         {previewText(kind, computed, existing != null)}
       </p>
       <SubmitRow
@@ -249,7 +281,11 @@ export function SleepEntryForm({ onSaved }: { onSaved?: () => void }) {
         onSubmit={submit}
         label={existing ? 'Update night' : copy.save}
       />
-      {saved && <p className="small" style={{ color: 'var(--sage-hi)' }}>{saved}</p>}
+      {saved && (
+        <p className="small" style={{ color: 'var(--sage-hi)' }}>
+          {saved}
+        </p>
+      )}
       <LoggedList items={logged} onDelete={remove} />
     </section>
   );

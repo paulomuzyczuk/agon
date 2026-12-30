@@ -29,7 +29,8 @@ export function UnfinishedRecordingNote() {
     <div className="note-card" data-testid="unfinished-recording">
       <p className="note-title">
         <span className="note-dot" aria-hidden />
-        {unfinished} unfinished recording{unfinished > 1 ? 's' : ''} on this device
+        {unfinished} unfinished recording{unfinished > 1 ? 's' : ''} on this
+        device
       </p>
       <p className="note-text">Open the recorder to save or discard it.</p>
       <Link href="/record" className="note-chip">

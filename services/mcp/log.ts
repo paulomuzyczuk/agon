@@ -17,7 +17,11 @@ export const mcpLog = {
   warn(message: string, ctx: Record<string, unknown> = {}): void {
     pinoLogger.warn(ctx, message);
   },
-  error(message: string, ctx: Record<string, unknown> = {}, err?: unknown): void {
+  error(
+    message: string,
+    ctx: Record<string, unknown> = {},
+    err?: unknown,
+  ): void {
     const errObj =
       err instanceof Error
         ? { message: err.message, name: err.name, stack: err.stack }

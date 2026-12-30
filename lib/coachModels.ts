@@ -24,7 +24,8 @@ export interface ModelStatus extends ModelEntry {
   isDefault: boolean;
 }
 
-export const isRemoteProvider = (provider: string): boolean => !LOCAL_PROVIDERS.has(provider);
+export const isRemoteProvider = (provider: string): boolean =>
+  !LOCAL_PROVIDERS.has(provider);
 
 /** "ollama/qwen2.5:7b" splits at the first slash: a model name may hold colons, never the provider's slash. */
 export function parseModelId(id: string): ModelEntry | null {
@@ -32,8 +33,17 @@ export function parseModelId(id: string): ModelEntry | null {
   if (slash <= 0 || slash === id.length - 1) return null;
   const provider = id.slice(0, slash).trim();
   const model = id.slice(slash + 1).trim();
-  if (!KNOWN_PROVIDERS.includes(provider as (typeof KNOWN_PROVIDERS)[number]) || !model) return null;
-  return { id: `${provider}/${model}`, provider, model, remote: isRemoteProvider(provider) };
+  if (
+    !KNOWN_PROVIDERS.includes(provider as (typeof KNOWN_PROVIDERS)[number]) ||
+    !model
+  )
+    return null;
+  return {
+    id: `${provider}/${model}`,
+    provider,
+    model,
+    remote: isRemoteProvider(provider),
+  };
 }
 
 export interface ModelEnv {
@@ -47,7 +57,10 @@ export interface ModelEnv {
  * one model of the shared LLM config, so a fresh install has exactly what it already
  * runs. Entries that name an unknown provider are reported, not silently dropped.
  */
-export function parseModelList(env: ModelEnv): { entries: ModelEntry[]; invalid: string[] } {
+export function parseModelList(env: ModelEnv): {
+  entries: ModelEntry[];
+  invalid: string[];
+} {
   const raw = env.AGON_COACH_MODELS?.trim()
     ? env.AGON_COACH_MODELS.split(';')
     : env.AGON_LLM_PROVIDER && env.AGON_LLM_MODEL
@@ -64,7 +77,9 @@ export function parseModelList(env: ModelEnv): { entries: ModelEntry[]; invalid:
 }
 
 /** The first available LOCAL model; never a remote one, so there may be no default. */
-export function withDefault(statuses: Omit<ModelStatus, 'isDefault'>[]): ModelStatus[] {
+export function withDefault(
+  statuses: Omit<ModelStatus, 'isDefault'>[],
+): ModelStatus[] {
   const def = statuses.find((s) => !s.remote && s.available)?.id ?? null;
   return statuses.map((s) => ({ ...s, isDefault: s.id === def }));
 }

@@ -55,6 +55,8 @@ describe('IllnessSection', () => {
   });
 
   it('illnessDetail leaves out what was not logged', () => {
-    expect(illnessDetail({ ...active, feverCMax: null, symptoms: [] })).toBe('');
+    expect(illnessDetail({ ...active, feverCMax: null, symptoms: [] })).toBe(
+      '',
+    );
   });
 });

@@ -10,7 +10,12 @@ import { JEREZ } from '../fixtures/goalRace';
 const brief: HomeBrief = {
   date: '2031-06-01',
   planned: [
-    { kind: 'lift', description: 'Lift C — pull / posterior chain', startTime: null, status: 'synced' },
+    {
+      kind: 'lift',
+      description: 'Lift C — pull / posterior chain',
+      startTime: null,
+      status: 'synced',
+    },
   ],
   sleep: null,
   lastWeightDate: '2031-05-31',
@@ -39,7 +44,9 @@ describe('HomeBriefView', () => {
   it('leads with the date line and the verdict as the page heading', () => {
     const out = html(brief);
     expect(out).toContain('Sunday 1 June');
-    expect(out).toMatch(/<h1 class="home-verdict"><span class="accent">Lift C<\/span><span> tonight\.<\/span><\/h1>/);
+    expect(out).toMatch(
+      /<h1 class="home-verdict"><span class="accent">Lift C<\/span><span> tonight\.<\/span><\/h1>/,
+    );
   });
   it('shows a session note with its full name and a link into the app', () => {
     const out = html(brief);
@@ -69,7 +76,8 @@ describe('HomeBriefView', () => {
 });
 
 describe('race countdown (MZY-670)', () => {
-  const render = (b: HomeBrief) => renderToStaticMarkup(<HomeBriefView brief={b} illnesses={[]} hour={9} />);
+  const render = (b: HomeBrief) =>
+    renderToStaticMarkup(<HomeBriefView brief={b} illnesses={[]} hour={9} />);
 
   it('shows the countdown, phase and race-week rules as the first note', () => {
     const race = buildHomeRace('2027-04-17', JEREZ)!;
@@ -78,7 +86,9 @@ describe('race countdown (MZY-670)', () => {
     expect(out).toContain('Fictional City Marathon in 1 day');
     expect(out).toContain('Race week.');
     expect(out).toContain('Race morning: 04:00 (2 g/kg)');
-    expect(out.indexOf('race-countdown')).toBeLessThan(out.indexOf('planned-session'));
+    expect(out.indexOf('race-countdown')).toBeLessThan(
+      out.indexOf('planned-session'),
+    );
   });
 
   it('renders nothing for the race when there is none', () => {

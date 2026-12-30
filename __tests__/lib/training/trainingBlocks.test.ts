@@ -1,4 +1,7 @@
-import { computeBlockWeek, programWeekRange } from '@/lib/training/trainingBlocks';
+import {
+  computeBlockWeek,
+  programWeekRange,
+} from '@/lib/training/trainingBlocks';
 
 // Program anchor: 2026-03-23 is week 1 / block 1 (Monday, ISO CW13).
 describe('computeBlockWeek', () => {

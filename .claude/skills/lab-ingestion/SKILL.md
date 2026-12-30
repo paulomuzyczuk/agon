@@ -63,13 +63,13 @@ date,panel_type,lab_name,marker,value_numeric,value_text,unit,reference_low,refe
     inferred from context, ambiguous decimal separator)
   - `< 0.8` — poor scan quality, handwriting, a partially cut-off number, or
     any figure you'd want a human to double-check
-  Be honest and conservative: anything under the threshold (env
-  `AGON_LAB_OCR_CONFIDENCE_MIN`, default 0.85) is stored `needs_review =
-  true` and reported back to the athlete — a wrong lab value silently
-  trusted is worse than a flagged one. Leave empty ONLY for a value you are
-  reading, not estimating (empty means "fully trusted," i.e. confidence 1.0
-  by default in the importer — when in doubt, put an explicit number instead
-  of leaving it blank).
+    Be honest and conservative: anything under the threshold (env
+    `AGON_LAB_OCR_CONFIDENCE_MIN`, default 0.85) is stored `needs_review =
+true` and reported back to the athlete — a wrong lab value silently
+    trusted is worse than a flagged one. Leave empty ONLY for a value you are
+    reading, not estimating (empty means "fully trusted," i.e. confidence 1.0
+    by default in the importer — when in doubt, put an explicit number instead
+    of leaving it blank).
 - `source_file` — the PDF's filename.
 
 No commas inside any field; leave unknown cells empty.

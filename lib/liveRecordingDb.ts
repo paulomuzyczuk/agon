@@ -139,7 +139,8 @@ function openDb(): Promise<IDBDatabase> {
 function promisifyRequest<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error('IndexedDB request failed'));
+    req.onerror = () =>
+      reject(req.error ?? new Error('IndexedDB request failed'));
   });
 }
 
@@ -169,21 +170,27 @@ export async function appendHrSample(sample: HrSampleRecord): Promise<void> {
   await promisifyRequest(tx.objectStore(HR_SAMPLES_STORE).add(sample));
 }
 
-export async function appendSpeedSample(sample: SpeedSampleRecord): Promise<void> {
+export async function appendSpeedSample(
+  sample: SpeedSampleRecord,
+): Promise<void> {
   journalAppend(sample.recordingId, SPEED_SAMPLES_STORE, sample);
   const db = await openDb();
   const tx = db.transaction(SPEED_SAMPLES_STORE, 'readwrite');
   await promisifyRequest(tx.objectStore(SPEED_SAMPLES_STORE).add(sample));
 }
 
-export async function appendCadenceSample(sample: CadenceSampleRecord): Promise<void> {
+export async function appendCadenceSample(
+  sample: CadenceSampleRecord,
+): Promise<void> {
   journalAppend(sample.recordingId, CADENCE_SAMPLES_STORE, sample);
   const db = await openDb();
   const tx = db.transaction(CADENCE_SAMPLES_STORE, 'readwrite');
   await promisifyRequest(tx.objectStore(CADENCE_SAMPLES_STORE).add(sample));
 }
 
-export async function appendPowerSample(sample: PowerSampleRecord): Promise<void> {
+export async function appendPowerSample(
+  sample: PowerSampleRecord,
+): Promise<void> {
   journalAppend(sample.recordingId, POWER_SAMPLES_STORE, sample);
   const db = await openDb();
   const tx = db.transaction(POWER_SAMPLES_STORE, 'readwrite');
@@ -204,9 +211,10 @@ export async function stopRecording(
   const db = await openDb();
   const tx = db.transaction(RECORDINGS_STORE, 'readwrite');
   const store = tx.objectStore(RECORDINGS_STORE);
-  const header = (await promisifyRequest(
-    store.get(recordingId) as IDBRequest<RecordingHeader | undefined>,
-  )) ?? null;
+  const header =
+    (await promisifyRequest(
+      store.get(recordingId) as IDBRequest<RecordingHeader | undefined>,
+    )) ?? null;
   if (!header) throw new Error(`recording ${recordingId} not found`);
   // Stopping while paused ends the pause at the stop (MZY-515).
   const updated: RecordingHeader = {
@@ -227,9 +235,10 @@ async function updatePauses(
   const db = await openDb();
   const tx = db.transaction(RECORDINGS_STORE, 'readwrite');
   const store = tx.objectStore(RECORDINGS_STORE);
-  const header = (await promisifyRequest(
-    store.get(recordingId) as IDBRequest<RecordingHeader | undefined>,
-  )) ?? null;
+  const header =
+    (await promisifyRequest(
+      store.get(recordingId) as IDBRequest<RecordingHeader | undefined>,
+    )) ?? null;
   if (!header) throw new Error(`recording ${recordingId} not found`);
   const updated: RecordingHeader = { ...header, pauses: next(header.pauses) };
   journalAppend(recordingId, RECORDINGS_STORE, updated);
@@ -263,7 +272,9 @@ export async function listUnflushedRecordings(): Promise<RecordingHeader[]> {
   return all.filter((r) => r.status !== 'flushed');
 }
 
-export async function getHrSamples(recordingId: string): Promise<HrSampleRecord[]> {
+export async function getHrSamples(
+  recordingId: string,
+): Promise<HrSampleRecord[]> {
   const db = await openDb();
   const tx = db.transaction(HR_SAMPLES_STORE, 'readonly');
   const index = tx.objectStore(HR_SAMPLES_STORE).index('recordingId');
@@ -273,7 +284,9 @@ export async function getHrSamples(recordingId: string): Promise<HrSampleRecord[
   return [...samples].sort((a, b) => a.tMs - b.tMs);
 }
 
-export async function getSpeedSamples(recordingId: string): Promise<SpeedSampleRecord[]> {
+export async function getSpeedSamples(
+  recordingId: string,
+): Promise<SpeedSampleRecord[]> {
   const db = await openDb();
   const tx = db.transaction(SPEED_SAMPLES_STORE, 'readonly');
   const index = tx.objectStore(SPEED_SAMPLES_STORE).index('recordingId');
@@ -283,7 +296,9 @@ export async function getSpeedSamples(recordingId: string): Promise<SpeedSampleR
   return [...samples].sort((a, b) => a.tMs - b.tMs);
 }
 
-export async function getCadenceSamples(recordingId: string): Promise<CadenceSampleRecord[]> {
+export async function getCadenceSamples(
+  recordingId: string,
+): Promise<CadenceSampleRecord[]> {
   const db = await openDb();
   const tx = db.transaction(CADENCE_SAMPLES_STORE, 'readonly');
   const index = tx.objectStore(CADENCE_SAMPLES_STORE).index('recordingId');
@@ -293,7 +308,9 @@ export async function getCadenceSamples(recordingId: string): Promise<CadenceSam
   return [...samples].sort((a, b) => a.tMs - b.tMs);
 }
 
-export async function getPowerSamples(recordingId: string): Promise<PowerSampleRecord[]> {
+export async function getPowerSamples(
+  recordingId: string,
+): Promise<PowerSampleRecord[]> {
   const db = await openDb();
   const tx = db.transaction(POWER_SAMPLES_STORE, 'readonly');
   const index = tx.objectStore(POWER_SAMPLES_STORE).index('recordingId');
@@ -303,7 +320,9 @@ export async function getPowerSamples(recordingId: string): Promise<PowerSampleR
   return [...samples].sort((a, b) => a.tMs - b.tMs);
 }
 
-export async function getGpsSamples(recordingId: string): Promise<GpsSampleRecord[]> {
+export async function getGpsSamples(
+  recordingId: string,
+): Promise<GpsSampleRecord[]> {
   const db = await openDb();
   const tx = db.transaction(GPS_SAMPLES_STORE, 'readonly');
   const index = tx.objectStore(GPS_SAMPLES_STORE).index('recordingId');
@@ -322,7 +341,10 @@ const SAMPLE_STORES: Array<Exclude<JournalStore, 'recordings'>> = [
 ];
 
 /** Deletes every buffered sample for `recordingId` across all metric stores. */
-async function deleteAllSamples(db: IDBDatabase, recordingId: string): Promise<void> {
+async function deleteAllSamples(
+  db: IDBDatabase,
+  recordingId: string,
+): Promise<void> {
   await Promise.all(
     SAMPLE_STORES.map(async (storeName) => {
       const tx = db.transaction(storeName, 'readwrite');
@@ -330,7 +352,11 @@ async function deleteAllSamples(db: IDBDatabase, recordingId: string): Promise<v
       const keys = await promisifyRequest(
         index.getAllKeys(recordingId) as IDBRequest<IDBValidKey[]>,
       );
-      await Promise.all(keys.map((key) => promisifyRequest(tx.objectStore(storeName).delete(key))));
+      await Promise.all(
+        keys.map((key) =>
+          promisifyRequest(tx.objectStore(storeName).delete(key)),
+        ),
+      );
     }),
   );
 }
@@ -340,10 +366,12 @@ export async function markFlushed(recordingId: string): Promise<void> {
   const db = await openDb();
   const recTx = db.transaction(RECORDINGS_STORE, 'readwrite');
   const store = recTx.objectStore(RECORDINGS_STORE);
-  const header = (await promisifyRequest(
-    store.get(recordingId) as IDBRequest<RecordingHeader | undefined>,
-  )) ?? null;
-  if (header) await promisifyRequest(store.put({ ...header, status: 'flushed' }));
+  const header =
+    (await promisifyRequest(
+      store.get(recordingId) as IDBRequest<RecordingHeader | undefined>,
+    )) ?? null;
+  if (header)
+    await promisifyRequest(store.put({ ...header, status: 'flushed' }));
 
   await deleteAllSamples(db, recordingId);
   await journalClear(recordingId); // Postgres has it now
@@ -353,7 +381,9 @@ export async function markFlushed(recordingId: string): Promise<void> {
 export async function discardRecording(recordingId: string): Promise<void> {
   const db = await openDb();
   const recTx = db.transaction(RECORDINGS_STORE, 'readwrite');
-  await promisifyRequest(recTx.objectStore(RECORDINGS_STORE).delete(recordingId));
+  await promisifyRequest(
+    recTx.objectStore(RECORDINGS_STORE).delete(recordingId),
+  );
 
   await deleteAllSamples(db, recordingId);
   await journalClear(recordingId);
@@ -378,18 +408,28 @@ export async function replayJournals(
     if (entries.length === 0) continue;
     const db = await openDb();
     const recTx = db.transaction(RECORDINGS_STORE, 'readonly');
-    const storedHeader = (await promisifyRequest(
-      recTx.objectStore(RECORDINGS_STORE).get(id) as IDBRequest<RecordingHeader | undefined>,
-    )) ?? null;
+    const storedHeader =
+      (await promisifyRequest(
+        recTx.objectStore(RECORDINGS_STORE).get(id) as IDBRequest<
+          RecordingHeader | undefined
+        >,
+      )) ?? null;
     if (storedHeader?.status === 'flushed') {
       await journalClear(id); // flushed, but the clear never ran
       continue;
     }
-    const stored: Partial<Record<Exclude<JournalStore, 'recordings'>, Set<string>>> = {};
+    const stored: Partial<
+      Record<Exclude<JournalStore, 'recordings'>, Set<string>>
+    > = {};
     for (const storeName of SAMPLE_STORES) {
-      const index = db.transaction(storeName, 'readonly').objectStore(storeName).index('recordingId');
+      const index = db
+        .transaction(storeName, 'readonly')
+        .objectStore(storeName)
+        .index('recordingId');
       const have = await promisifyRequest(
-        index.getAll(id) as IDBRequest<Array<{ tMs: number; deviceId?: string }>>,
+        index.getAll(id) as IDBRequest<
+          Array<{ tMs: number; deviceId?: string }>
+        >,
       );
       stored[storeName] = new Set(have.map(sampleKey));
     }
@@ -400,7 +440,9 @@ export async function replayJournals(
     }
     for (const [storeName, records] of Object.entries(plan.missing)) {
       const tx = db.transaction(storeName, 'readwrite');
-      await Promise.all(records.map((r) => promisifyRequest(tx.objectStore(storeName).add(r))));
+      await Promise.all(
+        records.map((r) => promisifyRequest(tx.objectStore(storeName).add(r))),
+      );
     }
     restored += plan.missingCount;
   }

@@ -165,13 +165,7 @@ function Legend({ color, label }: { color: string; label: string }) {
   );
 }
 
-export function FormBadge({
-  tsb,
-  zone,
-}: {
-  tsb: number;
-  zone: FormZone;
-}) {
+export function FormBadge({ tsb, zone }: { tsb: number; zone: FormZone }) {
   return (
     <span
       style={{

@@ -23,7 +23,9 @@ export async function GET(request: Request) {
     );
   }
   try {
-    return NextResponse.json(await pullChanges(parsed.data.since, parsed.data.limit));
+    return NextResponse.json(
+      await pullChanges(parsed.data.since, parsed.data.limit),
+    );
   } catch (err) {
     logger.error('sync pull failed', { route: '/api/sync/pull' }, err);
     return NextResponse.json({ error: 'pull failed' }, { status: 500 });

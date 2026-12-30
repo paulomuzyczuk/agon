@@ -8,7 +8,8 @@
 // scripts/seed-meal-templates.ts.
 
 export interface MealTemplateItemSpec {
-  mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'post_workout' | 'other';
+  mealSlot:
+    'breakfast' | 'lunch' | 'dinner' | 'snack' | 'post_workout' | 'other';
   food: string; // must match a lib/foodCatalog.ts SEED_FOODS[].name
   quantity: number; // servings
 }
@@ -33,7 +34,11 @@ export const SEED_MEAL_TEMPLATES: MealTemplateSpec[] = [
       { mealSlot: 'breakfast', food: 'Coffee', quantity: 1 },
       { mealSlot: 'lunch', food: 'wholemeal pasta', quantity: 2 },
       { mealSlot: 'snack', food: 'apple', quantity: 1 },
-      { mealSlot: 'post_workout', food: 'whey protein (concentrated)', quantity: 1 },
+      {
+        mealSlot: 'post_workout',
+        food: 'whey protein (concentrated)',
+        quantity: 1,
+      },
     ],
   },
 ];

@@ -29,8 +29,7 @@ export default function BodyCompPage() {
       .then((data) => live && setState({ kind: 'ready', data }))
       .catch(
         (err) =>
-          live &&
-          setState({ kind: 'error', message: err.message ?? 'failed' }),
+          live && setState({ kind: 'error', message: err.message ?? 'failed' }),
       );
     return () => {
       live = false;
@@ -51,7 +50,9 @@ export default function BodyCompPage() {
 
       {state.kind === 'loading' && <p className="muted">Loading…</p>}
       {state.kind === 'error' && (
-        <p className="muted">Couldn’t load body composition ({state.message}).</p>
+        <p className="muted">
+          Couldn’t load body composition ({state.message}).
+        </p>
       )}
 
       {state.kind === 'ready' && hasData && (

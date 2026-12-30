@@ -101,7 +101,10 @@ export function estimateLiftWaterLossL(
 }
 
 /** Today's water goal: base + exercise loss, rounded to 3dp (matches NUMERIC(10,3)). */
-export function computeWaterGoalL(baseL: number, exerciseLossL: number): number {
+export function computeWaterGoalL(
+  baseL: number,
+  exerciseLossL: number,
+): number {
   return Math.round((baseL + Math.max(0, exerciseLossL)) * 1000) / 1000;
 }
 

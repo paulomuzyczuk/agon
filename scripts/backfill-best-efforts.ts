@@ -138,7 +138,8 @@ async function main(): Promise<void> {
   const bestPerBucket = new Map<string, BestEffortRow>();
   for (const r of bucketRows) {
     const cur = bestPerBucket.get(r.effortName);
-    if (!cur || r.elapsedTimeS < cur.elapsedTimeS) bestPerBucket.set(r.effortName, r);
+    if (!cur || r.elapsedTimeS < cur.elapsedTimeS)
+      bestPerBucket.set(r.effortName, r);
   }
 
   const out: string[] = [];
@@ -146,14 +147,18 @@ async function main(): Promise<void> {
   out.push(`Runs:                 ${runs.length}`);
   out.push(`  stream-derived:     ${nStreamRuns}`);
   out.push(`  whole-run fallback: ${nWholeRunRuns}`);
-  out.push(`  excluded (google_health, no stream — Fitbit Air auto-detect): ${nExcludedGoogleHealthNoStream}`);
+  out.push(
+    `  excluded (google_health, no stream — Fitbit Air auto-detect): ${nExcludedGoogleHealthNoStream}`,
+  );
   out.push(`  skipped (no data):  ${nSkipped}`);
   out.push(
     `  net-time-adjusted:  ${nNetAdjustedStrava + nNetAdjustedDerived} run(s) ` +
       `(${nNetAdjustedStrava} via Strava moving, ${nNetAdjustedDerived} via derived_moving), ` +
       `${totalStopsCredited} forced stop(s), ${totalBonusS.toFixed(1)}s charged back total`,
   );
-  out.push(`Rows computed:        ${rows.length}  (${bucketRows.length} bucket, ${fullRunRows.length} full_run)`);
+  out.push(
+    `Rows computed:        ${rows.length}  (${bucketRows.length} bucket, ${fullRunRows.length} full_run)`,
+  );
   out.push('');
   out.push('Best bucket split per named distance (fastest across all runs):');
   out.push('  distance          new PR      strava PR (sanity check)   delta');
@@ -161,9 +166,13 @@ async function main(): Promise<void> {
     (a, b) => a[1].distanceM - b[1].distanceM,
   )) {
     const strava = nearestStravaPr(r.distanceM);
-    const stravaLabel = strava ? `${fmt(strava.elapsedTimeS)} (${strava.effortName})` : '—';
+    const stravaLabel = strava
+      ? `${fmt(strava.elapsedTimeS)} (${strava.effortName})`
+      : '—';
     const delta =
-      strava != null ? `${(r.elapsedTimeS - strava.elapsedTimeS).toFixed(1)}s` : '—';
+      strava != null
+        ? `${(r.elapsedTimeS - strava.elapsedTimeS).toFixed(1)}s`
+        : '—';
     out.push(
       `  ${name.padEnd(16)}  ${fmt(r.elapsedTimeS).padStart(8)}    ${stravaLabel.padEnd(22)}  ${delta}`,
     );
@@ -183,7 +192,9 @@ async function main(): Promise<void> {
       ? `WROTE ${rows.length} row(s) to public.run_best_efforts.`
       : 'DRY RUN — no changes written. Re-run with --write to persist.',
   );
-  out.push('Next: pnpm rp:backfill (now reads public.run_best_efforts, not strava_best_efforts).');
+  out.push(
+    'Next: pnpm rp:backfill (now reads public.run_best_efforts, not strava_best_efforts).',
+  );
   out.push('');
   // eslint-disable-next-line no-console
   console.log(out.join('\n') + '\n');

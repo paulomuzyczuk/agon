@@ -71,7 +71,12 @@ describe('buildLabTrends', () => {
   it('aligns series on the shared date list, leaving gaps where a marker was not measured', () => {
     const { dates, series } = buildLabTrends([
       row({ marker: 'hemoglobin', date: '2026-01-01' }),
-      row({ marker: 'ldl', date: '2026-02-01', referenceLow: 0, referenceHigh: 130 }),
+      row({
+        marker: 'ldl',
+        date: '2026-02-01',
+        referenceLow: 0,
+        referenceHigh: 130,
+      }),
     ]);
     expect(dates).toEqual(['2026-01-01', '2026-02-01']);
     const hemoglobin = series.find((s) => s.label === 'hemoglobin')!;

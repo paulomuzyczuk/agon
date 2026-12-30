@@ -133,7 +133,13 @@ export function computeTrainingLoad(
     ctl = ctl + ctlAlpha * (load - ctl);
     atl = atl + atlAlpha * (load - atl);
     const tsb = tsbMode === 'prev-day' ? prevCtl - prevAtl : ctl - atl;
-    out.push({ date, load: round1(load), ctl: round1(ctl), atl: round1(atl), tsb: round1(tsb) });
+    out.push({
+      date,
+      load: round1(load),
+      ctl: round1(ctl),
+      atl: round1(atl),
+      tsb: round1(tsb),
+    });
   }
   return out;
 }

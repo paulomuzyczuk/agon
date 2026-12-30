@@ -23,8 +23,8 @@ export function ActiveIllnessNotes({
         <div key={i.id} className="note-card" data-testid="active-illness">
           <p className="note-title">
             <span className="note-dot" aria-hidden />
-            {ILLNESS_KIND_LABELS[i.kind]}: day {illnessDayCount(i.onsetDate, today)},{' '}
-            {i.status}
+            {ILLNESS_KIND_LABELS[i.kind]}: day{' '}
+            {illnessDayCount(i.onsetDate, today)}, {i.status}
           </p>
           {illnessDetail(i) && <p className="note-text">{illnessDetail(i)}</p>}
           <Link href="/health" className="note-chip">

@@ -15,8 +15,12 @@ describe('STANDARD_EFFORT_DISTANCES', () => {
         STANDARD_EFFORT_DISTANCES[i - 1]!.meters,
       );
     }
-    expect(STANDARD_EFFORT_DISTANCES.find((d) => d.name === '5K')?.meters).toBe(5000);
-    expect(STANDARD_EFFORT_DISTANCES.find((d) => d.name === 'Marathon')?.meters).toBe(42195);
+    expect(STANDARD_EFFORT_DISTANCES.find((d) => d.name === '5K')?.meters).toBe(
+      5000,
+    );
+    expect(
+      STANDARD_EFFORT_DISTANCES.find((d) => d.name === 'Marathon')?.meters,
+    ).toBe(42195);
   });
 });
 
@@ -37,7 +41,9 @@ describe('findBestEffort', () => {
 
   it('finds the true fastest sub-segment, not the from-start split', () => {
     // 0-2000m @ medium, 2000-7000m @ fast, 7000-10000m @ slow.
-    const distanceM = [0, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000];
+    const distanceM = [
+      0, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000,
+    ];
     const timeS = [0, 600, 780, 960, 1140, 1320, 1500, 2000, 2500, 3000];
 
     const fiveK = findBestEffort(timeS, distanceM, 5000);
@@ -81,9 +87,13 @@ describe('findBestEffort', () => {
 
 describe('findBucketEffort', () => {
   it('returns the ordinary best effort when the stream covers the bucket', () => {
-    const distanceM = [0, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000];
+    const distanceM = [
+      0, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000,
+    ];
     const timeS = [0, 600, 780, 960, 1140, 1320, 1500, 2000, 2500, 3000];
-    expect(findBucketEffort(timeS, distanceM, 5000)).toEqual(findBestEffort(timeS, distanceM, 5000));
+    expect(findBucketEffort(timeS, distanceM, 5000)).toEqual(
+      findBestEffort(timeS, distanceM, 5000),
+    );
   });
 
   it('counts a stream a few metres short, scaled up to the full distance at its own pace', () => {
@@ -125,7 +135,10 @@ describe('fullStreamEffort', () => {
 
 describe('wholeRunEffort', () => {
   it('builds a pair from distance/duration', () => {
-    expect(wholeRunEffort(21.1, 6000)).toEqual({ distanceM: 21100, timeS: 6000 });
+    expect(wholeRunEffort(21.1, 6000)).toEqual({
+      distanceM: 21100,
+      timeS: 6000,
+    });
   });
 
   it('returns null for non-positive distance or duration', () => {

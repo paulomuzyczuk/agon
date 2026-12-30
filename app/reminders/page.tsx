@@ -15,13 +15,17 @@ import { useReplica } from '@/lib/sync/useReplica';
 export default function RemindersPage() {
   const { tables } = useReplica();
   const rules = tables ? rulesView(tables) : [];
-  const [editing, setEditing] = useState<ReturnType<typeof rulesView>[number] | null>(null);
+  const [editing, setEditing] = useState<
+    ReturnType<typeof rulesView>[number] | null
+  >(null);
   const [history, setHistory] = useState<HistoryEntry[] | null>(null);
 
   useEffect(() => {
     fetch('/api/reminders/history?limit=20')
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { history: HistoryEntry[] } | null) => setHistory(d?.history ?? null))
+      .then((d: { history: HistoryEntry[] } | null) =>
+        setHistory(d?.history ?? null),
+      )
       .catch(() => setHistory(null));
   }, [rules.length]);
 
@@ -37,17 +41,34 @@ export default function RemindersPage() {
 
       <PhoneNotifications />
 
-      <ReminderList rules={rules} onEdit={(r) => { setEditing(r); document.getElementById('reminder-form')?.scrollIntoView(); }} />
-      <ReminderForm key={editing?.id ?? 'new'} editing={editing} onDone={() => setEditing(null)} />
+      <ReminderList
+        rules={rules}
+        onEdit={(r) => {
+          setEditing(r);
+          document.getElementById('reminder-form')?.scrollIntoView();
+        }}
+      />
+      <ReminderForm
+        key={editing?.id ?? 'new'}
+        editing={editing}
+        onDone={() => setEditing(null)}
+      />
 
       <section className="card" style={{ marginTop: '1rem' }}>
-        <h2 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>What was sent</h2>
-        {history === null && <p className="muted small">History unavailable.</p>}
+        <h2 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>
+          What was sent
+        </h2>
+        {history === null && (
+          <p className="muted small">History unavailable.</p>
+        )}
         {history?.length === 0 && <p className="muted small">Nothing yet.</p>}
         <ul className="nt-meal-list">
           {history?.map((h) => (
             <li key={h.id} className="small">
-              {new Date(h.scheduledFor).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+              {new Date(h.scheduledFor).toLocaleString([], {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              })}
               {' · '}
               {h.title} — {h.status}
               {h.detail ? ` (${h.detail})` : ''}

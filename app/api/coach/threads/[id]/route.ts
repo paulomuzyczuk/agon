@@ -17,24 +17,46 @@ async function parseId(ctx: Ctx) {
 
 export async function GET(_request: Request, ctx: Ctx) {
   const id = await parseId(ctx);
-  if (!id.success) return NextResponse.json({ error: id.error.issues[0]!.message }, { status: 400 });
+  if (!id.success)
+    return NextResponse.json(
+      { error: id.error.issues[0]!.message },
+      { status: 400 },
+    );
   try {
-    if (!(await threadExists(id.data))) return NextResponse.json({ error: 'thread not found' }, { status: 404 });
-    return NextResponse.json({ threadId: id.data, messages: await getMessages(id.data) });
+    if (!(await threadExists(id.data)))
+      return NextResponse.json({ error: 'thread not found' }, { status: 404 });
+    return NextResponse.json({
+      threadId: id.data,
+      messages: await getMessages(id.data),
+    });
   } catch (err) {
-    logger.error('coach thread failed', { route: '/api/coach/threads/[id]' }, err);
+    logger.error(
+      'coach thread failed',
+      { route: '/api/coach/threads/[id]' },
+      err,
+    );
     return NextResponse.json({ error: 'thread unavailable' }, { status: 503 });
   }
 }
 
 export async function DELETE(_request: Request, ctx: Ctx) {
   const id = await parseId(ctx);
-  if (!id.success) return NextResponse.json({ error: id.error.issues[0]!.message }, { status: 400 });
+  if (!id.success)
+    return NextResponse.json(
+      { error: id.error.issues[0]!.message },
+      { status: 400 },
+    );
   try {
     const gone = await deleteThread(id.data);
-    return gone ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'thread not found' }, { status: 404 });
+    return gone
+      ? NextResponse.json({ ok: true })
+      : NextResponse.json({ error: 'thread not found' }, { status: 404 });
   } catch (err) {
-    logger.error('coach thread delete failed', { route: '/api/coach/threads/[id]' }, err);
+    logger.error(
+      'coach thread delete failed',
+      { route: '/api/coach/threads/[id]' },
+      err,
+    );
     return NextResponse.json({ error: 'thread unavailable' }, { status: 503 });
   }
 }

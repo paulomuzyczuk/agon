@@ -1,6 +1,10 @@
 import { loadEnv } from './loadEnv';
 import { closeDbPool } from '../services/db';
-import { getValidAccessToken, ensureCalendar, patchEvent } from '../services/googleCalendar';
+import {
+  getValidAccessToken,
+  ensureCalendar,
+  patchEvent,
+} from '../services/googleCalendar';
 import { SLOTS, buildMealEventInput } from './mealCalendarSlots';
 import { logger } from '../services/logger';
 
@@ -28,12 +32,17 @@ async function main(): Promise<void> {
   for (const slot of SLOTS) {
     const eventId = EVENT_IDS[slot.key];
     if (!eventId) {
-      logger.warn('no known event id for slot — skipped', { job: 'retime-meal-calendar', slot: slot.key });
+      logger.warn('no known event id for slot — skipped', {
+        job: 'retime-meal-calendar',
+        slot: slot.key,
+      });
       continue;
     }
     await patchEvent(token, calendarId, eventId, buildMealEventInput(slot));
     // eslint-disable-next-line no-console
-    console.log(`Re-timed: ${slot.emoji} ${slot.title} -> ${slot.hour}:${String(slot.minute).padStart(2, '0')}`);
+    console.log(
+      `Re-timed: ${slot.emoji} ${slot.title} -> ${slot.hour}:${String(slot.minute).padStart(2, '0')}`,
+    );
   }
 
   // eslint-disable-next-line no-console
@@ -42,7 +51,11 @@ async function main(): Promise<void> {
 
 main()
   .catch((err) => {
-    logger.error('retime-meal-calendar failed', { job: 'retime-meal-calendar' }, err);
+    logger.error(
+      'retime-meal-calendar failed',
+      { job: 'retime-meal-calendar' },
+      err,
+    );
     process.exitCode = 1;
   })
   .finally(() => closeDbPool());

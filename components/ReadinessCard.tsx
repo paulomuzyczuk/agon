@@ -12,16 +12,35 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const BAND_LABEL = { good: 'Good', fair: 'Fair', low: 'Low' } as const;
 
 function clock(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  return new Date(iso).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 }
 
 function Ring({ readiness }: { readiness: Readiness }) {
   const score = readiness.score;
   const dash = score === null ? 0 : (score / 100) * CIRCUMFERENCE;
   return (
-    <div className="ready-ring" role="img" aria-label={score === null ? 'Readiness: not enough data' : `Readiness ${score} out of 100`}>
+    <div
+      className="ready-ring"
+      role="img"
+      aria-label={
+        score === null
+          ? 'Readiness: not enough data'
+          : `Readiness ${score} out of 100`
+      }
+    >
       <svg viewBox="0 0 104 104" width="104" height="104" aria-hidden>
-        <circle cx="52" cy="52" r={RADIUS} fill="none" strokeWidth="10" className="ring-track" />
+        <circle
+          cx="52"
+          cy="52"
+          r={RADIUS}
+          fill="none"
+          strokeWidth="10"
+          className="ring-track"
+        />
         {score !== null && (
           <circle
             cx="52"
@@ -42,13 +61,16 @@ function Ring({ readiness }: { readiness: Readiness }) {
 }
 
 function SleepSide({ sleep }: { sleep: SleepNight | null }) {
-  if (!sleep) return <p className="ready-muted">No sleep data for last night.</p>;
+  if (!sleep)
+    return <p className="ready-muted">No sleep data for last night.</p>;
   const st = sleep.stages;
   const total = st ? st.deep + st.light + st.rem : 0;
   return (
     <div data-testid="sleep-card">
       <div className="sleep-head">
-        <span className="sleep-label">Last night{sleep.manual ? ' · by hand' : ''}</span>
+        <span className="sleep-label">
+          Last night{sleep.manual ? ' · by hand' : ''}
+        </span>
         <span className="sleep-hours">{fmtHoursMin(sleep.minutes)}</span>
       </div>
       {st && total > 0 && (
@@ -78,16 +100,19 @@ function Breakdown({ readiness }: { readiness: Readiness }) {
     <details className="ready-how">
       <summary>How this is worked out</summary>
       <p className="ready-muted">
-        Version {READINESS_VERSION}: a first guess, not from research. It compares last night&rsquo;s sleep, HRV and
-        resting heart rate with your own last 28 days, adds your training form, and maps that to 0 to 100.
-        It will be replaced when the evidence is in.
+        Version {READINESS_VERSION}: a first guess, not from research. It
+        compares last night&rsquo;s sleep, HRV and resting heart rate with your
+        own last 28 days, adds your training form, and maps that to 0 to 100. It
+        will be replaced when the evidence is in.
       </p>
       <ul className="ready-list">
         {readiness.components.map((c) => (
           <li key={c.key}>
             {c.label}: {Math.round(c.value * 10) / 10}
-            {c.baseline !== null ? ` (usually ${Math.round(c.baseline * 10) / 10})` : ''} →{' '}
-            {c.z > 0 ? '+' : ''}
+            {c.baseline !== null
+              ? ` (usually ${Math.round(c.baseline * 10) / 10})`
+              : ''}{' '}
+            → {c.z > 0 ? '+' : ''}
             {c.z.toFixed(1)}
           </li>
         ))}
@@ -101,7 +126,13 @@ function Breakdown({ readiness }: { readiness: Readiness }) {
   );
 }
 
-export function ReadinessCard({ readiness, sleep }: { readiness: Readiness; sleep: SleepNight | null }) {
+export function ReadinessCard({
+  readiness,
+  sleep,
+}: {
+  readiness: Readiness;
+  sleep: SleepNight | null;
+}) {
   return (
     <section className="note-card ready-card" data-testid="readiness-card">
       <div className="ready-row">

@@ -1,16 +1,16 @@
 ---
 paths:
-  - "app/nutrition/**"
-  - "services/nutritionGoals.ts"
-  - "services/mealLogs.ts"
-  - "services/foods.ts"
-  - "services/mealTemplates.ts"
-  - "lib/nutritionGoals.ts"
-  - "lib/foodCatalog.ts"
-  - "lib/mealTemplates.ts"
-  - "components/MealLogForm.tsx"
-  - "components/MealLogList.tsx"
-  - "migrations/20260824000000_nutrition.sql"
+  - 'app/nutrition/**'
+  - 'services/nutritionGoals.ts'
+  - 'services/mealLogs.ts'
+  - 'services/foods.ts'
+  - 'services/mealTemplates.ts'
+  - 'lib/nutritionGoals.ts'
+  - 'lib/foodCatalog.ts'
+  - 'lib/mealTemplates.ts'
+  - 'components/MealLogForm.tsx'
+  - 'components/MealLogList.tsx'
+  - 'migrations/20260824000000_nutrition.sql'
 ---
 
 # Nutrition — Foods, Usual Meals & Goals
@@ -113,7 +113,7 @@ current-state design reference for anyone touching this code.
   10%-point-step percentage, carbs prioritized. Pure formula
   `computeMacroTargets` (`lib/nutritionGoals.ts`, unit-tested — 4 cases): the
   min/max pairing is deliberately cross-wired (`remainingKcalMin = kcalMin −
-  proteinKcalMAX`, `remainingKcalMax = kcalMax − proteinKcalMIN`) to bound
+proteinKcalMAX`, `remainingKcalMax = kcalMax − proteinKcalMIN`) to bound
   the widest sensible range rather than understating it. Every input is a
   modular goal param, never hardcoded: `protein_g_per_kg_min`/`_max`,
   `carb_share_pct`/`fat_share_pct` (must sum to 100) join `kcal_min`/`_max`

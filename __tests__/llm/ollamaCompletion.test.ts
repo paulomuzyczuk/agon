@@ -107,13 +107,11 @@ describe('OllamaCompletionClient', () => {
   });
 
   it('passes a 300 s abort signal by default and a clear error when it fires', async () => {
-    const fetchMock = jest
-      .fn()
-      .mockRejectedValue(
-        Object.assign(new Error('The operation timed out.'), {
-          name: 'TimeoutError',
-        }),
-      );
+    const fetchMock = jest.fn().mockRejectedValue(
+      Object.assign(new Error('The operation timed out.'), {
+        name: 'TimeoutError',
+      }),
+    );
     global.fetch = fetchMock as unknown as typeof fetch;
     const client = new OllamaCompletionClient({
       provider: 'ollama',

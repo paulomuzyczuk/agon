@@ -22,7 +22,10 @@ type MessageRow = {
   created_at: string;
 };
 
-const toMessage = (r: MessageRow, proposal: CoachProposalView | null): CoachMessage => ({
+const toMessage = (
+  r: MessageRow,
+  proposal: CoachProposalView | null,
+): CoachMessage => ({
   id: r.id,
   role: r.role,
   content: r.content,
@@ -37,15 +40,26 @@ const toMessage = (r: MessageRow, proposal: CoachProposalView | null): CoachMess
 });
 
 export async function listThreads(limit = 50): Promise<CoachThread[]> {
-  const { rows } = await query<{ id: string; title: string; updated_at: string }>(
+  const { rows } = await query<{
+    id: string;
+    title: string;
+    updated_at: string;
+  }>(
     `SELECT id, title, updated_at FROM public.coach_threads ORDER BY updated_at DESC LIMIT $1`,
     [limit],
   );
-  return rows.map((r) => ({ id: r.id, title: r.title, updatedAt: new Date(r.updated_at).toISOString() }));
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    updatedAt: new Date(r.updated_at).toISOString(),
+  }));
 }
 
 export async function threadExists(id: string): Promise<boolean> {
-  const { rowCount } = await query(`SELECT 1 FROM public.coach_threads WHERE id = $1`, [id]);
+  const { rowCount } = await query(
+    `SELECT 1 FROM public.coach_threads WHERE id = $1`,
+    [id],
+  );
   return (rowCount ?? 0) > 0;
 }
 
@@ -58,7 +72,10 @@ export async function createThread(title: string): Promise<string> {
 }
 
 export async function deleteThread(id: string): Promise<boolean> {
-  const { rowCount } = await query(`DELETE FROM public.coach_threads WHERE id = $1`, [id]);
+  const { rowCount } = await query(
+    `DELETE FROM public.coach_threads WHERE id = $1`,
+    [id],
+  );
   return (rowCount ?? 0) > 0;
 }
 
@@ -76,16 +93,24 @@ export async function getMessages(threadId: string): Promise<CoachMessage[]> {
        FROM public.coach_messages WHERE thread_id = $1 ORDER BY created_at, role DESC, id`,
     [threadId],
   );
-  const proposals = await proposalsByMessage(rows.filter((r) => r.role === 'assistant').map((r) => r.id));
+  const proposals = await proposalsByMessage(
+    rows.filter((r) => r.role === 'assistant').map((r) => r.id),
+  );
   return rows.map((r) => toMessage(r, proposals.get(r.id) ?? null));
 }
 
-export async function addUserMessage(threadId: string, content: string): Promise<string> {
+export async function addUserMessage(
+  threadId: string,
+  content: string,
+): Promise<string> {
   const { rows } = await query<{ id: string }>(
     `INSERT INTO public.coach_messages (thread_id, role, content) VALUES ($1, 'user', $2) RETURNING id`,
     [threadId, content],
   );
-  await query(`UPDATE public.coach_threads SET updated_at = now() WHERE id = $1`, [threadId]);
+  await query(
+    `UPDATE public.coach_threads SET updated_at = now() WHERE id = $1`,
+    [threadId],
+  );
   return rows[0]!.id;
 }
 
@@ -99,7 +124,9 @@ export interface AssistantStart {
 }
 
 /** The reply row exists BEFORE the model is called: a remote attempt is counted even if it never returns. */
-export async function startAssistantMessage(a: AssistantStart): Promise<string> {
+export async function startAssistantMessage(
+  a: AssistantStart,
+): Promise<string> {
   const { rows } = await query<{ id: string }>(
     `INSERT INTO public.coach_messages
        (thread_id, role, outcome, model_provider, model_id, remote, prompt_id, prompt_version)
@@ -123,12 +150,21 @@ export async function finishAssistantMessage(
     `UPDATE public.coach_messages
         SET outcome = $2, content = $3, sources = $4::jsonb, duration_ms = $5, error = $6
       WHERE id = $1`,
-    [id, r.outcome, r.content ?? '', JSON.stringify(r.sources ?? []), r.durationMs ?? null, r.error ?? null],
+    [
+      id,
+      r.outcome,
+      r.content ?? '',
+      JSON.stringify(r.sources ?? []),
+      r.durationMs ?? null,
+      r.error ?? null,
+    ],
   );
 }
 
 /** Remote replies started since the first of the month (UTC), pending and failed ones included. */
-export async function remoteAnswersThisMonth(now: Date = new Date()): Promise<number> {
+export async function remoteAnswersThisMonth(
+  now: Date = new Date(),
+): Promise<number> {
   const { rows } = await query<{ n: string }>(
     `SELECT count(*) AS n FROM public.coach_messages
       WHERE remote AND created_at >= date_trunc('month', $1::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,

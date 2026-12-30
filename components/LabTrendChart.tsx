@@ -2,7 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import type { LabResultTrendRow } from '@/lib/marts';
-import { buildLabTrends, latestLabReadings, type LabTrendSeries } from '@/lib/labTrends';
+import {
+  buildLabTrends,
+  latestLabReadings,
+  type LabTrendSeries,
+} from '@/lib/labTrends';
 
 // Cross-marker lab-result trend chart. Mirrors sihha's PsychometricTrendCard +
 // TrendLineChart (public repo components/clinician-charts/): panel-type chips
@@ -18,7 +22,14 @@ const AXIS = '#82796a';
 const GRID = '#2a251e';
 const BAND = 'rgba(79, 156, 249, 0.08)'; // shades the 0-100 "within reference range" strip
 
-const LINE_COLORS = ['#c67139', '#aebf92', '#5f7f8c', '#d9a441', '#9b6a7d', '#d2604e'];
+const LINE_COLORS = [
+  '#c67139',
+  '#aebf92',
+  '#5f7f8c',
+  '#d9a441',
+  '#9b6a7d',
+  '#d2604e',
+];
 const lineColor = (i: number) => LINE_COLORS[i % LINE_COLORS.length]!;
 
 const FLAG_COLOR: Record<string, string> = {
@@ -39,7 +50,20 @@ const Y_MAX = 150;
 
 function fmtDate(iso: string): string {
   const [, m, d] = iso.split('-');
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
   const mi = Number(m) - 1;
   return `${d} ${mi >= 0 && mi < 12 ? months[mi] : m}`;
 }
@@ -54,8 +78,8 @@ export function LabTrendChart({ results }: { results: LabResultTrendRow[] }) {
   if (series.length === 0) {
     return (
       <p className="muted small">
-        No lab results with both a reference low and high yet — those are what chart
-        (a marker needs a range to plot on a comparable axis).
+        No lab results with both a reference low and high yet — those are what
+        chart (a marker needs a range to plot on a comparable axis).
       </p>
     );
   }
@@ -79,21 +103,35 @@ export function LabTrendChart({ results }: { results: LabResultTrendRow[] }) {
       ? (PAD_LEFT + W - PAD_RIGHT) / 2
       : PAD_LEFT + (i / (dates.length - 1)) * (W - PAD_LEFT - PAD_RIGHT);
   const y = (value: number) =>
-    PAD_TOP + (1 - (value - Y_MIN) / (Y_MAX - Y_MIN)) * (H - PAD_TOP - PAD_BOTTOM);
+    PAD_TOP +
+    (1 - (value - Y_MIN) / (Y_MAX - Y_MIN)) * (H - PAD_TOP - PAD_BOTTOM);
   const labelStep = Math.max(1, Math.ceil(dates.length / 6));
 
-  const pinnedSeries: LabTrendSeries | undefined = pinned ? visible[pinned.s]?.s : undefined;
+  const pinnedSeries: LabTrendSeries | undefined = pinned
+    ? visible[pinned.s]?.s
+    : undefined;
   const pinnedPoint = pinnedSeries?.points[pinned!.p];
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: '0.4rem',
+          flexWrap: 'wrap',
+          marginBottom: '0.5rem',
+        }}
+      >
         {groups.map((group) => (
           <button
             key={group}
             type="button"
             className="nt-btn-ghost"
-            style={hidden.has(group) ? undefined : { borderColor: '#c67139', color: '#f3e8d6' }}
+            style={
+              hidden.has(group)
+                ? undefined
+                : { borderColor: '#c67139', color: '#f3e8d6' }
+            }
             onClick={() => toggleGroup(group)}
           >
             {group}
@@ -102,8 +140,18 @@ export function LabTrendChart({ results }: { results: LabResultTrendRow[] }) {
       </div>
 
       <div style={{ position: 'relative' }}>
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img">
-          <rect x={PAD_LEFT} y={y(100)} width={W - PAD_LEFT - PAD_RIGHT} height={y(0) - y(100)} fill={BAND} />
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          style={{ width: '100%', height: 'auto', display: 'block' }}
+          role="img"
+        >
+          <rect
+            x={PAD_LEFT}
+            y={y(100)}
+            width={W - PAD_LEFT - PAD_RIGHT}
+            height={y(0) - y(100)}
+            fill={BAND}
+          />
           {[Y_MIN, 0, 50, 100, Y_MAX].map((line) => (
             <line
               key={line}
@@ -116,13 +164,27 @@ export function LabTrendChart({ results }: { results: LabResultTrendRow[] }) {
             />
           ))}
           {[0, 50, 100].map((line) => (
-            <text key={line} x={PAD_LEFT - 5} y={y(line) + 3} fontSize={9} fill={AXIS} textAnchor="end">
+            <text
+              key={line}
+              x={PAD_LEFT - 5}
+              y={y(line) + 3}
+              fontSize={9}
+              fill={AXIS}
+              textAnchor="end"
+            >
               {line}
             </text>
           ))}
           {dates.map((d, i) =>
             i % labelStep === 0 ? (
-              <text key={d} x={x(i)} y={H - 6} fontSize={9} fill={AXIS} textAnchor="middle">
+              <text
+                key={d}
+                x={x(i)}
+                y={H - 6}
+                fontSize={9}
+                fill={AXIS}
+                textAnchor="middle"
+              >
                 {fmtDate(d)}
               </text>
             ) : null,
@@ -132,12 +194,20 @@ export function LabTrendChart({ results }: { results: LabResultTrendRow[] }) {
               .map((point, pIndex) => ({ point, pIndex }))
               .filter(({ point }) => point.value !== null);
             const path = drawn
-              .map(({ point, pIndex }) => `${x(pIndex).toFixed(1)},${y(point.value!).toFixed(1)}`)
+              .map(
+                ({ point, pIndex }) =>
+                  `${x(pIndex).toFixed(1)},${y(point.value!).toFixed(1)}`,
+              )
               .join(' ');
             return (
               <g key={s.key}>
                 {drawn.length > 1 && (
-                  <polyline points={path} fill="none" stroke={lineColor(index)} strokeWidth={2} />
+                  <polyline
+                    points={path}
+                    fill="none"
+                    stroke={lineColor(index)}
+                    strokeWidth={2}
+                  />
                 )}
                 {drawn.map(({ point, pIndex }) => {
                   const isPinned = pinned?.s === vIndex && pinned?.p === pIndex;
@@ -149,7 +219,12 @@ export function LabTrendChart({ results }: { results: LabResultTrendRow[] }) {
                         setPinned(isPinned ? null : { s: vIndex, p: pIndex })
                       }
                     >
-                      <circle cx={x(pIndex)} cy={y(point.value!)} r={8} fill="transparent" />
+                      <circle
+                        cx={x(pIndex)}
+                        cy={y(point.value!)}
+                        r={8}
+                        fill="transparent"
+                      />
                       <circle
                         cx={x(pIndex)}
                         cy={y(point.value!)}
@@ -185,8 +260,12 @@ export function LabTrendChart({ results }: { results: LabResultTrendRow[] }) {
             </div>
             <div className="muted small">
               {fmtDate(pinnedPoint.date)}:{' '}
-              {pinnedPoint.raw != null ? `${pinnedPoint.raw}${pinnedPoint.unit ? ` ${pinnedPoint.unit}` : ''}` : '—'}
-              {pinnedPoint.flag && pinnedPoint.flag !== 'normal' ? ` (${pinnedPoint.flag})` : ''}
+              {pinnedPoint.raw != null
+                ? `${pinnedPoint.raw}${pinnedPoint.unit ? ` ${pinnedPoint.unit}` : ''}`
+                : '—'}
+              {pinnedPoint.flag && pinnedPoint.flag !== 'normal'
+                ? ` (${pinnedPoint.flag})`
+                : ''}
               {pinnedPoint.needsReview ? ' · needs review' : ''}
             </div>
           </div>
@@ -199,15 +278,27 @@ export function LabTrendChart({ results }: { results: LabResultTrendRow[] }) {
           const reading = latest.get(s.key);
           if (!reading) return null;
           return (
-            <div key={s.key} className="small" style={{ display: 'flex', gap: '0.4rem', alignItems: 'baseline' }}>
+            <div
+              key={s.key}
+              className="small"
+              style={{ display: 'flex', gap: '0.4rem', alignItems: 'baseline' }}
+            >
               <span style={{ color: lineColor(index) }}>●</span>
               <span style={{ flex: 1 }}>
                 {s.group} · {s.label}
               </span>
-              <span style={{ color: reading.flag ? (FLAG_COLOR[reading.flag] ?? undefined) : undefined }}>
+              <span
+                style={{
+                  color: reading.flag
+                    ? (FLAG_COLOR[reading.flag] ?? undefined)
+                    : undefined,
+                }}
+              >
                 {reading.raw}
                 {reading.unit ? ` ${reading.unit}` : ''}
-                {reading.flag && reading.flag !== 'normal' ? ` (${reading.flag})` : ''}
+                {reading.flag && reading.flag !== 'normal'
+                  ? ` (${reading.flag})`
+                  : ''}
                 {reading.needsReview && (
                   <span style={{ color: '#d9a441' }}> · needs review</span>
                 )}
@@ -217,8 +308,9 @@ export function LabTrendChart({ results }: { results: LabResultTrendRow[] }) {
         })}
       </div>
       <p className="muted small" style={{ marginTop: '0.4rem' }}>
-        Y-axis: position within each marker&apos;s own reference range (0 = low bound,
-        100 = high bound; shaded band = in range). Tap a point for its exact value.
+        Y-axis: position within each marker&apos;s own reference range (0 = low
+        bound, 100 = high bound; shaded band = in range). Tap a point for its
+        exact value.
       </p>
     </div>
   );

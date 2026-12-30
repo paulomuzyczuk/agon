@@ -42,7 +42,10 @@ function pct(n: number): string {
 async function main(): Promise<void> {
   loadEnv();
   const { write } = parseArgs(process.argv.slice(2));
-  logger.info('starting fitbit-cadence backfill', { job: 'fitbit-cadence', write });
+  logger.info('starting fitbit-cadence backfill', {
+    job: 'fitbit-cadence',
+    write,
+  });
 
   const token = await getValidAccessToken();
   const streams = await loadDistanceStreams();
@@ -71,10 +74,16 @@ async function main(): Promise<void> {
       const coverage = bucketCoverageFraction(buckets, lastT);
       if (buckets.length === 0) {
         skippedNoData++;
-        out.push(`  ${s.runId.slice(0, 8)} (${s.source}) — no wrist steps data, coverage 0.0%`);
+        out.push(
+          `  ${s.runId.slice(0, 8)} (${s.source}) — no wrist steps data, coverage 0.0%`,
+        );
         continue;
       }
-      const { cadence, coveredSamples } = resampleCadence(buckets, s.timeS, startMs);
+      const { cadence, coveredSamples } = resampleCadence(
+        buckets,
+        s.timeS,
+        startMs,
+      );
       for (const c of cadence) if (c != null) allCoveredValues.push(c);
 
       if (coverage < MIN_COVERAGE) {
@@ -88,15 +97,20 @@ async function main(): Promise<void> {
       out.push(
         `  ${s.runId.slice(0, 8)} (${s.source}) — coverage ${pct(coverage)} (${buckets.length} buckets, ${coveredSamples}/${s.timeS.length} samples resolved)`,
       );
-      if (write) await updateFitbitCadence(s.runId, s.source as StreamSource, cadence);
+      if (write)
+        await updateFitbitCadence(s.runId, s.source as StreamSource, cadence);
       written++;
     } catch (err) {
       if (err instanceof GoogleHealthRateLimitError) {
         rateLimited = true;
-        out.push(`  RATE LIMITED — stopping early, resume later (${err.message})`);
+        out.push(
+          `  RATE LIMITED — stopping early, resume later (${err.message})`,
+        );
         break;
       }
-      out.push(`  ${s.runId.slice(0, 8)} (${s.source}) — FAILED: ${(err as Error).message}`);
+      out.push(
+        `  ${s.runId.slice(0, 8)} (${s.source}) — FAILED: ${(err as Error).message}`,
+      );
     }
   }
 
@@ -114,8 +128,12 @@ async function main(): Promise<void> {
       buckets10.set(bucket, (buckets10.get(bucket) ?? 0) + 1);
     }
     out.push('');
-    out.push(`Covered-sample cadence histogram (${allCoveredValues.length} samples, steps/min both-feet, 10-wide buckets):`);
-    for (const [bucket, count] of [...buckets10.entries()].sort((a, b) => a[0] - b[0])) {
+    out.push(
+      `Covered-sample cadence histogram (${allCoveredValues.length} samples, steps/min both-feet, 10-wide buckets):`,
+    );
+    for (const [bucket, count] of [...buckets10.entries()].sort(
+      (a, b) => a[0] - b[0],
+    )) {
       out.push(`  ${String(bucket).padStart(4)}-${bucket + 9}: ${count}`);
     }
   }
@@ -133,7 +151,11 @@ async function main(): Promise<void> {
 
 main()
   .catch((err) => {
-    logger.error('fitbit-cadence backfill failed', { job: 'fitbit-cadence' }, err);
+    logger.error(
+      'fitbit-cadence backfill failed',
+      { job: 'fitbit-cadence' },
+      err,
+    );
     process.exitCode = 1;
   })
   .finally(() => closeDbPool());

@@ -103,7 +103,11 @@ describe('geocode', () => {
     global.fetch = fetchMock as unknown as typeof fetch;
 
     const hit = await geocode('Limassol, Cyprus');
-    expect(hit).toEqual({ lat: 34.6786, lng: 33.0413, label: 'Limassol, Cyprus' });
+    expect(hit).toEqual({
+      lat: 34.6786,
+      lng: 33.0413,
+      label: 'Limassol, Cyprus',
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     // The second pass drops the circle so a distant place can resolve.
     expect(fetchMock.mock.calls[1]![0] as string).not.toContain(

@@ -37,7 +37,9 @@ function aggregateAdherence(
     if (e.completed) existing.completedDays += 1;
     byRoutine.set(e.routineId, existing);
   }
-  return [...byRoutine.values()].sort((a, b) => a.routineName.localeCompare(b.routineName));
+  return [...byRoutine.values()].sort((a, b) =>
+    a.routineName.localeCompare(b.routineName),
+  );
 }
 
 export async function getHealthSummary(): Promise<HealthResponse> {
@@ -83,7 +85,9 @@ export async function getHealthSummary(): Promise<HealthResponse> {
     activeMedications: medications.filter((m) => m.active),
     activeInjuries: injuries.filter((i) => i.status !== 'resolved'),
     activeIllnesses: illnesses.filter((i) => i.status !== 'resolved'),
-    pastIllnesses: illnesses.filter((i) => i.status === 'resolved').slice(0, 20),
+    pastIllnesses: illnesses
+      .filter((i) => i.status === 'resolved')
+      .slice(0, 20),
     recentMedicalVisits,
     upcomingFollowUps,
     vaccinations,

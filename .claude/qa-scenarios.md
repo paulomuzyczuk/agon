@@ -21,8 +21,9 @@ No secrets, IPs, pairing codes or personal data in this file.
   ```
 
   The first request of each page compiles (wait up to 90 s). The service worker
-  only registers in production builds, so offline *page* loading needs a
+  only registers in production builds, so offline _page_ loading needs a
   production build (`pnpm build`) — dev only exercises the outbox/replica.
+
 - **Cleanup of the test DB** (narrow): `DELETE FROM lifting_sessions WHERE source = 'app'`,
   `DELETE FROM lift_routines WHERE code IN ('A','B','C','physio')`, any
   `planned_sessions` with a `zz-` `plan_key`.
@@ -40,7 +41,7 @@ No secrets, IPs, pairing codes or personal data in this file.
 
 - Replica (IndexedDB) version upgrades: rows of a table the old client had no
   store for were skipped while its cursor advanced; the fix must work for a phone
-  at *any* earlier version (v1 and v2), not only the last one.
+  at _any_ earlier version (v1 and v2), not only the last one.
 - Postgres `jsonb` returns keys in its own order: never compare JSON by
   `JSON.stringify` of objects built elsewhere.
 - A `catch {}` that shows nothing hides failures (start-workout error).
@@ -87,7 +88,7 @@ Break-it extras:
 - Start the workout twice quickly (double tap) → one session only.
 - Start routine B while A is in progress → blocked with a clear message; Discard
   then works and tombstones the session (children vanish from history).
-- Swap an exercise to a new name, finish → history keyed by the *new* name;
+- Swap an exercise to a new name, finish → history keyed by the _new_ name;
   `swapped_from` stored.
 - Skip all exercises, finish → summary with 0 sets doesn't divide by zero.
 - Add 5 sets to an exercise, log them → set numbers 1…n, no unique-key error.

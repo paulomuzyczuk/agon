@@ -34,13 +34,17 @@ export async function GET(request: Request) {
 
   const date =
     parsed.data.date ??
-    athleteLocalParts(new Date().toISOString(), getAthleteProfile().timeZone).date;
+    athleteLocalParts(new Date().toISOString(), getAthleteProfile().timeZone)
+      .date;
 
   try {
     const body: NutritionResponse = await getNutritionSummary(date);
     return NextResponse.json(body);
   } catch (err) {
     logger.error('nutrition query failed', { route: '/api/nutrition' }, err);
-    return NextResponse.json({ error: 'nutrition unavailable' }, { status: 503 });
+    return NextResponse.json(
+      { error: 'nutrition unavailable' },
+      { status: 503 },
+    );
   }
 }

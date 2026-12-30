@@ -14,8 +14,22 @@ export const FAIR_READINESS: Readiness = {
   score: 58,
   band: 'fair',
   components: [
-    { key: 'rhr', label: 'Resting HR', value: 50, baseline: 52, z: 1.0, weight: 0.25 },
-    { key: 'sleep', label: 'Sleep', value: 400, baseline: 450, z: -1.2, weight: 0.25 },
+    {
+      key: 'rhr',
+      label: 'Resting HR',
+      value: 50,
+      baseline: 52,
+      z: 1.0,
+      weight: 0.25,
+    },
+    {
+      key: 'sleep',
+      label: 'Sleep',
+      value: 400,
+      baseline: 450,
+      z: -1.2,
+      weight: 0.25,
+    },
   ],
   missing: [],
 };

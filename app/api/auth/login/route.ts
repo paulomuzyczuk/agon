@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { mintSessionCookie } from '@/lib/auth/session';
-import { buildLoginSecretGate, MissingLoginSecretError } from '@/lib/auth/secretStore';
+import {
+  buildLoginSecretGate,
+  MissingLoginSecretError,
+} from '@/lib/auth/secretStore';
 import { loginRateLimiter, clientKey } from '@/lib/auth/rateLimit';
 import { SESSION_COOKIE } from '@/lib/auth/cookie';
 import { loadWebBindConfig } from '@/lib/webBind';
@@ -54,7 +57,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const parsed = LoginBody.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: 'invalid request body' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'invalid request body' },
+      { status: 400 },
+    );
   }
 
   const valid = await gate.verify(parsed.data.secret);

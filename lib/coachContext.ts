@@ -1,6 +1,10 @@
 import { clip, type ContextBlock } from './ask';
 import type { CatalogFood, GoalTarget, MealItemTarget } from './coachDiet';
-import { describeConditions, type ActiveConditions, type SessionTarget } from './coachProposal';
+import {
+  describeConditions,
+  type ActiveConditions,
+  type SessionTarget,
+} from './coachProposal';
 import type { GoalRace } from './goalRace';
 import { raceBlock } from './coachRace';
 import type { Readiness } from './readiness';
@@ -33,10 +37,16 @@ export interface CoachContextData {
 }
 
 const weekday = (d: string) =>
-  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', {
+    weekday: 'short',
+    timeZone: 'UTC',
+  });
 
 export function sessionLine(s: SessionTarget): string {
-  const km = s.targetDistanceKm === null ? 'no distance target' : `${s.targetDistanceKm} km`;
+  const km =
+    s.targetDistanceKm === null
+      ? 'no distance target'
+      : `${s.targetDistanceKm} km`;
   return `${s.ref} | ${weekday(s.date)} ${s.date} | ${s.kind} | ${clip(s.description || 'untitled', 60)} | ${km}`;
 }
 
@@ -46,7 +56,8 @@ function planBlock(d: CoachContextData): ContextBlock | null {
     ? d.sessions.map(sessionLine).join('\n')
     : 'no sessions are planned in the next 14 days';
   return {
-    title: 'training plan, next 14 days (a change may only name a ref from this list)',
+    title:
+      'training plan, next 14 days (a change may only name a ref from this list)',
     text: `Columns: ref | day | kind | title | distance target\n${lines}`,
   };
 }
@@ -61,7 +72,9 @@ function recoveryBlock(d: CoachContextData): ContextBlock | null {
         : `readiness ${r.version} (provisional, not evidence-based): ${r.score} of 100, ${r.band}`,
     );
     for (const c of r.components)
-      lines.push(`${c.label}: ${Math.round(c.value)} now, usual ${c.baseline === null ? 'n/a' : Math.round(c.baseline)}`);
+      lines.push(
+        `${c.label}: ${Math.round(c.value)} now, usual ${c.baseline === null ? 'n/a' : Math.round(c.baseline)}`,
+      );
   }
   for (const n of d.sleep) lines.push(`sleep ${n.date}: ${n.minutes} minutes`);
   return lines.length ? { title: 'recovery', text: lines.join('\n') } : null;
@@ -79,10 +92,18 @@ function conditionsBlock(d: CoachContextData): ContextBlock {
 export function formatCoachContext(d: CoachContextData): ContextBlock[] {
   const plan = planBlock(d);
   const races = raceBlock(d.today, d.races ?? []);
-  const blocks: ContextBlock[] = [...(plan ? [plan] : []), ...(races ? [races] : []), conditionsBlock(d)];
+  const blocks: ContextBlock[] = [
+    ...(plan ? [plan] : []),
+    ...(races ? [races] : []),
+    conditionsBlock(d),
+  ];
   const recovery = recoveryBlock(d);
   if (recovery) blocks.push(recovery);
-  if (d.trainingLines) blocks.push({ title: 'training done, last 28 days', text: d.trainingLines });
+  if (d.trainingLines)
+    blocks.push({
+      title: 'training done, last 28 days',
+      text: d.trainingLines,
+    });
   return blocks;
 }
 
@@ -91,7 +112,13 @@ export interface DietContextData {
   items: MealItemTarget[];
   foods: CatalogFood[];
   /** Per day with at least one logged meal, newest first. A day with none is absent, not zero. */
-  intake: { date: string; kcal: number; proteinG: number; carbsG: number; fatG: number }[];
+  intake: {
+    date: string;
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+  }[];
   /** Newest first. */
   weights: { date: string; kg: number }[];
 }
@@ -105,26 +132,43 @@ export interface DietContextData {
 export function formatDietContext(d: DietContextData): ContextBlock[] {
   const blocks: ContextBlock[] = [
     {
-      title: 'nutrition goals (a change may only name a goal key from this list)',
-      text: d.goals.length ? d.goals.map((g) => `${g.goalKey} | ${g.value} ${g.unit}`).join('\n') : 'no goals are set',
+      title:
+        'nutrition goals (a change may only name a goal key from this list)',
+      text: d.goals.length
+        ? d.goals.map((g) => `${g.goalKey} | ${g.value} ${g.unit}`).join('\n')
+        : 'no goals are set',
     },
     {
       title: 'usual meals (a change names an item by its ref)',
       text: d.items.length
-        ? d.items.map((i) => `${i.ref} | ${clip(i.templateName, 40)} | ${i.slot} | ${i.foodName} x ${i.quantity}`).join('\n')
+        ? d.items
+            .map(
+              (i) =>
+                `${i.ref} | ${clip(i.templateName, 40)} | ${i.slot} | ${i.foodName} x ${i.quantity}`,
+            )
+            .join('\n')
         : 'no usual meals are set',
     },
-    { title: 'food catalog (a food must be named exactly as written)', text: d.foods.map((f) => f.name).join('; ') },
+    {
+      title: 'food catalog (a food must be named exactly as written)',
+      text: d.foods.map((f) => f.name).join('; '),
+    },
   ];
   blocks.push({
     title: 'intake, last 7 days (newest first)',
     text: d.intake.length
       ? d.intake
-          .map((i) => `${i.date}: ${i.kcal} kcal, protein ${i.proteinG} g, carbs ${i.carbsG} g, fat ${i.fatG} g`)
+          .map(
+            (i) =>
+              `${i.date}: ${i.kcal} kcal, protein ${i.proteinG} g, carbs ${i.carbsG} g, fat ${i.fatG} g`,
+          )
           .join('\n')
       : 'nothing was logged',
   });
   if (d.weights.length)
-    blocks.push({ title: 'body weight (newest first)', text: d.weights.map((w) => `${w.date}: ${w.kg} kg`).join('\n') });
+    blocks.push({
+      title: 'body weight (newest first)',
+      text: d.weights.map((w) => `${w.date}: ${w.kg} kg`).join('\n'),
+    });
   return blocks;
 }

@@ -36,7 +36,7 @@ on Agon's own data. Full build/verification narrative: tracked in Linear.
    single number. **Weekly history (MZY-645):** the daily sync's `rp:snapshot` step copies the
    current predictions into `race_prediction_snapshots` on the first run of each ISO week
    (`ON CONFLICT DO NOTHING`: a later fit never rewrites a week). `pnpm rp:snapshot --backfill
-   --write` reconstructs earlier weeks from the best efforts known before each Monday (needs
+--write` reconstructs earlier weeks from the best efforts known before each Monday (needs
    10+ runs on record), flagged `reconstructed`. UI: `/race-predictions` ("Week by week"),
    API `/api/race-predictions/history`, MCP tool `race_prediction_history`. Best-effort
    pairs come from `lib/bestEfforts.ts` — a

@@ -53,7 +53,11 @@ export default function LoginPage(): React.ReactElement {
             onChange={(e) => setSecret(e.target.value)}
             className="login-input"
           />
-          <button type="submit" disabled={submitting || !secret} className="nt-btn">
+          <button
+            type="submit"
+            disabled={submitting || !secret}
+            className="nt-btn"
+          >
             {submitting ? 'Checking…' : 'Log in'}
           </button>
         </form>

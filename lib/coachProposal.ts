@@ -40,7 +40,11 @@ export const planProposalSchema = z.object({
 export type PlanProposalDraft = z.infer<typeof planProposalSchema>;
 
 /** One proposal at most per reply: a plan change, a nutrition goal, or a meal item. Anything malformed becomes null. */
-export const proposalDraftSchema = z.union([goalProposalSchema, mealProposalSchema, planProposalSchema]);
+export const proposalDraftSchema = z.union([
+  goalProposalSchema,
+  mealProposalSchema,
+  planProposalSchema,
+]);
 export type ProposalDraft = z.infer<typeof proposalDraftSchema>;
 
 export const coachAnswerSchema = askAnswerSchema.extend({
@@ -61,14 +65,29 @@ export interface SessionTarget {
 
 /** Conditions that are still open (status active or improving). Structured fields only, no notes. */
 export interface ActiveConditions {
-  illnesses: { kind: string; status: string; onsetDate: string; severity: number | null }[];
-  injuries: { bodyPart: string; status: string; onsetDate: string; severity: number | null }[];
+  illnesses: {
+    kind: string;
+    status: string;
+    onsetDate: string;
+    severity: number | null;
+  }[];
+  injuries: {
+    bodyPart: string;
+    status: string;
+    onsetDate: string;
+    severity: number | null;
+  }[];
 }
 
 /** The proposal as stored and shown: validated, with the values it changes spelled out. */
 export interface StoredPlanProposal {
   kind: 'plan_adjustment';
-  session: { ref: string; plannedSessionId: string; kind: string; description: string };
+  session: {
+    ref: string;
+    plannedSessionId: string;
+    kind: string;
+    description: string;
+  };
   from: { date: string; targetDistanceKm: number | null };
   to: { date: string; targetDistanceKm: number | null };
   patch: { date?: string; targetDistanceKm?: number; note?: string };
@@ -79,21 +98,31 @@ export interface StoredPlanProposal {
 }
 
 /** Everything a card can show. */
-export type StoredProposal = StoredPlanProposal | StoredGoalProposal | StoredMealProposal;
+export type StoredProposal =
+  StoredPlanProposal | StoredGoalProposal | StoredMealProposal;
 
-export type ProposalVerdict = { ok: true; proposal: StoredProposal } | { ok: false; reason: string };
+export type ProposalVerdict =
+  { ok: true; proposal: StoredProposal } | { ok: false; reason: string };
 
 const DAY_MS = 86_400_000;
-const dayNumber = (d: string) => Math.floor(Date.parse(`${d}T00:00:00Z`) / DAY_MS);
-const validDate = (d: string) => DATE.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+const dayNumber = (d: string) =>
+  Math.floor(Date.parse(`${d}T00:00:00Z`) / DAY_MS);
+const validDate = (d: string) =>
+  DATE.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
 
-const label = (c: { severity: number | null }) => (c.severity === null ? '' : `, severity ${c.severity}`);
+const label = (c: { severity: number | null }) =>
+  c.severity === null ? '' : `, severity ${c.severity}`;
 
 /** One line naming what is open, e.g. "flu since 2026-12-20 (active), left knee (improving), severity 4". */
 export function describeConditions(c: ActiveConditions): string | null {
   const parts = [
-    ...c.illnesses.map((i) => `${i.kind.replace(/_/g, ' ')} since ${i.onsetDate} (${i.status}${label(i)})`),
-    ...c.injuries.map((i) => `${i.bodyPart} since ${i.onsetDate} (${i.status}${label(i)})`),
+    ...c.illnesses.map(
+      (i) =>
+        `${i.kind.replace(/_/g, ' ')} since ${i.onsetDate} (${i.status}${label(i)})`,
+    ),
+    ...c.injuries.map(
+      (i) => `${i.bodyPart} since ${i.onsetDate} (${i.status}${label(i)})`,
+    ),
   ];
   return parts.length ? parts.join('; ') : null;
 }
@@ -102,7 +131,10 @@ export function describeConditions(c: ActiveConditions): string | null {
  * The note shown on the card when an illness or injury is open. Computed here from the
  * data, not written by the model: a change that does not lower the load conflicts with it.
  */
-export function conflictNote(conditions: ActiveConditions, lowersLoad: boolean): string | null {
+export function conflictNote(
+  conditions: ActiveConditions,
+  lowersLoad: boolean,
+): string | null {
   const open = describeConditions(conditions);
   if (!open || lowersLoad) return null;
   return `Open: ${open}. This change does not lower the load, so it conflicts with it; check with a professional before training.`;
@@ -133,25 +165,45 @@ const reject = (reason: string): ProposalVerdict => ({ ok: false, reason });
 type Step<T> = { ok: true; value: T } | { ok: false; reason: string };
 
 /** A move: a real date, from today to the end of the window, and not where it already is. */
-function moveDate(draftDate: string | null | undefined, target: SessionTarget, today: string): Step<string | null> {
+function moveDate(
+  draftDate: string | null | undefined,
+  target: SessionTarget,
+  today: string,
+): Step<string | null> {
   if (!draftDate || draftDate === target.date) return { ok: true, value: null };
-  if (!validDate(draftDate)) return { ok: false, reason: `date ${draftDate} is not a date` };
+  if (!validDate(draftDate))
+    return { ok: false, reason: `date ${draftDate} is not a date` };
   const ahead = dayNumber(draftDate) - dayNumber(today);
   if (ahead < 0 || ahead > PROPOSAL_WINDOW_DAYS)
-    return { ok: false, reason: `date ${draftDate} is outside today to ${PROPOSAL_WINDOW_DAYS} days ahead` };
+    return {
+      ok: false,
+      reason: `date ${draftDate} is outside today to ${PROPOSAL_WINDOW_DAYS} days ahead`,
+    };
   return { ok: true, value: draftDate };
 }
 
 /** A lighter session: only a lower distance than the one planned. */
-function lowerDistance(km: number | null | undefined, target: SessionTarget): Step<number | null> {
+function lowerDistance(
+  km: number | null | undefined,
+  target: SessionTarget,
+): Step<number | null> {
   if (km == null) return { ok: true, value: null };
-  if (target.targetDistanceKm === null) return { ok: false, reason: 'the session has no distance to lower' };
-  if (km >= target.targetDistanceKm) return { ok: false, reason: 'a proposal may only lower a distance, never raise it' };
+  if (target.targetDistanceKm === null)
+    return { ok: false, reason: 'the session has no distance to lower' };
+  if (km >= target.targetDistanceKm)
+    return {
+      ok: false,
+      reason: 'a proposal may only lower a distance, never raise it',
+    };
   return { ok: true, value: km };
 }
 
 /** What the proposal changes, from the move, the lower distance and the note. */
-function buildPatch(draft: PlanProposalDraft, target: SessionTarget, today: string): Step<StoredPlanProposal['patch']> {
+function buildPatch(
+  draft: PlanProposalDraft,
+  target: SessionTarget,
+  today: string,
+): Step<StoredPlanProposal['patch']> {
   const date = moveDate(draft.date, target, today);
   if (!date.ok) return date;
   const km = lowerDistance(draft.targetDistanceKm, target);
@@ -161,17 +213,31 @@ function buildPatch(draft: PlanProposalDraft, target: SessionTarget, today: stri
     ...(km.value !== null ? { targetDistanceKm: km.value } : {}),
     ...(draft.note ? { note: draft.note } : {}),
   };
-  return Object.keys(patch).length === 0 ? { ok: false, reason: 'it changes nothing' } : { ok: true, value: patch };
+  return Object.keys(patch).length === 0
+    ? { ok: false, reason: 'it changes nothing' }
+    : { ok: true, value: patch };
 }
 
 /** The evidence: a vault page that was sent, and no number the model was not given. */
-function checkEvidence(draft: PlanProposalDraft, patch: StoredPlanProposal['patch'], a: ValidateArgs): Step<string[]> {
+function checkEvidence(
+  draft: PlanProposalDraft,
+  patch: StoredPlanProposal['patch'],
+  a: ValidateArgs,
+): Step<string[]> {
   const sources = validSources(draft.sources, a.excerptsSent);
-  if (sources.length === 0) return { ok: false, reason: 'it cites no vault page that was sent' };
-  const written = [draft.reason, draft.note ?? '', patch.targetDistanceKm?.toString() ?? ''].join(' ');
+  if (sources.length === 0)
+    return { ok: false, reason: 'it cites no vault page that was sent' };
+  const written = [
+    draft.reason,
+    draft.note ?? '',
+    patch.targetDistanceKm?.toString() ?? '',
+  ].join(' ');
   const bad = unsupportedNumbers(written, a.supportingTexts);
   if (bad.length > 0)
-    return { ok: false, reason: `it uses numbers that are not in the data or the vault pages (${bad.join(', ')})` };
+    return {
+      ok: false,
+      reason: `it uses numbers that are not in the data or the vault pages (${bad.join(', ')})`,
+    };
   return { ok: true, value: sources };
 }
 
@@ -179,7 +245,8 @@ function checkEvidence(draft: PlanProposalDraft, patch: StoredPlanProposal['patc
 export function validatePlanProposal(a: ValidateArgs): ProposalVerdict {
   const { draft } = a;
   const target = a.sessions.find((s) => s.ref === draft.session);
-  if (!target) return reject(`session ${draft.session} is not in the plan it was shown`);
+  if (!target)
+    return reject(`session ${draft.session} is not in the plan it was shown`);
   const refusal = raceRefusal(target.plannedSessionId, a.races ?? []);
   if (refusal) return reject(refusal);
   const patch = buildPatch(draft, target, a.today);
@@ -198,7 +265,10 @@ export function validatePlanProposal(a: ValidateArgs): ProposalVerdict {
         description: target.description,
       },
       from: { date: target.date, targetDistanceKm: target.targetDistanceKm },
-      to: { date: p.date ?? target.date, targetDistanceKm: p.targetDistanceKm ?? target.targetDistanceKm },
+      to: {
+        date: p.date ?? target.date,
+        targetDistanceKm: p.targetDistanceKm ?? target.targetDistanceKm,
+      },
       patch: p,
       reason: draft.reason,
       sources: evidence.value,
@@ -222,7 +292,10 @@ export interface ProposalContext {
 }
 
 /** Route a model's proposal to the rules of its kind. */
-export function validateProposal(draft: ProposalDraft, c: ProposalContext): ProposalVerdict {
+export function validateProposal(
+  draft: ProposalDraft,
+  c: ProposalContext,
+): ProposalVerdict {
   if (draft.kind !== 'nutrition_goal' && draft.kind !== 'meal_item')
     return validatePlanProposal({
       draft,
@@ -234,12 +307,19 @@ export function validateProposal(draft: ProposalDraft, c: ProposalContext): Prop
       supportingTexts: c.supportingTexts,
     });
   if (!c.diet) return reject('nutrition data was not part of this question');
-  const a = { targets: c.diet, excerptsSent: c.excerptsSent, supportingTexts: c.supportingTexts };
-  return draft.kind === 'nutrition_goal' ? validateGoalProposal(draft, a) : validateMealProposal(draft, a);
+  const a = {
+    targets: c.diet,
+    excerptsSent: c.excerptsSent,
+    supportingTexts: c.supportingTexts,
+  };
+  return draft.kind === 'nutrition_goal'
+    ? validateGoalProposal(draft, a)
+    : validateMealProposal(draft, a);
 }
 
 /** Shown under the reply when a proposal was dropped, so the athlete knows why there is no card. */
-export const proposalDroppedNote = (reason: string): string => `No proposal attached: ${reason}.`;
+export const proposalDroppedNote = (reason: string): string =>
+  `No proposal attached: ${reason}.`;
 
 // What the API returns for a stored proposal (services/coachProposals.ts fills it in).
 export type ProposalStatus = 'pending' | 'applied' | 'dismissed' | 'stale';
@@ -251,5 +331,7 @@ export interface CoachProposalView {
   decidedAt: string | null;
 }
 
-export const proposalDecisionSchema = z.object({ action: z.enum(['apply', 'dismiss']) });
+export const proposalDecisionSchema = z.object({
+  action: z.enum(['apply', 'dismiss']),
+});
 export type ProposalDecision = z.infer<typeof proposalDecisionSchema>['action'];

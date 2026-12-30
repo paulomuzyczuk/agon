@@ -86,5 +86,7 @@ export function planDeviceNotifications(
       });
     }
   }
-  return planned.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, MAX_PLANNED);
+  return planned
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, MAX_PLANNED);
 }

@@ -20,11 +20,23 @@ const EMPTY =
 function useModelChoice(models: ModelStatus[]) {
   const [picked, setPicked] = useState<string | null>(null);
   const def = models.find((m) => m.isDefault)?.id ?? null;
-  const modelId = picked && models.some((m) => m.id === picked && m.available) ? picked : def;
-  return { modelId, chosen: models.find((m) => m.id === modelId) ?? null, pick: setPicked, reset: () => setPicked(null) };
+  const modelId =
+    picked && models.some((m) => m.id === picked && m.available) ? picked : def;
+  return {
+    modelId,
+    chosen: models.find((m) => m.id === modelId) ?? null,
+    pick: setPicked,
+    reset: () => setPicked(null),
+  };
 }
 
-function Header({ onThreads, onNew }: { onThreads: () => void; onNew: () => void }) {
+function Header({
+  onThreads,
+  onNew,
+}: {
+  onThreads: () => void;
+  onNew: () => void;
+}) {
   return (
     <div className="coach-head">
       <h1>Coach</h1>
@@ -67,7 +79,11 @@ function Composer({
           disabled={coach.sending}
         />
       )}
-      {coach.models && !choice.chosen && <p className="coach-warn">No local model is available. Choose one to ask.</p>}
+      {coach.models && !choice.chosen && (
+        <p className="coach-warn">
+          No local model is available. Choose one to ask.
+        </p>
+      )}
       <div className="coach-input-row">
         <textarea
           value={text}
@@ -77,7 +93,13 @@ function Composer({
           aria-label="Question for Leonidas"
           onChange={(e) => setText(e.target.value)}
         />
-        <button type="button" className="coach-send" disabled={!canSend} onClick={() => void submit()} aria-label="Send">
+        <button
+          type="button"
+          className="coach-send"
+          disabled={!canSend}
+          onClick={() => void submit()}
+          aria-label="Send"
+        >
           ↑
         </button>
       </div>
@@ -104,7 +126,10 @@ export function CoachScreen() {
 
   return (
     <>
-      <Header onThreads={() => setShowThreads(true)} onNew={() => void coach.open(null)} />
+      <Header
+        onThreads={() => setShowThreads(true)}
+        onNew={() => void coach.open(null)}
+      />
       {showThreads && (
         <ThreadList
           threads={coach.threads}
@@ -117,7 +142,15 @@ export function CoachScreen() {
           onClose={() => setShowThreads(false)}
         />
       )}
-      {coach.messages.length === 0 ? <p className="coach-empty">{EMPTY}</p> : <MessageList messages={coach.messages} deciding={coach.deciding} onDecide={(id, a) => void coach.decide(id, a)} />}
+      {coach.messages.length === 0 ? (
+        <p className="coach-empty">{EMPTY}</p>
+      ) : (
+        <MessageList
+          messages={coach.messages}
+          deciding={coach.deciding}
+          onDecide={(id, a) => void coach.decide(id, a)}
+        />
+      )}
       {coach.error && (
         <p className="coach-error" role="alert">
           {coach.error}

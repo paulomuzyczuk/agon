@@ -107,7 +107,8 @@ export function findBestEffort(
       const d1 = dist[j]!;
       const t0 = timeS[j - 1]!;
       const t1 = timeS[j]!;
-      const frac = d1 > d0 ? (targetDistanceM - (d0 - dist[i]!)) / (d1 - d0) : 0;
+      const frac =
+        d1 > d0 ? (targetDistanceM - (d0 - dist[i]!)) / (d1 - d0) : 0;
       const targetTime = t0 + frac * (t1 - t0);
       elapsedS = targetTime - timeS[i]!;
     } else {
@@ -154,7 +155,11 @@ export function findBucketEffort(
   const elapsed = timeS[n - 1]! - timeS[0]!;
   if (covered <= 0 || elapsed <= 0) return null;
   if (covered < targetDistanceM * (1 - BUCKET_SHORTFALL_TOLERANCE)) return null;
-  return { elapsedS: (elapsed * targetDistanceM) / covered, startIdx: 0, endIdx: n - 1 };
+  return {
+    elapsedS: (elapsed * targetDistanceM) / covered,
+    startIdx: 0,
+    endIdx: n - 1,
+  };
 }
 
 /**

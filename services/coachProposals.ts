@@ -54,8 +54,14 @@ const toView = (r: ProposalRow): CoachProposalView => ({
 
 const COLUMNS = 'id, status, payload, decided_at, message_id';
 
-export async function storeProposal(messageId: string, proposal: StoredProposal): Promise<string> {
-  const sessionId = proposal.kind === 'plan_adjustment' ? proposal.session.plannedSessionId : null;
+export async function storeProposal(
+  messageId: string,
+  proposal: StoredProposal,
+): Promise<string> {
+  const sessionId =
+    proposal.kind === 'plan_adjustment'
+      ? proposal.session.plannedSessionId
+      : null;
   const { rows } = await query<{ id: string }>(
     `INSERT INTO public.coach_proposals (message_id, kind, payload, planned_session_id)
      VALUES ($1, $2, $3::jsonb, $4) RETURNING id`,
@@ -65,7 +71,9 @@ export async function storeProposal(messageId: string, proposal: StoredProposal)
 }
 
 /** The proposals of a set of replies, by message id. */
-export async function proposalsByMessage(messageIds: string[]): Promise<Map<string, CoachProposalView>> {
+export async function proposalsByMessage(
+  messageIds: string[],
+): Promise<Map<string, CoachProposalView>> {
   if (messageIds.length === 0) return new Map();
   const { rows } = await query<ProposalRow>(
     `SELECT ${COLUMNS} FROM public.coach_proposals WHERE message_id = ANY($1::uuid[])`,
@@ -75,13 +83,19 @@ export async function proposalsByMessage(messageIds: string[]): Promise<Map<stri
 }
 
 async function getRow(id: string): Promise<ProposalRow> {
-  const { rows } = await query<ProposalRow>(`SELECT ${COLUMNS} FROM public.coach_proposals WHERE id = $1`, [id]);
+  const { rows } = await query<ProposalRow>(
+    `SELECT ${COLUMNS} FROM public.coach_proposals WHERE id = $1`,
+    [id],
+  );
   if (!rows[0]) throw new ProposalError(404, 'coach: proposal not found');
   return rows[0];
 }
 
 /** Move a pending proposal to a decided status; null when it was not pending any more. */
-async function claim(id: string, status: Exclude<ProposalStatus, 'pending'>): Promise<ProposalRow | null> {
+async function claim(
+  id: string,
+  status: Exclude<ProposalStatus, 'pending'>,
+): Promise<ProposalRow | null> {
   const { rows } = await query<ProposalRow>(
     `UPDATE public.coach_proposals SET status = $2, decided_at = now()
       WHERE id = $1 AND status = 'pending' RETURNING ${COLUMNS}`,
@@ -90,7 +104,9 @@ async function claim(id: string, status: Exclude<ProposalStatus, 'pending'>): Pr
   return rows[0] ?? null;
 }
 
-async function currentSession(plannedSessionId: string): Promise<SessionRow | null> {
+async function currentSession(
+  plannedSessionId: string,
+): Promise<SessionRow | null> {
   const { rows } = await query<SessionRow>(
     `SELECT ${SESSION_SELECT} ${SESSION_FROM} WHERE p.id = $1`,
     [plannedSessionId],
@@ -99,10 +115,15 @@ async function currentSession(plannedSessionId: string): Promise<SessionRow | nu
 }
 
 /** Does the session still look the way it did when the card was made? */
-function unchanged(session: SessionRow | null, p: StoredPlanProposal): session is SessionRow {
+function unchanged(
+  session: SessionRow | null,
+  p: StoredPlanProposal,
+): session is SessionRow {
   if (!session || !['planned', 'synced'].includes(session.status)) return false;
   const now = resolveSessionRow(session).resolved;
-  return now.date === p.from.date && now.targetDistanceKm === p.from.targetDistanceKm;
+  return (
+    now.date === p.from.date && now.targetDistanceKm === p.from.targetDistanceKm
+  );
 }
 
 /** An existing note is the athlete's: the proposal's note is added after it, once. */
@@ -113,8 +134,14 @@ function joinNote(existing: string | null, added: string): string {
 
 /** The card no longer matches the stored data: mark it stale and refuse, writing nothing. */
 async function goStale(id: string): Promise<never> {
-  await query(`UPDATE public.coach_proposals SET status = 'stale' WHERE id = $1`, [id]);
-  throw new ProposalError(409, 'coach: this changed since it was proposed; nothing was written');
+  await query(
+    `UPDATE public.coach_proposals SET status = 'stale' WHERE id = $1`,
+    [id],
+  );
+  throw new ProposalError(
+    409,
+    'coach: this changed since it was proposed; nothing was written',
+  );
 }
 
 async function applyPlan(id: string, p: StoredPlanProposal): Promise<void> {
@@ -124,8 +151,12 @@ async function applyPlan(id: string, p: StoredPlanProposal): Promise<void> {
     p.session.plannedSessionId,
     {
       ...(p.patch.date ? { date: p.patch.date } : {}),
-      ...(p.patch.targetDistanceKm !== undefined ? { targetDistanceKm: p.patch.targetDistanceKm } : {}),
-      ...(p.patch.note ? { note: joinNote(session.adj_note, p.patch.note) } : {}),
+      ...(p.patch.targetDistanceKm !== undefined
+        ? { targetDistanceKm: p.patch.targetDistanceKm }
+        : {}),
+      ...(p.patch.note
+        ? { note: joinNote(session.adj_note, p.patch.note) }
+        : {}),
     },
     'manual',
   );
@@ -148,13 +179,19 @@ async function applyProposal(row: ProposalRow): Promise<void> {
  * Apply or dismiss a proposal. Deciding twice the same way returns the stored result
  * without writing again; deciding the other way is a 409.
  */
-export async function decideProposal(id: string, action: ProposalDecision): Promise<CoachProposalView> {
+export async function decideProposal(
+  id: string,
+  action: ProposalDecision,
+): Promise<CoachProposalView> {
   const wanted = action === 'apply' ? 'applied' : 'dismissed';
   const claimed = await claim(id, wanted);
   if (!claimed) {
     const row = await getRow(id);
     if (row.status === wanted) return toView(row); // replay: already done, nothing written
-    throw new ProposalError(409, `coach: this proposal is already ${row.status}`);
+    throw new ProposalError(
+      409,
+      `coach: this proposal is already ${row.status}`,
+    );
   }
   if (action === 'dismiss') return toView(claimed);
   try {
@@ -170,12 +207,18 @@ export async function decideProposal(id: string, action: ProposalDecision): Prom
     }
     throw err;
   }
-  logger.info('coach proposal applied', { proposalId: id, kind: claimed.payload.kind });
+  logger.info('coach proposal applied', {
+    proposalId: id,
+    kind: claimed.payload.kind,
+  });
   return toView(await getRow(id));
 }
 
 /** Sessions that sit in the proposal window and can be proposed against, for the context loader. */
-export async function listProposableSessions(from: string, to: string): Promise<SessionRow[]> {
+export async function listProposableSessions(
+  from: string,
+  to: string,
+): Promise<SessionRow[]> {
   const { rows } = await query<SessionRow>(
     `SELECT ${SESSION_SELECT} ${SESSION_FROM}
       WHERE ${RESOLVED_DATE} BETWEEN $1 AND $2

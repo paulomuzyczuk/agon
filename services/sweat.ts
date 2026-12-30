@@ -99,5 +99,7 @@ export async function getBaselineSweatRate(): Promise<number> {
       LIMIT 1`,
   );
   const row = rows[0];
-  return row ? Number(row.sweat_rate_l_per_h) : getAthleteProfile().sweatRateBaselineLPerH;
+  return row
+    ? Number(row.sweat_rate_l_per_h)
+    : getAthleteProfile().sweatRateBaselineLPerH;
 }

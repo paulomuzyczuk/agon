@@ -1,4 +1,8 @@
-import { resampleCadence, bucketCoverageFraction, type StepsBucket } from '@/lib/fitbitCadence';
+import {
+  resampleCadence,
+  bucketCoverageFraction,
+  type StepsBucket,
+} from '@/lib/fitbitCadence';
 
 describe('resampleCadence', () => {
   it('broadcasts each bucket rate across every target sample inside it', () => {
@@ -9,7 +13,11 @@ describe('resampleCadence', () => {
     ];
     // Samples at 0s, 30s, 65s, 100s (relative to run start).
     const timeS = [0, 30, 65, 100];
-    const { cadence, coveredSamples } = resampleCadence(buckets, timeS, runStartMs);
+    const { cadence, coveredSamples } = resampleCadence(
+      buckets,
+      timeS,
+      runStartMs,
+    );
     expect(cadence).toEqual([150, 150, 0, 0]);
     expect(coveredSamples).toBe(4);
   });
@@ -19,16 +27,28 @@ describe('resampleCadence', () => {
     const buckets: StepsBucket[] = [
       { startMs: runStartMs, endMs: runStartMs + 60_000, steps: 120 },
       // Gap: no bucket for 60-180s.
-      { startMs: runStartMs + 180_000, endMs: runStartMs + 240_000, steps: 160 },
+      {
+        startMs: runStartMs + 180_000,
+        endMs: runStartMs + 240_000,
+        steps: 160,
+      },
     ];
     const timeS = [0, 90, 200];
-    const { cadence, coveredSamples } = resampleCadence(buckets, timeS, runStartMs);
+    const { cadence, coveredSamples } = resampleCadence(
+      buckets,
+      timeS,
+      runStartMs,
+    );
     expect(cadence).toEqual([120, null, 160]);
     expect(coveredSamples).toBe(2);
   });
 
   it('returns an all-null result for empty buckets', () => {
-    const { cadence, coveredSamples } = resampleCadence([], [0, 10, 20], Date.now());
+    const { cadence, coveredSamples } = resampleCadence(
+      [],
+      [0, 10, 20],
+      Date.now(),
+    );
     expect(cadence).toEqual([null, null, null]);
     expect(coveredSamples).toBe(0);
   });
@@ -61,7 +81,9 @@ describe('bucketCoverageFraction', () => {
   });
 
   it('is 0 for a zero-or-negative duration', () => {
-    expect(bucketCoverageFraction([{ startMs: 0, endMs: 60_000, steps: 1 }], 0)).toBe(0);
+    expect(
+      bucketCoverageFraction([{ startMs: 0, endMs: 60_000, steps: 1 }], 0),
+    ).toBe(0);
   });
 
   it('caps at 1.0 even with more buckets than expected minutes', () => {

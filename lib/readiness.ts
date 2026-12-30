@@ -68,7 +68,12 @@ const SD_FLOOR_SHARE = 0.04;
 const TSB_PER_Z = 10;
 const MIN_COMPONENTS = 2;
 
-const WEIGHTS: Record<ComponentKey, number> = { hrv: 0.35, rhr: 0.25, sleep: 0.25, form: 0.15 };
+const WEIGHTS: Record<ComponentKey, number> = {
+  hrv: 0.35,
+  rhr: 0.25,
+  sleep: 0.25,
+  form: 0.15,
+};
 const LABELS: Record<ComponentKey, string> = {
   sleep: 'Sleep',
   hrv: 'HRV',
@@ -77,8 +82,10 @@ const LABELS: Record<ComponentKey, string> = {
 };
 
 const DAY_MS = 86_400_000;
-const dayNumber = (d: string) => Math.floor(Date.parse(`${d}T00:00:00Z`) / DAY_MS);
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const dayNumber = (d: string) =>
+  Math.floor(Date.parse(`${d}T00:00:00Z`) / DAY_MS);
+const clamp = (v: number, lo: number, hi: number) =>
+  Math.min(hi, Math.max(lo, v));
 
 interface Stat {
   value: number;
@@ -86,19 +93,33 @@ interface Stat {
   sd: number;
 }
 
-function stat(series: DayValue[], today: string): Stat | 'no-recent' | 'no-baseline' {
+function stat(
+  series: DayValue[],
+  today: string,
+): Stat | 'no-recent' | 'no-baseline' {
   const t = dayNumber(today);
   const recent = series
-    .filter((p) => dayNumber(p.date) <= t && t - dayNumber(p.date) <= MAX_AGE_DAYS)
+    .filter(
+      (p) => dayNumber(p.date) <= t && t - dayNumber(p.date) <= MAX_AGE_DAYS,
+    )
     .sort((a, b) => b.date.localeCompare(a.date))[0];
   if (!recent) return 'no-recent';
   const base = series
-    .filter((p) => dayNumber(p.date) < dayNumber(recent.date) && t - dayNumber(p.date) <= WINDOW_DAYS)
+    .filter(
+      (p) =>
+        dayNumber(p.date) < dayNumber(recent.date) &&
+        t - dayNumber(p.date) <= WINDOW_DAYS,
+    )
     .map((p) => p.value);
   if (base.length < MIN_BASELINE_DAYS) return 'no-baseline';
   const mean = base.reduce((s, v) => s + v, 0) / base.length;
-  const variance = base.reduce((s, v) => s + (v - mean) ** 2, 0) / (base.length - 1);
-  return { value: recent.value, mean, sd: Math.max(Math.sqrt(variance), Math.abs(mean) * SD_FLOOR_SHARE) };
+  const variance =
+    base.reduce((s, v) => s + (v - mean) ** 2, 0) / (base.length - 1);
+  return {
+    value: recent.value,
+    mean,
+    sd: Math.max(Math.sqrt(variance), Math.abs(mean) * SD_FLOOR_SHARE),
+  };
 }
 
 function bandOf(score: number): ReadinessBand {
@@ -115,8 +136,14 @@ function fromSeries(
   missing: string[],
 ): void {
   const s = stat(series, today);
-  if (s === 'no-recent') return void missing.push(`${LABELS[key]}: nothing logged in the last 2 days`);
-  if (s === 'no-baseline') return void missing.push(`${LABELS[key]}: fewer than ${MIN_BASELINE_DAYS} days to compare with`);
+  if (s === 'no-recent')
+    return void missing.push(
+      `${LABELS[key]}: nothing logged in the last 2 days`,
+    );
+  if (s === 'no-baseline')
+    return void missing.push(
+      `${LABELS[key]}: fewer than ${MIN_BASELINE_DAYS} days to compare with`,
+    );
   const raw = (s.value - s.mean) / s.sd;
   components.push({
     key,
@@ -133,7 +160,14 @@ export function computeReadiness(input: ReadinessInputs): Readiness {
   const missing: string[] = [];
   fromSeries('hrv', input.hrv, input.today, true, components, missing);
   fromSeries('rhr', input.restingHr, input.today, false, components, missing);
-  fromSeries('sleep', input.sleepMinutes, input.today, true, components, missing);
+  fromSeries(
+    'sleep',
+    input.sleepMinutes,
+    input.today,
+    true,
+    components,
+    missing,
+  );
   const form = input.tsb;
   const formAge = form ? dayNumber(input.today) - dayNumber(form.date) : null;
   if (form && formAge !== null && formAge >= 0 && formAge <= MAX_AGE_DAYS) {
@@ -149,10 +183,22 @@ export function computeReadiness(input: ReadinessInputs): Readiness {
     missing.push(`${LABELS.form}: no recent reading`);
   }
   if (components.length < MIN_COMPONENTS) {
-    return { version: READINESS_VERSION, score: null, band: null, components, missing };
+    return {
+      version: READINESS_VERSION,
+      score: null,
+      band: null,
+      components,
+      missing,
+    };
   }
   const total = components.reduce((s, c) => s + c.weight, 0);
   const z = components.reduce((s, c) => s + c.weight * c.z, 0) / total;
   const score = Math.round(clamp(50 + (z * 50) / Z_LIMIT, 0, 100));
-  return { version: READINESS_VERSION, score, band: bandOf(score), components, missing };
+  return {
+    version: READINESS_VERSION,
+    score,
+    band: bandOf(score),
+    components,
+    missing,
+  };
 }

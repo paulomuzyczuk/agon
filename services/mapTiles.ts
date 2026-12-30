@@ -18,8 +18,15 @@ export const tilesPath = (): string => join(process.cwd(), TILES_FILE);
 
 const HEADER_BYTES = 127;
 
-const json = (body: unknown, status: number, headers: HeadersInit = {}): Response =>
-  Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+const json = (
+  body: unknown,
+  status: number,
+  headers: HeadersInit = {},
+): Response =>
+  Response.json(body, {
+    status,
+    headers: { 'Cache-Control': 'no-store', ...headers },
+  });
 
 export interface MapExtent {
   /** False when no tile file is installed: the pages keep the flat route line. */
@@ -30,24 +37,35 @@ export interface MapExtent {
 }
 
 /** What the installed extract covers, read from the file's own header. */
-export async function readExtent(path: string = tilesPath()): Promise<MapExtent> {
+export async function readExtent(
+  path: string = tilesPath(),
+): Promise<MapExtent> {
   let handle;
   try {
     handle = await open(path, 'r');
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { available: false };
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT')
+      return { available: false };
     throw err;
   }
   try {
     const buf = Buffer.alloc(HEADER_BYTES);
     const { bytesRead } = await handle.read(buf, 0, HEADER_BYTES, 0);
     if (bytesRead < HEADER_BYTES) return { available: false };
-    const view = buf.buffer.slice(buf.byteOffset, buf.byteOffset + HEADER_BYTES);
+    const view = buf.buffer.slice(
+      buf.byteOffset,
+      buf.byteOffset + HEADER_BYTES,
+    );
     const h = bytesToHeader(view);
     if (h.tileType !== 1) return { available: false }; // 1 = MVT, the only type the style reads
     return {
       available: true,
-      bounds: { west: h.minLon, south: h.minLat, east: h.maxLon, north: h.maxLat },
+      bounds: {
+        west: h.minLon,
+        south: h.minLat,
+        east: h.maxLon,
+        north: h.maxLat,
+      },
       minZoom: h.minZoom,
       maxZoom: h.maxZoom,
     };
@@ -61,12 +79,16 @@ export async function readExtent(path: string = tilesPath()): Promise<MapExtent>
  * we cannot honour, 404 when no file is installed. The body is a stream: a 117 MB
  * file is never in memory, and a closed connection destroys the read.
  */
-export async function serveTiles(request: Request, path: string = tilesPath()): Promise<Response> {
+export async function serveTiles(
+  request: Request,
+  path: string = tilesPath(),
+): Promise<Response> {
   let info;
   try {
     info = await stat(path);
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return json({ error: 'no map tiles installed' }, 404);
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT')
+      return json({ error: 'no map tiles installed' }, 404);
     throw err;
   }
   const size = info.size;
@@ -80,14 +102,19 @@ export async function serveTiles(request: Request, path: string = tilesPath()): 
   };
   const range = parseByteRange(request.headers.get('range'), size);
   if (range === 'unsatisfiable') {
-    return new Response(null, { status: 416, headers: { ...base, 'Content-Range': `bytes */${size}` } });
+    return new Response(null, {
+      status: 416,
+      headers: { ...base, 'Content-Range': `bytes */${size}` },
+    });
   }
   if (range === null && request.headers.get('if-none-match') === etag) {
     return new Response(null, { status: 304, headers: base });
   }
   const { start, end } = range ?? { start: 0, end: size - 1 };
   const stream = createReadStream(path, { start, end });
-  request.signal.addEventListener('abort', () => stream.destroy(), { once: true });
+  request.signal.addEventListener('abort', () => stream.destroy(), {
+    once: true,
+  });
   return new Response(Readable.toWeb(stream) as ReadableStream, {
     status: range ? 206 : 200,
     headers: {

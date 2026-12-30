@@ -29,8 +29,7 @@ export default function WellnessPage() {
       .then((data) => live && setState({ kind: 'ready', data }))
       .catch(
         (err) =>
-          live &&
-          setState({ kind: 'error', message: err.message ?? 'failed' }),
+          live && setState({ kind: 'error', message: err.message ?? 'failed' }),
       );
     return () => {
       live = false;
@@ -79,12 +78,13 @@ export default function WellnessPage() {
           </section>
 
           <p className="muted small" style={{ marginTop: '1rem' }}>
-            Recovery signals over time, on a shared day axis so they read against
-            training load. Resting HR and HRV come from the Fitbit Air (Google
-            Health); sleep is summed over each night’s sessions. The three feeds
-            are sparse and don’t all land on the same day — gaps in a line are
-            missing readings, not zeros. Each “latest” stat is that metric’s most
-            recent reading, which may be from a different day than the others.
+            Recovery signals over time, on a shared day axis so they read
+            against training load. Resting HR and HRV come from the Fitbit Air
+            (Google Health); sleep is summed over each night’s sessions. The
+            three feeds are sparse and don’t all land on the same day — gaps in
+            a line are missing readings, not zeros. Each “latest” stat is that
+            metric’s most recent reading, which may be from a different day than
+            the others.
           </p>
         </>
       )}

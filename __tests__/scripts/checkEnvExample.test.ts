@@ -31,7 +31,10 @@ describe('check-env-example.sh', () => {
 
   it('passes on comments above the key, commented-out keys and valued inline comments', () => {
     const f = join(dir, 'good');
-    writeFileSync(f, '# secret\nTOKEN=\n# OPT=   # fine, commented out\nPORT=3000   # valued\n');
+    writeFileSync(
+      f,
+      '# secret\nTOKEN=\n# OPT=   # fine, commented out\nPORT=3000   # valued\n',
+    );
     expect(run(f).status).toBe(0);
   });
 

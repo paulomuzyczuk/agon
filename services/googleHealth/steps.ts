@@ -42,8 +42,9 @@ const WRIST_DEVICE_EXCLUDE = 'MobileTrack';
 /** Whether a steps dataPoint's dataSource is the Fitbit Air wrist device itself (not its phone-fallback tracker). */
 export function isWristStepsSource(dp: WellnessDataPoint): boolean {
   const platform = dp.dataSource?.platform?.toUpperCase();
-  const deviceName = (dp.dataSource as { device?: { displayName?: string } } | undefined)?.device
-    ?.displayName;
+  const deviceName = (
+    dp.dataSource as { device?: { displayName?: string } } | undefined
+  )?.device?.displayName;
   return platform === 'FITBIT' && deviceName !== WRIST_DEVICE_EXCLUDE;
 }
 
@@ -54,23 +55,40 @@ export function isWristStepsSource(dp: WellnessDataPoint): boolean {
  * times (shouldn't happen for one device's own recording, but tolerated) keep
  * the first occurrence.
  */
-export function buildStepsBuckets(dataPoints: WellnessDataPoint[]): StepsBucket[] {
+export function buildStepsBuckets(
+  dataPoints: WellnessDataPoint[],
+): StepsBucket[] {
   const buckets: StepsBucket[] = [];
   const seenStarts = new Set<number>();
   for (const dp of dataPoints) {
     if (!isWristStepsSource(dp)) continue;
-    const steps = (dp as { steps?: { interval?: { startTime?: string; endTime?: string }; count?: unknown } })
-      .steps;
+    const steps = (
+      dp as {
+        steps?: {
+          interval?: { startTime?: string; endTime?: string };
+          count?: unknown;
+        };
+      }
+    ).steps;
     const startTime = steps?.interval?.startTime;
     const endTime = steps?.interval?.endTime;
     if (!startTime || !endTime) continue;
     const startMs = Date.parse(startTime);
     const endMs = Date.parse(endTime);
-    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) continue;
+    if (
+      !Number.isFinite(startMs) ||
+      !Number.isFinite(endMs) ||
+      endMs <= startMs
+    )
+      continue;
     if (seenStarts.has(startMs)) continue;
     const rawCount = steps?.count;
     const count =
-      typeof rawCount === 'number' ? rawCount : typeof rawCount === 'string' ? Number(rawCount) : NaN;
+      typeof rawCount === 'number'
+        ? rawCount
+        : typeof rawCount === 'string'
+          ? Number(rawCount)
+          : NaN;
     if (!Number.isFinite(count) || count < 0) continue;
     seenStarts.add(startMs);
     buckets.push({ startMs, endMs, steps: count });
@@ -96,7 +114,8 @@ export async function fetchWristStepsBuckets(
   const startTime = new Date(startMs).toISOString();
   const endTime = new Date(endMs).toISOString();
   const filter =
-    `steps.interval.start_time >= "${startTime}" AND ` + `steps.interval.start_time < "${endTime}"`;
+    `steps.interval.start_time >= "${startTime}" AND ` +
+    `steps.interval.start_time < "${endTime}"`;
   const all: WellnessDataPoint[] = [];
   let pageToken: string | undefined;
   let pages = 0;

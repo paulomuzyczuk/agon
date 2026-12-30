@@ -30,7 +30,9 @@ function GearCard({ item }: { item: GearMileageItem }) {
     <div className="gear-card" data-testid="gear-card">
       <div className="gear-info">
         <p className="gear-name">{item.name}</p>
-        <p className="gear-meta">{gearMeta(item.category, item.brand, item.activityCount)}</p>
+        <p className="gear-meta">
+          {gearMeta(item.category, item.brand, item.activityCount)}
+        </p>
         <WearBar item={item} />
         {item.dueMaintenanceTasks.length > 0 && (
           <span className="gear-due" data-testid="gear-due">
@@ -40,7 +42,9 @@ function GearCard({ item }: { item: GearMileageItem }) {
         )}
       </div>
       <p className="gear-km">
-        <span className="gear-km-value">{item.totalKm === null ? '—' : Math.round(item.totalKm)}</span>
+        <span className="gear-km-value">
+          {item.totalKm === null ? '—' : Math.round(item.totalKm)}
+        </span>
         <span className="gear-km-unit">km</span>
       </p>
     </div>

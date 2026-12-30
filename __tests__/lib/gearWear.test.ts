@@ -43,25 +43,48 @@ describe('wearOf', () => {
   });
 
   it('is "over" from 100 percent, with the bar full and the percentage uncapped', () => {
-    expect(wearOf(700, 700)).toMatchObject({ percent: 100, fillPercent: 100, state: 'over' });
-    expect(wearOf(784, 700)).toEqual({ percent: 112, fillPercent: 100, state: 'over' });
+    expect(wearOf(700, 700)).toMatchObject({
+      percent: 100,
+      fillPercent: 100,
+      state: 'over',
+    });
+    expect(wearOf(784, 700)).toEqual({
+      percent: 112,
+      fillPercent: 100,
+      state: 'over',
+    });
   });
 
   it('treats a missing distance as none and has no wear without a limit', () => {
-    expect(wearOf(null, 700)).toEqual({ percent: 0, fillPercent: 0, state: 'ok' });
+    expect(wearOf(null, 700)).toEqual({
+      percent: 0,
+      fillPercent: 0,
+      state: 'ok',
+    });
     expect(wearOf(488, null)).toBeNull();
     expect(wearOf(488, 0)).toBeNull();
   });
 });
 
 describe('groupGear', () => {
-  const g = (name: string, category: string, retired = false) => ({ name, category, retired });
+  const g = (name: string, category: string, retired = false) => ({
+    name,
+    category,
+    retired,
+  });
 
   it('groups by category in the order Shoes, Bikes, Sensors, Other and keeps item order', () => {
     const out = groupGear([
-      g('H9', 'hrm'), g('Ghost', 'shoe'), g('Silex', 'bike'), g('Novablast', 'shoe'), g('Strap', 'wristband'), g('Thing', 'other'),
+      g('H9', 'hrm'),
+      g('Ghost', 'shoe'),
+      g('Silex', 'bike'),
+      g('Novablast', 'shoe'),
+      g('Strap', 'wristband'),
+      g('Thing', 'other'),
     ]);
-    expect(out.groups.map((x) => [x.label, x.items.map((i) => i.name)])).toEqual([
+    expect(
+      out.groups.map((x) => [x.label, x.items.map((i) => i.name)]),
+    ).toEqual([
       ['Shoes', ['Ghost', 'Novablast']],
       ['Bikes', ['Silex']],
       ['Sensors', ['H9', 'Strap']],

@@ -57,7 +57,10 @@ export async function hashLoginSecret(secret: string): Promise<string> {
   return argon2Hash(secret);
 }
 
-async function verifyLoginSecretHash(hash: string, provided: string): Promise<boolean> {
+async function verifyLoginSecretHash(
+  hash: string,
+  provided: string,
+): Promise<boolean> {
   try {
     return await argon2Verify(hash, provided);
   } catch {
@@ -68,7 +71,9 @@ async function verifyLoginSecretHash(hash: string, provided: string): Promise<bo
 }
 
 /** Return the previously-persisted login secret hash, or null if absent. */
-export async function loadPersistedLoginSecretHash(path: string): Promise<string | null> {
+export async function loadPersistedLoginSecretHash(
+  path: string,
+): Promise<string | null> {
   try {
     const value = (await fs.readFile(path, 'utf-8')).trim();
     return value || null;
@@ -80,7 +85,10 @@ export async function loadPersistedLoginSecretHash(path: string): Promise<string
 
 /** Write the migrated login secret hash to `path`, 0600 (owner-only): it
  * gates authentication, so it is treated like a credential. */
-export async function persistLoginSecretHash(path: string, hashValue: string): Promise<void> {
+export async function persistLoginSecretHash(
+  path: string,
+  hashValue: string,
+): Promise<void> {
   await fs.mkdir(dirname(path), { recursive: true });
   await fs.writeFile(path, hashValue, { mode: 0o600 });
   await fs.chmod(path, 0o600);
@@ -113,7 +121,11 @@ export class LoginSecretGate {
 
   /** A gate over a bare plaintext secret with no persistence — for tests. */
   static forPlaintext(secret: string): LoginSecretGate {
-    return new LoginSecretGate({ plaintext: secret, storedHash: null, persistHash: async () => {} });
+    return new LoginSecretGate({
+      plaintext: secret,
+      storedHash: null,
+      persistHash: async () => {},
+    });
   }
 
   /**
@@ -128,7 +140,10 @@ export class LoginSecretGate {
     if (this.storedHash !== null) {
       return verifyLoginSecretHash(this.storedHash, provided);
     }
-    if (this.plaintext && (await verifyLoginSecretPlaintext(provided, this.plaintext))) {
+    if (
+      this.plaintext &&
+      (await verifyLoginSecretPlaintext(provided, this.plaintext))
+    ) {
       const newHash = await hashLoginSecret(provided);
       await this.persistHash(newHash);
       this.storedHash = newHash;

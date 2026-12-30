@@ -1,6 +1,10 @@
 import { loadEnv } from './loadEnv';
 import { closeDbPool } from '../services/db';
-import { getValidAccessToken, ensureCalendar, insertEvent } from '../services/googleCalendar';
+import {
+  getValidAccessToken,
+  ensureCalendar,
+  insertEvent,
+} from '../services/googleCalendar';
 import { SLOTS, buildMealEventInput, BLOCK_START } from './mealCalendarSlots';
 import { logger } from '../services/logger';
 
@@ -25,23 +29,35 @@ async function main(): Promise<void> {
   const calendarId = await ensureCalendar(token, 'meals');
 
   for (const slot of SLOTS) {
-    const created = await insertEvent(token, calendarId, buildMealEventInput(slot));
+    const created = await insertEvent(
+      token,
+      calendarId,
+      buildMealEventInput(slot),
+    );
     logger.info('meal calendar event created', {
       job: 'sync-meal-calendar',
       slot: slot.key,
       eventId: created.id,
     });
     // eslint-disable-next-line no-console
-    console.log(`Created recurring event: ${slot.emoji} ${slot.title} @ ${slot.hour}:${String(slot.minute).padStart(2, '0')} (id: ${created.id})`);
+    console.log(
+      `Created recurring event: ${slot.emoji} ${slot.title} @ ${slot.hour}:${String(slot.minute).padStart(2, '0')} (id: ${created.id})`,
+    );
   }
 
   // eslint-disable-next-line no-console
-  console.log(`\nDone — 5 recurring meal events on the Agon Meals calendar, ${BLOCK_START} through 2026-12-19.\n`);
+  console.log(
+    `\nDone — 5 recurring meal events on the Agon Meals calendar, ${BLOCK_START} through 2026-12-19.\n`,
+  );
 }
 
 main()
   .catch((err) => {
-    logger.error('sync-meal-calendar failed', { job: 'sync-meal-calendar' }, err);
+    logger.error(
+      'sync-meal-calendar failed',
+      { job: 'sync-meal-calendar' },
+      err,
+    );
     process.exitCode = 1;
   })
   .finally(() => closeDbPool());

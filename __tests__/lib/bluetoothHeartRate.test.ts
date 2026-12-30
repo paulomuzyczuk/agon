@@ -58,15 +58,19 @@ describe('parseHeartRateMeasurement', () => {
   });
 
   it('reports sensor contact supported + detected', () => {
-    const flags = 0x00 | 0x02 /* detected */ | 0x04 /* supported */;
+    const flags = 0x00 | 0x02 /* detected */ | 0x04; /* supported */
     const view = buildPayload({ flags, hr: 65 });
-    expect(parseHeartRateMeasurement(view)?.sensorContact).toBe('supported-detected');
+    expect(parseHeartRateMeasurement(view)?.sensorContact).toBe(
+      'supported-detected',
+    );
   });
 
   it('reports sensor contact supported + not detected', () => {
-    const flags = 0x00 | 0x04 /* supported, bit1 clear */;
+    const flags = 0x00 | 0x04; /* supported, bit1 clear */
     const view = buildPayload({ flags, hr: 65 });
-    expect(parseHeartRateMeasurement(view)?.sensorContact).toBe('supported-not-detected');
+    expect(parseHeartRateMeasurement(view)?.sensorContact).toBe(
+      'supported-not-detected',
+    );
   });
 
   it('parses energy expended without corrupting the HR reading', () => {
@@ -83,7 +87,11 @@ describe('parseHeartRateMeasurement', () => {
   });
 
   it('parses multiple RR-intervals', () => {
-    const view = buildPayload({ flags: 0x10, hr: 60, rrIntervalUnits: [512, 1024, 768] });
+    const view = buildPayload({
+      flags: 0x10,
+      hr: 60,
+      rrIntervalUnits: [512, 1024, 768],
+    });
     const result = parseHeartRateMeasurement(view);
     expect(result?.rrIntervalsMs).toEqual([500, 1000, 750]);
   });
@@ -106,7 +114,9 @@ describe('parseHeartRateMeasurement', () => {
   });
 
   it('returns null for an empty or too-short buffer instead of throwing', () => {
-    expect(parseHeartRateMeasurement(new DataView(new ArrayBuffer(0)))).toBeNull();
+    expect(
+      parseHeartRateMeasurement(new DataView(new ArrayBuffer(0))),
+    ).toBeNull();
     // flags byte present but the declared 16-bit HR value is truncated
     const truncated = new DataView(new ArrayBuffer(2));
     truncated.setUint8(0, 0x01);

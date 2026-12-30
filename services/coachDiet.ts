@@ -29,10 +29,18 @@ export interface DietLoad {
 const num = (v: string | number | null): number => Number(v ?? 0);
 
 async function loadGoals(): Promise<GoalTarget[]> {
-  const { rows } = await query<{ goal_key: string; value: string; unit: string }>(
+  const { rows } = await query<{
+    goal_key: string;
+    value: string;
+    unit: string;
+  }>(
     `SELECT goal_key, value, unit FROM public.nutrition_goals ORDER BY goal_key`,
   );
-  return rows.map((r) => ({ goalKey: r.goal_key, value: Number(r.value), unit: r.unit }));
+  return rows.map((r) => ({
+    goalKey: r.goal_key,
+    value: Number(r.value),
+    unit: r.unit,
+  }));
 }
 
 async function loadItems(): Promise<MealItemTarget[]> {
@@ -81,14 +89,24 @@ export async function loadHealthRecords(): Promise<HealthRecords> {
     query<{ name: string }>(`SELECT name FROM public.medications WHERE active`),
   ]);
   return {
-    allergies: conditions.rows.filter((c) => c.condition_type === 'allergy').map((c) => c.name),
-    conditions: conditions.rows.filter((c) => c.condition_type !== 'allergy').map((c) => c.name),
+    allergies: conditions.rows
+      .filter((c) => c.condition_type === 'allergy')
+      .map((c) => c.name),
+    conditions: conditions.rows
+      .filter((c) => c.condition_type !== 'allergy')
+      .map((c) => c.name),
     medications: meds.rows.map((m) => m.name),
   };
 }
 
 async function loadIntake(today: string): Promise<DietContextData['intake']> {
-  const { rows } = await query<{ d: string; kcal: string; p: string; c: string; f: string }>(
+  const { rows } = await query<{
+    d: string;
+    kcal: string;
+    p: string;
+    c: string;
+    f: string;
+  }>(
     `SELECT to_char(ml.date, 'YYYY-MM-DD') AS d,
             round(sum(mli.quantity * f.kcal)) AS kcal, round(sum(mli.quantity * f.protein_g)) AS p,
             round(sum(mli.quantity * f.carbs_g)) AS c, round(sum(mli.quantity * f.fat_g)) AS f
@@ -99,7 +117,13 @@ async function loadIntake(today: string): Promise<DietContextData['intake']> {
       GROUP BY ml.date ORDER BY ml.date DESC`,
     [today],
   );
-  return rows.map((r) => ({ date: r.d, kcal: num(r.kcal), proteinG: num(r.p), carbsG: num(r.c), fatG: num(r.f) }));
+  return rows.map((r) => ({
+    date: r.d,
+    kcal: num(r.kcal),
+    proteinG: num(r.p),
+    carbsG: num(r.c),
+    fatG: num(r.f),
+  }));
 }
 
 async function loadWeights(today: string): Promise<DietContextData['weights']> {
@@ -121,7 +145,10 @@ export async function loadDiet(today: string): Promise<DietLoad> {
     loadIntake(today),
     loadWeights(today),
   ]);
-  return { targets: { goals, items, foods, health }, data: { goals, items, foods, intake, weights } };
+  return {
+    targets: { goals, items, foods, health },
+    data: { goals, items, foods, intake, weights },
+  };
 }
 
 /** Set a goal to the proposed value, only if it still holds the value the card was made from. */
@@ -130,7 +157,8 @@ export async function applyGoalChange(p: StoredGoalProposal): Promise<void> {
     `UPDATE public.nutrition_goals SET value = $2, source = 'coach' WHERE goal_key = $1 AND value = $3`,
     [p.goalKey, p.to, p.from],
   );
-  if (!rowCount) throw new StaleProposal(`goal ${p.goalKey} is no longer ${p.from}`);
+  if (!rowCount)
+    throw new StaleProposal(`goal ${p.goalKey} is no longer ${p.from}`);
 }
 
 /** Swap or add one food in a usual meal, only if the meal still looks as it did. */
@@ -141,21 +169,31 @@ export async function applyMealChange(p: StoredMealProposal): Promise<void> {
         WHERE id = $1 AND meal_template_id = $2 AND meal_slot = $3 FOR UPDATE`,
       [p.item.itemId, p.item.templateId, p.item.slot],
     );
-    if (here.rows.length === 0) throw new StaleProposal('the meal item is gone or moved');
+    if (here.rows.length === 0)
+      throw new StaleProposal('the meal item is gone or moved');
     if (p.action === 'swap') await swapItem(client, p, here.rows[0]);
     else await addItem(client, p);
-    await client.query(`UPDATE public.meal_templates SET coach_edited_at = now() WHERE id = $1`, [p.item.templateId]);
+    await client.query(
+      `UPDATE public.meal_templates SET coach_edited_at = now() WHERE id = $1`,
+      [p.item.templateId],
+    );
   });
 }
 
-async function swapItem(client: PoolClient, p: StoredMealProposal, current: { food_id: string; quantity: string }) {
-  if (current.food_id !== p.from?.foodId || Number(current.quantity) !== p.from.quantity)
+async function swapItem(
+  client: PoolClient,
+  p: StoredMealProposal,
+  current: { food_id: string; quantity: string },
+) {
+  if (
+    current.food_id !== p.from?.foodId ||
+    Number(current.quantity) !== p.from.quantity
+  )
     throw new StaleProposal('the meal item changed');
-  await client.query(`UPDATE public.meal_template_items SET food_id = $2, quantity = $3 WHERE id = $1`, [
-    p.item.itemId,
-    p.to.foodId,
-    p.to.quantity,
-  ]);
+  await client.query(
+    `UPDATE public.meal_template_items SET food_id = $2, quantity = $3 WHERE id = $1`,
+    [p.item.itemId, p.to.foodId, p.to.quantity],
+  );
 }
 
 async function addItem(client: PoolClient, p: StoredMealProposal) {
@@ -163,7 +201,8 @@ async function addItem(client: PoolClient, p: StoredMealProposal) {
     `SELECT 1 FROM public.meal_template_items WHERE meal_template_id = $1 AND meal_slot = $2 AND food_id = $3`,
     [p.item.templateId, p.item.slot, p.to.foodId],
   );
-  if (dup.rows.length > 0) throw new StaleProposal('that food is already in the meal');
+  if (dup.rows.length > 0)
+    throw new StaleProposal('that food is already in the meal');
   await client.query(
     `INSERT INTO public.meal_template_items (meal_template_id, meal_slot, item_order, food_id, quantity)
      VALUES ($1, $2, (SELECT COALESCE(max(item_order), -1) + 1 FROM public.meal_template_items WHERE meal_template_id = $1), $3, $4)`,

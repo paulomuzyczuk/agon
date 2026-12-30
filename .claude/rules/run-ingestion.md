@@ -1,17 +1,17 @@
 ---
 paths:
-  - "services/googleHealth/**"
-  - "services/strava/**"
-  - "services/fitbit/**"
-  - "services/fileImport/**"
-  - "lib/gear.ts"
-  - "lib/manualRide.ts"
-  - "scripts/add-manual-ride.ts"
-  - "lib/ridePower.ts"
-  - "services/ridePower.ts"
-  - "scripts/backfill-ride-power.ts"
-  - "migrations/20261004000000_ride_power.sql"
-  - "migrations/20260724*.sql"
+  - 'services/googleHealth/**'
+  - 'services/strava/**'
+  - 'services/fitbit/**'
+  - 'services/fileImport/**'
+  - 'lib/gear.ts'
+  - 'lib/manualRide.ts'
+  - 'scripts/add-manual-ride.ts'
+  - 'lib/ridePower.ts'
+  - 'services/ridePower.ts'
+  - 'scripts/backfill-ride-power.ts'
+  - 'migrations/20261004000000_ride_power.sql'
+  - 'migrations/20260724*.sql'
 ---
 
 # Run/Wellness Ingestion — Sources, Identity, Dedupe
@@ -23,16 +23,16 @@ current-state design reference.
 ## Sources (see CLAUDE.md's Data Sources table for the full matrix)
 
 - **Google Health API** (cloud REST, Google OAuth2) is the PRIMARY live run
-  + wellness source. Runs recorded on Fitbit Air (no onboard GPS) + phone
-  connected-GPS. `exercise` dataPoints carry only aggregate `metricsSummary`
-  — route/speed/HR samples come from the per-session `:exportExerciseTcx`
-  endpoint, parsed by a pure TCX parser (`services/googleHealth/streams.ts`,
-  reused by the file importer). Resting HR/HRV/sleep/steps/distance/calories
-  land via `services/googleHealth/wellness.ts` (`pnpm gh:wellness`), a
-  date-range backfill separate from the per-run `gh:sync`. Its `body` pass
-  (MZY-216, `services/googleHealth/bodyMap.ts`) upserts weight/body-fat into
-  `body_metrics` on `(source, external_id)`, collapsing Health Connect
-  mirrors (same local day + value → earliest kept).
+  - wellness source. Runs recorded on Fitbit Air (no onboard GPS) + phone
+    connected-GPS. `exercise` dataPoints carry only aggregate `metricsSummary`
+    — route/speed/HR samples come from the per-session `:exportExerciseTcx`
+    endpoint, parsed by a pure TCX parser (`services/googleHealth/streams.ts`,
+    reused by the file importer). Resting HR/HRV/sleep/steps/distance/calories
+    land via `services/googleHealth/wellness.ts` (`pnpm gh:wellness`), a
+    date-range backfill separate from the per-run `gh:sync`. Its `body` pass
+    (MZY-216, `services/googleHealth/bodyMap.ts`) upserts weight/body-fat into
+    `body_metrics` on `(source, external_id)`, collapsing Health Connect
+    mirrors (same local day + value → earliest kept).
 - **Strava** is a live source only while Premium API access is enabled
   (the API needs a paid sub since 2026-06-30); when on, `pnpm strava:sync`
   outranks Google Health (see Source priority below). Its historical backfill
@@ -85,7 +85,7 @@ before writing:
   observations, and Strava activity times move over; notes append; HR,
   weather, and GPS start fill gaps only. Then the twin is deleted. Derived
   rows cascade away, so re-run `be:`/`re:`/`fueling:`/`tl:`/`rp:backfill
-  --write`.
+--write`.
 - A lower-priority overlap starting **>5 min** apart is logged and left
   alone. It's never deleted on a loose match.
 - Start times in that match are the source's own:
@@ -130,7 +130,7 @@ pnpm tsx scripts/import-sheet-hr.ts --write    # apply, then re-derive
   recomputed per fill (`recomputeDerivedForActivity`).
 - Earlier one-off: `scripts/import-manual-hr.ts` (June only, hard-coded rows).
 - **Pace-based estimate** (MZY-520, `scripts/estimate-run-hr.ts [--year=2026]
-  [--write]`): a run still without HR gets one from the athlete's own pace→HR
+[--write]`): a run still without HR gets one from the athlete's own pace→HR
   line (the least-squares fit relative effort already uses, fitted on runs with a
   measured HR stream). Always `avg_hr_estimated = true` + a note, so it is never
   fed back into the fit; only NULL rows. The fit is weak (R² ≈ 0.3), so estimates
@@ -210,8 +210,8 @@ labelled, and never computed on.
   matches (hand-trimmed), stops cleanly on a rate limit, and re-runs
   `recomputeDerivedForActivity` for each written ride.
 - **Device provenance** (MZY-271): `run_streams`/`ride_streams.source_devices`
-  + `<metric>_source_device` are live-recording only; every import path
-  leaves them NULL. See `.claude/rules/live-recording.md`.
+  - `<metric>_source_device` are live-recording only; every import path
+    leaves them NULL. See `.claude/rules/live-recording.md`.
 - **Derived metrics** (MZY-269): NP/IF/TSS + power curve come only from
   `watts_source='device'` rows — `pnpm power:backfill-metrics` and the
   `power_metrics` derived step. See `.claude/rules/premium-parity.md` #8.
@@ -227,7 +227,7 @@ stream of runs/rides from the last 30 days:
 - The tail sits inside 100 m of home (`homeLocationOrNull()`), or else inside
   50 m of the final point (confidence "away").
 - It lasts ≥ 60 s at ≤ 0.8 m/s mean, and covers ≥ 10 m or has ≥ 10 s moving.
-- Rides also qualify with a *stationary* tail (≤ 5 m) of ≥ 20 s measured from
+- Rides also qualify with a _stationary_ tail (≤ 5 m) of ≥ 20 s measured from
   the cut (`minIdleTailS`; the 15 s speed window makes a 31 s stop measure
   ~25 s). Runs keep 60 s — 30 s added a run false positive in the backtest.
 - The "stopped" speed that places the cut is 1 m/s for runs and 2.5 m/s for
@@ -255,8 +255,9 @@ Android Health Connect — trustworthy) and a `fitbit` record (the Fitbit
 Air's own passive auto-detection — drifting duration, usually no HR). The
 ingest collects a whole batch, groups records by overlapping time interval
 (60s slack), and keeps ONE canonical per real run, ranked `health_connect`
+
 > `actively_measured` > longest distance. The cross-source rule above then
-applies: Google Health is the lowest tier, so any stored twin blocks it.
+> applies: Google Health is the lowest tier, so any stored twin blocks it.
 
 ## Watermark-based incremental sync
 

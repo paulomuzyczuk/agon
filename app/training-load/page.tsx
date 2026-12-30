@@ -3,10 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { TrainingLoadResponse } from '@/lib/marts';
-import {
-  TrainingLoadChart,
-  FormBadge,
-} from '@/components/TrainingLoadChart';
+import { TrainingLoadChart, FormBadge } from '@/components/TrainingLoadChart';
 
 // Training-load view (Fitness / Fatigue / Form). Read-only: fetches the
 // zod-validated /api/training-load boundary rather than touching the DB, so the
@@ -31,8 +28,7 @@ export default function TrainingLoadPage() {
       .then((data) => live && setState({ kind: 'ready', data }))
       .catch(
         (err) =>
-          live &&
-          setState({ kind: 'error', message: err.message ?? 'failed' }),
+          live && setState({ kind: 'error', message: err.message ?? 'failed' }),
       );
     return () => {
       live = false;
@@ -59,11 +55,7 @@ export default function TrainingLoadPage() {
           <section className="stat-row">
             <Stat label="Fitness (CTL)" value={state.data.latest.ctl} />
             <Stat label="Fatigue (ATL)" value={state.data.latest.atl} />
-            <Stat
-              label="Form (TSB)"
-              value={state.data.latest.tsb}
-              signed
-            />
+            <Stat label="Form (TSB)" value={state.data.latest.tsb} signed />
           </section>
 
           <div style={{ margin: '0.5rem 0 1rem' }}>
@@ -78,9 +70,9 @@ export default function TrainingLoadPage() {
           </section>
 
           <p className="muted small">
-            CTL = 42-day fitness average, ATL = 7-day fatigue average, TSB =
-            CTL − ATL (form). Negative form means building/fatigued; positive
-            means fresh or detraining.
+            CTL = 42-day fitness average, ATL = 7-day fatigue average, TSB = CTL
+            − ATL (form). Negative form means building/fatigued; positive means
+            fresh or detraining.
           </p>
         </>
       )}

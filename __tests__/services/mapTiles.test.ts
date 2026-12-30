@@ -11,7 +11,9 @@ const dir = mkdtempSync(join(tmpdir(), 'agon-tiles-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A 127-byte PMTiles v3 header with the given bounds and zooms, followed by 1000 filler bytes. */
-function archive(opts: { tileType?: number; bounds?: [number, number, number, number] } = {}): Buffer {
+function archive(
+  opts: { tileType?: number; bounds?: [number, number, number, number] } = {},
+): Buffer {
   const head = Buffer.alloc(127);
   head.write('PMTiles', 0, 'latin1');
   head.writeUInt8(3, 7);
@@ -31,14 +33,17 @@ function archive(opts: { tileType?: number; bounds?: [number, number, number, nu
 const file = join(dir, 'basemap.pmtiles');
 const bytes = archive();
 writeFileSync(file, bytes);
-const req = (headers: Record<string, string> = {}) => new Request('http://x/api/map/basemap', { headers });
+const req = (headers: Record<string, string> = {}) =>
+  new Request('http://x/api/map/basemap', { headers });
 const body = async (r: Response) => Buffer.from(await r.arrayBuffer());
 
 describe('serveTiles', () => {
   it('answers a range with 206, the exact bytes and a Content-Range', async () => {
     const res = await serveTiles(req({ range: 'bytes=127-226' }), file);
     expect(res.status).toBe(206);
-    expect(res.headers.get('content-range')).toBe(`bytes 127-226/${bytes.length}`);
+    expect(res.headers.get('content-range')).toBe(
+      `bytes 127-226/${bytes.length}`,
+    );
     expect(res.headers.get('content-length')).toBe('100');
     expect(res.headers.get('accept-ranges')).toBe('bytes');
     expect((await body(res)).equals(bytes.subarray(127, 227))).toBe(true);
@@ -46,9 +51,16 @@ describe('serveTiles', () => {
 
   it('serves the last bytes for a suffix range and the tail for an open range', async () => {
     const suffix = await serveTiles(req({ range: 'bytes=-10' }), file);
-    expect((await body(suffix)).equals(bytes.subarray(bytes.length - 10))).toBe(true);
-    const open = await serveTiles(req({ range: `bytes=${bytes.length - 5}-` }), file);
-    expect((await body(open)).equals(bytes.subarray(bytes.length - 5))).toBe(true);
+    expect((await body(suffix)).equals(bytes.subarray(bytes.length - 10))).toBe(
+      true,
+    );
+    const open = await serveTiles(
+      req({ range: `bytes=${bytes.length - 5}-` }),
+      file,
+    );
+    expect((await body(open)).equals(bytes.subarray(bytes.length - 5))).toBe(
+      true,
+    );
   });
 
   it('serves the whole file with 200 when there is no Range header, and 304 for a matching ETag', async () => {
@@ -62,7 +74,12 @@ describe('serveTiles', () => {
   });
 
   it('answers 416 with the size for a range past the end or a malformed one', async () => {
-    for (const range of [`bytes=${bytes.length}-`, 'bytes=5-1', 'bytes=0-1,4-5', 'garbage']) {
+    for (const range of [
+      `bytes=${bytes.length}-`,
+      'bytes=5-1',
+      'bytes=0-1,4-5',
+      'garbage',
+    ]) {
       const res = await serveTiles(req({ range }), file);
       expect(res.status).toBe(416);
       expect(res.headers.get('content-range')).toBe(`bytes */${bytes.length}`);
@@ -78,7 +95,10 @@ describe('serveTiles', () => {
   });
 
   it('cannot be steered by the request: the file is fixed, a path in the query changes nothing', async () => {
-    const res = await serveTiles(new Request('http://x/api/map/basemap?file=../../etc/passwd'), file);
+    const res = await serveTiles(
+      new Request('http://x/api/map/basemap?file=../../etc/passwd'),
+      file,
+    );
     expect((await body(res)).equals(bytes)).toBe(true);
   });
 });
@@ -93,11 +113,18 @@ describe('readExtent', () => {
     });
     const other = join(dir, 'paris.pmtiles');
     writeFileSync(other, archive({ bounds: [2.0, 48.5, 2.7, 49.0] }));
-    expect((await readExtent(other)).bounds).toEqual({ west: 2.0, south: 48.5, east: 2.7, north: 49.0 });
+    expect((await readExtent(other)).bounds).toEqual({
+      west: 2.0,
+      south: 48.5,
+      east: 2.7,
+      north: 49.0,
+    });
   });
 
   it('is unavailable when there is no file, a truncated file, or tiles of another type', async () => {
-    expect(await readExtent(join(dir, 'missing.pmtiles'))).toEqual({ available: false });
+    expect(await readExtent(join(dir, 'missing.pmtiles'))).toEqual({
+      available: false,
+    });
     const short = join(dir, 'short.pmtiles');
     writeFileSync(short, Buffer.alloc(40));
     expect(await readExtent(short)).toEqual({ available: false });

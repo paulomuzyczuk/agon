@@ -1,5 +1,9 @@
 import { query } from './db';
-import { computeReadiness, type DayValue, type Readiness } from '../lib/readiness';
+import {
+  computeReadiness,
+  type DayValue,
+  type Readiness,
+} from '../lib/readiness';
 
 // The readiness v0 inputs for the home page (MZY-636, provisional: see
 // lib/readiness.ts). Raw tables and the effective-sessions view, not the dbt
