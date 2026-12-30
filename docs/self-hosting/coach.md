@@ -45,12 +45,12 @@ How it is wired, and why:
 - **Where `claude` runs.** Not in the app container. A small service on the host
   (`pnpm claude-host`, `deploy/user/agon-claude-host.service`, a systemd user unit)
   owns the login under your home directory. The app calls it over the Docker host
-  gateway (`host.docker.internal`, mapped in `docker-compose.yml`) with a shared secret.
+  bridge gateway address (the one the service binds to; `host.docker.internal` resolves to the default bridge and does not reach it) with a shared secret.
   The app holds no Claude credential: a compromised app container cannot read the login.
 - **Setup** (the unit header repeats this): write `~/.config/agon/claude-host.env`
   (mode 600) with `AGON_CLAUDE_HOST_SECRET` (`openssl rand -hex 32`),
   `AGON_CLAUDE_HOST_BIND` and `AGON_CLAUDE_HOST_PORT`; put the same secret and
-  `AGON_CLAUDE_HOST_URL=http://host.docker.internal:8787` in `.env.local`; run
+  `AGON_CLAUDE_HOST_URL=http://<bridge-gateway>:8787` in `.env.local`; run
   `deploy/user/install.sh agon-claude-host`, then enable the unit. It is not in the
   default install set. Bind it to the **Docker bridge gateway address** of the compose
   network (`docker network inspect <project>_default --format '{{(index .IPAM.Config 0).Gateway}}'`):
