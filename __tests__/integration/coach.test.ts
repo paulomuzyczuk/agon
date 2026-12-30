@@ -9,6 +9,10 @@ import {
   remoteAnswersThisMonth,
 } from '@/services/coachStore';
 import { FakeCompletionClient } from '@/services/llm';
+import {
+  ClaudeHostError,
+  ClaudeUsageLimitError,
+} from '@/services/llm/adapters/claudeCliCompletion';
 import type { ModelProbes } from '@/services/coachModels';
 import {
   GET as threadGet,
@@ -167,6 +171,67 @@ describe('askLeonidas', () => {
     });
     expect(d.calls).toEqual([]);
     await expect(ask('zz-Local is free', LOCAL, d)).resolves.toBeDefined();
+  });
+
+  it('shows the Claude usage limit as a 429, calls the model once, and never reroutes or retries', async () => {
+    const limited = new FakeCompletionClient(() => {
+      throw new ClaudeUsageLimitError(1798804800);
+    });
+    const local = new FakeCompletionClient(() => good);
+    const d = deps({ responses: { [REMOTE]: limited, [LOCAL]: local } });
+    const err = await ask('zz-Past the limit', REMOTE, d).catch((e) => e);
+    expect(err).toMatchObject({
+      status: 429,
+      message: 'Claude usage limit reached until 2027-01-01 12:00 UTC',
+    });
+    expect(limited.calls).toHaveLength(1);
+    expect(local.calls).toHaveLength(0);
+    expect(d.calls).toEqual([REMOTE]);
+    expect((await getMessages(err.threadId)).at(-1)).toMatchObject({
+      outcome: 'failed',
+      remote: true,
+    });
+  });
+
+  it('refuses at send time when the login lapsed after the picker loaded, without calling the model', async () => {
+    const d = deps();
+    await expect(
+      ask('zz-Listed while signed in', REMOTE, d),
+    ).resolves.toBeDefined();
+    let signedIn = true;
+    const lapsing = deps({
+      probes: {
+        ...probes,
+        claudeUnavailableReason: async () =>
+          signedIn ? null : 'not signed in with a Claude subscription',
+      },
+    });
+    signedIn = false; // the listing is read again inside the send
+    await expect(ask('zz-Lapsed', REMOTE, lapsing)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(lapsing.calls).toEqual([]);
+  });
+
+  it('reports a host that signed out mid-call as not signed in, still without a retry', async () => {
+    const out = new FakeCompletionClient(() => {
+      throw new ClaudeHostError('not_subscription', 'not_subscription');
+    });
+    const d = deps({ responses: { [REMOTE]: out } });
+    await expect(ask('zz-Mid call', REMOTE, d)).rejects.toMatchObject({
+      status: 409,
+      message: 'not signed in with a Claude subscription',
+    });
+    expect(out.calls).toHaveLength(1);
+  });
+
+  it('never calls a Claude model unless it is the one picked', async () => {
+    const remote = new FakeCompletionClient(() => good);
+    const d = deps({ responses: { [REMOTE]: remote } });
+    await ask('zz-Local only', LOCAL, d);
+    await ask('zz-Local again', LOCAL, d);
+    expect(remote.calls).toHaveLength(0);
+    expect(d.calls).toEqual([LOCAL, LOCAL]);
   });
 
   it('refuses a model that is unavailable or unknown without calling anything', async () => {
