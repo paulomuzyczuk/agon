@@ -19,11 +19,10 @@ const TODAY = '2099-01-04';
 const RUN_KEY = 'zz-coach:2099-01-06:run';
 const LIFT_KEY = 'zz-coach:2099-01-08:lift';
 const LOCAL = 'ollama/zz-local';
-const REMOTE = 'anthropic/zz-remote';
+const REMOTE = 'claude-cli/zz-remote';
 const probes: ModelProbes = {
   ollamaModels: async () => ['zz-local'],
-  hasApiKey: () => true,
-  claudeCliInstalled: async () => true,
+  claudeUnavailableReason: async () => null,
 };
 const excerpts = [
   {

@@ -6,7 +6,11 @@
 
 /** Providers that run on this machine. Everything else sends text to a third party. */
 const LOCAL_PROVIDERS: ReadonlySet<string> = new Set(['ollama']);
-export const KNOWN_PROVIDERS = ['ollama', 'claude-cli', 'anthropic'] as const;
+// The metered `anthropic` provider is not offered here (MZY-668): nothing in the
+// picker can bill API credits. It stays an adapter for voice-note parsing only
+// (AGON_LLM_PROVIDER), never a Coach entry; an `anthropic/...` entry in
+// AGON_COACH_MODELS is reported as invalid.
+export const KNOWN_PROVIDERS = ['ollama', 'claude-cli'] as const;
 
 export interface ModelEntry {
   /** "provider/model", the stable id the client sends back. */
@@ -18,6 +22,8 @@ export interface ModelEntry {
 
 export interface ModelStatus extends ModelEntry {
   available: boolean;
+  /** True for an answer that runs on the owner's Claude subscription (labelled so in the picker). */
+  usesSubscription?: boolean;
   /** Why it is disabled; null when available. */
   reason: string | null;
   /** The model used when the athlete picks nothing: the first available local one. */

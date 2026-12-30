@@ -42,18 +42,25 @@ describe('completionConfigFromEnv', () => {
     const cfg = completionConfigFromEnv({
       AGON_LLM_PROVIDER: 'claude-cli',
       AGON_LLM_MODEL: 'sonnet',
-      AGON_LLM_CLAUDE_BIN: 'claude',
+      AGON_CLAUDE_HOST_URL: 'http://zz-host:8787',
+      AGON_CLAUDE_HOST_SECRET: 'zz-secret',
     });
     expect(cfg.apiKey).toBeUndefined();
-    expect(cfg.claudeBin).toBe('claude');
+    expect(cfg.claudeHostUrl).toBe('http://zz-host:8787');
+    expect(cfg.claudeHostSecret).toBe('zz-secret');
   });
 });
 
 describe('getCompletionClient', () => {
-  it('builds the claude-cli adapter with no API key', () => {
+  it('builds the claude-cli adapter with no API key, and refuses it without a host', () => {
+    expect(() =>
+      getCompletionClient({ provider: 'claude-cli', model: 'sonnet' }),
+    ).toThrow(/AGON_CLAUDE_HOST_URL/);
     const client = getCompletionClient({
       provider: 'claude-cli',
       model: 'sonnet',
+      claudeHostUrl: 'http://zz-host:8787',
+      claudeHostSecret: 'zz-secret',
     });
     expect(client).toBeInstanceOf(ClaudeCliCompletionClient);
   });

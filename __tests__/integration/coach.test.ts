@@ -20,11 +20,10 @@ import { POST as messagePost } from '@/app/api/coach/messages/route';
 // no network, no Ollama, no remote call. Fictional vault excerpts and models (zz-).
 
 const LOCAL = 'ollama/zz-local';
-const REMOTE = 'anthropic/zz-remote';
+const REMOTE = 'claude-cli/zz-remote';
 const probes: ModelProbes = {
   ollamaModels: async () => ['zz-local'],
-  hasApiKey: () => true,
-  claudeCliInstalled: async () => true,
+  claudeUnavailableReason: async () => null,
 };
 const excerpts = [
   {
@@ -154,7 +153,7 @@ describe('askLeonidas', () => {
     const ok = await ask('zz-Remote answer', REMOTE, deps());
     expect(ok.messages.at(-1)).toMatchObject({
       remote: true,
-      modelProvider: 'anthropic',
+      modelProvider: 'claude-cli',
       outcome: 'answered',
     });
     expect(await remoteAnswersThisMonth()).toBe(before + 2);
@@ -171,10 +170,18 @@ describe('askLeonidas', () => {
   });
 
   it('refuses a model that is unavailable or unknown without calling anything', async () => {
-    const d = deps({ probes: { ...probes, hasApiKey: () => false } });
-    await expect(ask('zz-No key here', REMOTE, d)).rejects.toMatchObject({
+    const d = deps({
+      probes: {
+        ...probes,
+        claudeUnavailableReason: async () =>
+          'not signed in with a Claude subscription',
+      },
+    });
+    await expect(ask('zz-Logged out', REMOTE, d)).rejects.toMatchObject({
       status: 409,
-      message: expect.stringContaining('no API key configured'),
+      message: expect.stringContaining(
+        'not signed in with a Claude subscription',
+      ),
     });
     await expect(
       ask('zz-Unknown model', 'ollama/zz-other', d),

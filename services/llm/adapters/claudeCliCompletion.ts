@@ -1,4 +1,3 @@
-import { spawn } from 'child_process';
 import { z } from 'zod';
 import type {
   CompletionClientConfig,
@@ -6,98 +5,160 @@ import type {
   StructuredCompletionRequest,
 } from '../completion';
 import { extractJson } from '../json';
+import {
+  completeReplySchema,
+  statusReplySchema,
+  type CompleteReply,
+  type CompleteRequest,
+  type StatusReply,
+} from '@/services/claudeHost/protocol';
 
-// Completion via the local `claude` CLI instead of the metered Anthropic API —
-// the same approach the pygmalion project uses. Runs `claude -p` as a subprocess,
-// which bills against the machine's Claude subscription (Claude Code login), so
-// voice-note parsing costs no per-token API credits. Structured output is still
-// OUR contract: we ask for JSON in the prompt and validate with the caller's zod
-// schema — no provider feature. The injectable runner keeps the unit lane free of
-// a real `claude` process.
+// Completion on the owner's Claude subscription (MZY-668), through the Claude host
+// service. This adapter no longer spawns `claude`: the CLI and its login stay on
+// the host, outside the app container, so the app holds no subscription credential
+// and cannot start a child with tools, MCP servers or the owner's settings. It only
+// sends a model alias, a system prompt and one user turn over an authenticated
+// loopback/bridge connection (services/claudeHost/). Structured output is still OUR
+// contract: JSON asked for in the prompt, validated with the caller's zod schema.
 //
-// `--output-format json` wraps the reply in an envelope; the model's text is in
-// `.result`. `--dangerously-skip-permissions` is safe here: `-p` is a single,
-// non-interactive, text-only turn (our prompts request JSON, never tool use), and
-// the flag just guarantees it can't stall waiting on a permission prompt.
+// One call, no retry, no fallback: a failure (including the plan's usage limit) is
+// thrown to the caller and shown; it never moves to another model or to the API.
+// The CLI's cost estimate does not cross the wire, so nothing here can show it as spend.
 
-const cliEnvelopeSchema = z.object({
-  is_error: z.boolean().optional(),
-  subtype: z.string().optional(),
-  result: z.string().optional(),
-});
-
-export interface ClaudeCliRunOptions {
-  claudeBin: string;
-  model?: string;
-  system: string;
-  user: string;
+export interface ClaudeHostEndpoint {
+  url: string;
+  secret: string;
 }
 
-/** Run `claude -p` and resolve to its raw stdout (the JSON envelope). */
-export type ClaudeCliRunner = (opts: ClaudeCliRunOptions) => Promise<string>;
+const DEFAULT_TIMEOUT_MS = 130_000;
 
-export const defaultClaudeCliRunner: ClaudeCliRunner = (opts) =>
-  new Promise((resolve, reject) => {
-    const args = [
-      '-p',
-      '--output-format',
-      'json',
-      '--dangerously-skip-permissions',
-      '--system-prompt',
-      opts.system,
-    ];
-    if (opts.model) args.push('--model', opts.model);
-    args.push(opts.user); // the user turn is the trailing positional
-
-    const proc = spawn(opts.claudeBin, args);
-    let stdout = '';
-    let stderr = '';
-    proc.stdout.on('data', (d: Buffer) => (stdout += d.toString()));
-    proc.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
-    proc.on('error', (err) =>
-      reject(
-        new Error(
-          `claude cli: could not start '${opts.claudeBin}' (${err.message}) — ` +
-            `is Claude Code installed and logged in?`,
-        ),
-      ),
+/** The plan's usage limit; the message is what the athlete reads. */
+export class ClaudeUsageLimitError extends Error {
+  constructor(resetsAt?: number) {
+    super(
+      resetsAt
+        ? `Claude usage limit reached until ${new Date(resetsAt * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`
+        : 'Claude usage limit reached',
     );
-    proc.on('close', (code) => {
-      if (code === 0) resolve(stdout);
-      else reject(new Error(`claude cli: exited ${code}: ${stderr.trim()}`));
-    });
+    this.name = 'ClaudeUsageLimitError';
+  }
+}
+
+export class ClaudeHostError extends Error {
+  constructor(
+    message: string,
+    readonly kind: 'not_subscription' | 'unreachable' | 'rejected' | 'other',
+  ) {
+    super(message);
+    this.name = 'ClaudeHostError';
+  }
+}
+
+export type ClaudeHostCaller = (req: CompleteRequest) => Promise<CompleteReply>;
+
+function authHeaders(e: ClaudeHostEndpoint): Record<string, string> {
+  return { authorization: `Bearer ${e.secret}` };
+}
+
+const join = (e: ClaudeHostEndpoint, p: string): string =>
+  `${e.url.replace(/\/+$/, '')}${p}`;
+
+export function httpClaudeHostCaller(
+  e: ClaudeHostEndpoint,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+): ClaudeHostCaller {
+  return async (req) => {
+    let res: Response;
+    try {
+      res = await fetch(join(e, '/v1/complete'), {
+        method: 'POST',
+        headers: { ...authHeaders(e), 'content-type': 'application/json' },
+        body: JSON.stringify(req),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (err) {
+      throw new ClaudeHostError(
+        `claude host: could not reach the service (${err instanceof Error ? err.message : 'error'})`,
+        'unreachable',
+      );
+    }
+    if (res.status === 401)
+      throw new ClaudeHostError(
+        'claude host: the service rejected the shared secret',
+        'rejected',
+      );
+    if (!res.ok)
+      throw new ClaudeHostError(
+        `claude host: the service answered HTTP ${res.status}`,
+        'other',
+      );
+    return completeReplySchema.parse(await res.json());
+  };
+}
+
+/** The login the host reports: the model is offered only for a subscription login. */
+export async function fetchClaudeHostStatus(
+  e: ClaudeHostEndpoint,
+  timeoutMs = 1500,
+): Promise<StatusReply> {
+  const res = await fetch(join(e, '/v1/status'), {
+    headers: authHeaders(e),
+    signal: AbortSignal.timeout(timeoutMs),
   });
+  if (res.status === 401)
+    throw new ClaudeHostError(
+      'claude host: the service rejected the shared secret',
+      'rejected',
+    );
+  if (!res.ok)
+    throw new ClaudeHostError(`claude host: HTTP ${res.status}`, 'other');
+  return statusReplySchema.parse(await res.json());
+}
+
+function throwFailure(reply: Extract<CompleteReply, { ok: false }>): never {
+  if (reply.kind === 'usage_limit')
+    throw new ClaudeUsageLimitError(reply.resetsAt);
+  if (reply.kind === 'not_subscription')
+    throw new ClaudeHostError(
+      `claude host: ${reply.message}`,
+      'not_subscription',
+    );
+  throw new ClaudeHostError(
+    `claude host: ${reply.kind}: ${reply.message}`,
+    'other',
+  );
+}
 
 export class ClaudeCliCompletionClient implements LlmCompletionClient {
-  private readonly claudeBin: string;
-  private readonly model?: string;
+  private readonly model: string;
+  private readonly call: ClaudeHostCaller;
 
-  constructor(
-    config: CompletionClientConfig,
-    private readonly runner: ClaudeCliRunner = defaultClaudeCliRunner,
-  ) {
-    this.claudeBin = config.claudeBin || 'claude';
-    this.model = config.model || undefined;
+  constructor(config: CompletionClientConfig, call?: ClaudeHostCaller) {
+    this.model = config.model;
+    if (call) {
+      this.call = call;
+      return;
+    }
+    if (!config.claudeHostUrl || !config.claudeHostSecret)
+      throw new Error(
+        'claude-cli: set AGON_CLAUDE_HOST_URL and AGON_CLAUDE_HOST_SECRET (the Claude host service, docs/self-hosting/coach.md)',
+      );
+    this.call = httpClaudeHostCaller(
+      { url: config.claudeHostUrl, secret: config.claudeHostSecret },
+      config.timeoutMs,
+    );
   }
 
   async complete<S extends z.ZodTypeAny>(
     req: StructuredCompletionRequest<S>,
   ): Promise<z.output<S>> {
-    const stdout = await this.runner({
-      claudeBin: this.claudeBin,
+    const reply = await this.call({
       model: this.model,
       system: req.prompt.system,
       user: req.prompt.buildUser(req.input),
     });
-
-    const envelope = cliEnvelopeSchema.parse(JSON.parse(stdout));
-    if (envelope.is_error || !envelope.result) {
-      throw new Error(
-        `claude cli: completion failed (subtype: ${envelope.subtype ?? 'unknown'})`,
-      );
-    }
-    // Validate the model's JSON against the caller's schema — same boundary as
-    // every other adapter.
-    return req.schema.parse(extractJson(envelope.result));
+    if (!reply.ok) throwFailure(reply);
+    // Validate the model's JSON against the caller's schema, same boundary as every adapter.
+    return req.schema.parse(extractJson(reply.result));
   }
 }
