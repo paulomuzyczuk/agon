@@ -12,7 +12,7 @@
 #        AGON_CLAUDE_HOST_BIND=<the Docker bridge gateway address, e.g. 172.18.0.1>
 #        AGON_CLAUDE_HOST_PORT=8787
 #      and put the same secret in the app's .env.local as AGON_CLAUDE_HOST_SECRET,
-#      with AGON_CLAUDE_HOST_URL=http://host.docker.internal:8787.
+#      with AGON_CLAUDE_HOST_URL=http://<bridge-gateway>:8787.
 #      Find the gateway: docker network inspect <project>_default \
 #        --format '{{(index .IPAM.Config 0).Gateway}}'
 #   2. deploy/user/install.sh agon-claude-host
