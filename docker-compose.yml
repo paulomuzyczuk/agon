@@ -92,6 +92,10 @@ services:
         condition: service_healthy
     env_file:
       - .env.local
+    # The Claude host service (MZY-668) runs on the host, not in a container;
+    # this name resolves to the host's address on the compose network.
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     environment:
       DATABASE_URL: postgresql://agon:agon@db:5432/agon
       AGON_WEB_BIND_HOST: '0.0.0.0'

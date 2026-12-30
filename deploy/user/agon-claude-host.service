@@ -1,0 +1,45 @@
+# Agon's Claude host service (MZY-668) as a USER unit: `claude -p` for the Coach,
+# on YOUR Claude subscription, outside the app container. The subscription login
+# stays under your home directory here; the app only holds a shared secret.
+#
+# For your own login and your own Agon instance ONLY. Do not use it to serve other
+# people from your subscription (docs/self-hosting/coach.md, "Claude models").
+#
+# Not part of the default install.sh set: it needs a secret and a bind address first.
+#   1. umask 077; mkdir -p ~/.config/agon
+#      Write ~/.config/agon/claude-host.env (mode 600) with:
+#        AGON_CLAUDE_HOST_SECRET=<openssl rand -hex 32>
+#        AGON_CLAUDE_HOST_BIND=<the Docker bridge gateway address, e.g. 172.18.0.1>
+#        AGON_CLAUDE_HOST_PORT=8787
+#      and put the same secret in the app's .env.local as AGON_CLAUDE_HOST_SECRET,
+#      with AGON_CLAUDE_HOST_URL=http://host.docker.internal:8787.
+#      Find the gateway: docker network inspect <project>_default \
+#        --format '{{(index .IPAM.Config 0).Gateway}}'
+#   2. deploy/user/install.sh agon-claude-host
+#   3. systemctl --user enable --now agon-claude-host.service
+#      journalctl --user -u agon-claude-host -n 40
+#      loginctl enable-linger "$USER"      # keep it running while logged out
+#
+# No EnvironmentFile for .env.local on purpose: this process must not see the
+# database password or any app token. The environment it hands the `claude` child
+# is a further allow-list (services/claudeHost/lockdown.ts); ANTHROPIC_* never reaches it.
+
+[Unit]
+Description=Agon Claude host service (claude -p on your own subscription, for the Coach)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/agon
+EnvironmentFile=%h/.config/agon/claude-host.env
+# systemd does not use your login shell's PATH; claude and pnpm must be on it.
+Environment=PATH=%h/.local/share/pnpm:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env pnpm claude-host
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+MemoryMax=1G
+
+[Install]
+WantedBy=default.target
