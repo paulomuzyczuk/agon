@@ -67,6 +67,23 @@ export function surnames(list: string): string | null {
     : `${names.slice(0, -1).join(', ')} & ${names.at(-1)}`;
 }
 
+/** Authors and year of a book page: its title byline first, then the Editors/Authors and Publisher lines. */
+function bookByline(
+  md: string,
+  frontTitle: string | null,
+): { authors: string | null; year: number | null } {
+  const byline = frontTitle?.match(TRAILING_BYLINE);
+  if (byline) return { authors: surnames(byline[1]!), year: Number(byline[2]) };
+  const people = md.match(/^\*\*(?:Editors|Authors|Author):\*\*\s*(.+)$/m)?.[1];
+  const published = md.match(
+    /^\*\*Publisher:\*\*[^\n]*?\b((?:19|20)\d{2})\b/m,
+  )?.[1];
+  return {
+    authors: people ? surnames(clean(people)) : null,
+    year: published ? Number(published) : null,
+  };
+}
+
 /** Read a book's metadata page (wiki/entities/books/*.md); null when it names no PDF. */
 export function parseBookPage(md: string): BookInfo | null {
   const pdf = md.match(
@@ -76,27 +93,15 @@ export function parseBookPage(md: string): BookInfo | null {
   const front = md.match(/^title:\s*(.+)$/m)?.[1];
   const full = md.match(/^\*\*Full title:\*\*\s*(.+)$/m)?.[1];
   const frontTitle = front ? clean(front) : null;
-  const byline = frontTitle?.match(TRAILING_BYLINE);
   const rawTitle = clean(
     full ?? frontTitle?.replace(TRAILING_BYLINE, '') ?? '',
   );
   if (!rawTitle) return null;
-  const edition = rawTitle.match(EDITION)?.[1]?.toLowerCase() ?? null;
-  const people = md.match(/^\*\*(?:Editors|Authors|Author):\*\*\s*(.+)$/m)?.[1];
-  const published = md.match(
-    /^\*\*Publisher:\*\*[^\n]*?\b((?:19|20)\d{2})\b/m,
-  )?.[1];
   return {
     work: workKey(pdf),
     title: rawTitle.replace(EDITION, '').trim(),
-    edition,
-    // The page's own byline wins; the Editors/Authors and Publisher lines fill what it lacks.
-    authors: byline
-      ? surnames(byline[1]!)
-      : people
-        ? surnames(clean(people))
-        : null,
-    year: byline ? Number(byline[2]) : published ? Number(published) : null,
+    edition: rawTitle.match(EDITION)?.[1]?.toLowerCase() ?? null,
+    ...bookByline(md, frontTitle),
   };
 }
 
