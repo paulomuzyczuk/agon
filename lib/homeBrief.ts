@@ -1,3 +1,4 @@
+import type { HomeHintNote, KneeNote } from './homeLift';
 import type { HomeRace } from './homeRace';
 import type { Readiness } from './readiness';
 
@@ -56,6 +57,10 @@ export interface HomeBrief {
   readiness: Readiness;
   week: WeekDistance | null;
   lastActivity: LastActivity | null;
+  /** Progress hint for the lift planned today, or null. */
+  hint: HomeHintNote | null;
+  /** The knee note, or null with no injury and no recent check. */
+  knee: KneeNote | null;
   /** The next A-race (MZY-670): countdown, phase and the race-week rules; null when none is ahead. */
   race: HomeRace | null;
 }
@@ -103,10 +108,14 @@ export function dateLine(dateISO: string): string {
 }
 
 /** "Lift C — pull / posterior chain" becomes "Lift C"; a missing description falls back to the kind. */
-export function sessionTitle(s: Pick<PlannedToday, 'kind' | 'description'>): string {
+export function sessionTitle(
+  s: Pick<PlannedToday, 'kind' | 'description'>,
+): string {
   const head = s.description?.split(' — ')[0]?.trim();
   if (head) return head;
-  return s.kind === 'bike' ? 'Ride' : s.kind.charAt(0).toUpperCase() + s.kind.slice(1);
+  return s.kind === 'bike'
+    ? 'Ride'
+    : s.kind.charAt(0).toUpperCase() + s.kind.slice(1);
 }
 
 const isRest = (s: PlannedToday) => s.kind === 'rest';
@@ -127,7 +136,9 @@ export function buildVerdict(
   const parts: VerdictPart[] = [];
   if (sessions.length === 0) {
     parts.push({
-      text: planned.some(isRest) ? 'Rest day. The plan says rest.' : 'Nothing is planned today.',
+      text: planned.some(isRest)
+        ? 'Rest day. The plan says rest.'
+        : 'Nothing is planned today.',
     });
   } else if (open.length === 0) {
     parts.push(
@@ -143,7 +154,12 @@ export function buildVerdict(
         : 'today';
     parts.push({ text: joinTitles(open.map(sessionTitle)), accent: true });
     // Several sessions: a clock time belongs to one of them, so say only the part of the day.
-    const phrase = open.length > 1 && first.startTime ? (hour >= 15 ? 'tonight' : 'today') : when;
+    const phrase =
+      open.length > 1 && first.startTime
+        ? hour >= 15
+          ? 'tonight'
+          : 'today'
+        : when;
     parts.push({ text: ` ${phrase}.` });
   }
   if (illness) {
@@ -169,7 +185,11 @@ const DAY_MS = 86_400_000;
 export function buildReminders(brief: HomeBrief): Reminder[] {
   const out: Reminder[] = [];
   if (!brief.sleep) {
-    out.push({ key: 'sleep', label: 'No sleep data for last night', href: '/wellness#log-sleep' });
+    out.push({
+      key: 'sleep',
+      label: 'No sleep data for last night',
+      href: '/wellness#log-sleep',
+    });
   }
   const age = brief.lastWeightDate
     ? Math.round(
@@ -181,7 +201,8 @@ export function buildReminders(brief: HomeBrief): Reminder[] {
   if (age === null || age > WEIGHT_STALE_DAYS) {
     out.push({
       key: 'weight',
-      label: age === null ? 'No weight logged yet' : `No weight for ${age} days`,
+      label:
+        age === null ? 'No weight logged yet' : `No weight for ${age} days`,
       href: '/body-comp',
     });
   }
@@ -189,7 +210,10 @@ export function buildReminders(brief: HomeBrief): Reminder[] {
 }
 
 /** Monday and Sunday (YYYY-MM-DD) of the week a date falls in. */
-export function weekBounds(dateISO: string): { monday: string; sunday: string } {
+export function weekBounds(dateISO: string): {
+  monday: string;
+  sunday: string;
+} {
   const d = new Date(`${dateISO}T12:00:00Z`);
   const sinceMonday = (d.getUTCDay() + 6) % 7;
   const at = (offset: number) => {
@@ -201,15 +225,27 @@ export function weekBounds(dateISO: string): { monday: string; sunday: string } 
 }
 
 /** "Sunday 27 December" to "Sunday" for a note's second line. */
-export const weekdayName = (dateISO: string): string => dateLine(dateISO).split(' ')[0]!;
+export const weekdayName = (dateISO: string): string =>
+  dateLine(dateISO).split(' ')[0]!;
 
 /** The weekly note's two lines: "42 of 65 km this week" and what is left. */
-export function weekNote(w: WeekDistance, today: string): { title: string; text: string } {
+export function weekNote(
+  w: WeekDistance,
+  today: string,
+): { title: string; text: string } {
   const title = `${fmtKm(w.doneKm)} of ${fmtKm(w.plannedKm)} km this week`;
   const left = Math.max(w.plannedKm - w.doneKm, 0);
-  if (w.plannedKm === 0) return { title: `${fmtKm(w.doneKm)} km this week`, text: 'No runs planned this week.' };
-  if (left === 0) return { title, text: 'The week\'s distance is done.' };
-  const when = w.next ? (w.next.date === today ? 'today' : weekdayName(w.next.date)) : null;
+  if (w.plannedKm === 0)
+    return {
+      title: `${fmtKm(w.doneKm)} km this week`,
+      text: 'No runs planned this week.',
+    };
+  if (left === 0) return { title, text: "The week's distance is done." };
+  const when = w.next
+    ? w.next.date === today
+      ? 'today'
+      : weekdayName(w.next.date)
+    : null;
   return {
     title,
     text: w.next
@@ -218,10 +254,14 @@ export function weekNote(w: WeekDistance, today: string): { title: string; text:
   };
 }
 
-const fmtKm = (km: number): string => (Number.isInteger(km) ? String(km) : km.toFixed(1));
+const fmtKm = (km: number): string =>
+  Number.isInteger(km) ? String(km) : km.toFixed(1);
 
 /** "Run, 8.2 km in 49 min" for the last-activity note. */
 export function lastActivityText(a: LastActivity): string {
-  const parts = [a.distanceKm != null ? `${fmtKm(a.distanceKm)} km` : null, a.durationMin != null ? `${a.durationMin} min` : null].filter(Boolean);
+  const parts = [
+    a.distanceKm != null ? `${fmtKm(a.distanceKm)} km` : null,
+    a.durationMin != null ? `${a.durationMin} min` : null,
+  ].filter(Boolean);
   return `${a.title}${parts.length ? `, ${parts.join(' in ')}` : ''}`;
 }
