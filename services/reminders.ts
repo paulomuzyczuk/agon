@@ -4,6 +4,7 @@ import { getHomeBrief } from './homeBrief';
 import {
   dueOccurrences,
   reminderText,
+  sleepLoggedFor,
   type Channel,
   type ReminderRule,
   type SkipRule,
@@ -58,7 +59,8 @@ export async function skipReason(
   localDate: string,
 ): Promise<string | null> {
   if (skip === 'sleep_logged') {
-    return (await getHomeBrief(localDate)).sleep
+    const night = (await getHomeBrief(localDate)).sleep;
+    return sleepLoggedFor(night?.date, localDate)
       ? 'sleep is already logged'
       : null;
   }

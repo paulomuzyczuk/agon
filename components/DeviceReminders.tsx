@@ -8,6 +8,7 @@ import {
 } from '@/lib/deviceNotifications';
 import { isNativeApp } from '@/lib/platform';
 import { planDeviceNotifications, type PlanFacts } from '@/lib/reminderPlan';
+import { sleepLoggedFor } from '@/lib/reminders';
 import { rulesView } from '@/lib/reminderView';
 import { useReplica } from '@/lib/sync/useReplica';
 import { todayISO } from './generalHealthForm';
@@ -23,11 +24,11 @@ async function factsForToday(): Promise<PlanFacts> {
     const res = await fetch(`/api/home?date=${todayISO()}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const brief = (await res.json()) as {
-      sleep: unknown;
+      sleep: { date: string } | null;
       lastWeightDate: string | null;
     };
     return {
-      sleepLoggedToday: brief.sleep != null,
+      sleepLoggedToday: sleepLoggedFor(brief.sleep?.date, todayISO()),
       weightLoggedToday: brief.lastWeightDate === todayISO(),
     };
   } catch {

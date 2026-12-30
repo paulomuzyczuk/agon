@@ -5,6 +5,7 @@ import {
   firesOn,
   localDateOf,
   reminderText,
+  sleepLoggedFor,
   weekdayOf,
   zonedInstant,
   type ReminderRule,
@@ -198,5 +199,14 @@ describe('checkReminder', () => {
     expect(checkReminder({ ...ok, mode: 'once', onceDate: '' })).toContain(
       'got ""',
     );
+  });
+});
+
+describe('sleepLoggedFor (MZY-649)', () => {
+  it("counts only a night dated the reminder's own local day", () => {
+    expect(sleepLoggedFor('2031-03-10', '2031-03-10')).toBe(true);
+    expect(sleepLoggedFor('2031-03-09', '2031-03-10')).toBe(false);
+    expect(sleepLoggedFor(null, '2031-03-10')).toBe(false);
+    expect(sleepLoggedFor(undefined, '2031-03-10')).toBe(false);
   });
 });

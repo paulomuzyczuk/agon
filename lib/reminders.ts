@@ -210,3 +210,14 @@ export function checkReminder(d: ReminderDraft): string | null {
   }
   return null;
 }
+
+/**
+ * "Last night's sleep is logged" (the sleep reminder's skip rule, on the server and
+ * on the phone): a night counts only when it ends on the local date the reminder is
+ * for. Sleep rows are dated by the day you wake, so yesterday's night is the one
+ * BEFORE last night and must not silence today's 09:00 prompt (MZY-649).
+ */
+export const sleepLoggedFor = (
+  newestNightDate: string | null | undefined,
+  localDate: string,
+): boolean => newestNightDate === localDate;

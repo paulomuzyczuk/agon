@@ -207,6 +207,22 @@ describe('runDueReminders', () => {
       ).sent,
     ).toBe(1);
   });
+  it('sends when only the night before last night is logged (it is dated yesterday)', async () => {
+    await addRule({ title: 'zz-prevnight', skip: 'sleep_logged' });
+    await query(
+      `INSERT INTO public.sleep_sessions (date, source, external_id, minutes_asleep, is_main_sleep) VALUES ('2031-03-09','manual','zz-rem-prev',420,true)`,
+    );
+    const s = sender();
+    expect(
+      (
+        await runDueReminders({
+          now: () => NOON('2031-03-10T08:00:10Z'),
+          tz: TZ,
+          send: s.send,
+        })
+      ).sent,
+    ).toBe(1);
+  });
   it('a failing send is recorded as failed with its reason and does not stop the others', async () => {
     await addRule({ title: 'zz-a' });
     await addRule({ title: 'zz-b' });
