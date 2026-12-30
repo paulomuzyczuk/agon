@@ -13,7 +13,13 @@ import {
   type IllnessSummary,
 } from '@/lib/illness';
 import { ActiveIllnessNotes } from './ActiveIllnessNote';
-import { LastActivityNote, RaceNote, WeekNote } from './HomeNotes';
+import {
+  HintNote,
+  KneeNoteCard,
+  LastActivityNote,
+  RaceNote,
+  WeekNote,
+} from './HomeNotes';
 import { ReadinessCard } from './ReadinessCard';
 
 // The home page of approach D (MZY-615, Figma "Agon · App", Home): the date,
@@ -160,7 +166,12 @@ export function HomeBriefView({
   children?: React.ReactNode;
 }) {
   const today = brief?.date ?? '';
-  const sessions = brief?.planned.filter((s) => s.kind !== 'rest') ?? [];
+  // The hint note already carries tonight's lift and its chip, so that lift
+  // gets no separate session note (the Figma frame has none).
+  const sessions =
+    brief?.planned.filter(
+      (s) => s.kind !== 'rest' && !(brief.hint && s.kind === 'lift'),
+    ) ?? [];
   return (
     <>
       <Heading brief={brief} illnesses={illnesses} hour={hour} />
@@ -173,7 +184,9 @@ export function HomeBriefView({
         {sessions.map((s, n) => (
           <SessionNote key={n} s={s} />
         ))}
+        {brief?.hint && <HintNote hint={brief.hint} />}
         {brief?.week && <WeekNote week={brief.week} today={today} />}
+        {brief?.knee && <KneeNoteCard knee={brief.knee} />}
         <ActiveIllnessNotes illnesses={illnesses} today={today} />
         {brief?.lastActivity && (
           <LastActivityNote activity={brief.lastActivity} />

@@ -158,6 +158,15 @@ prints its own).
   baselines for sleep, HRV and resting HR plus training form (TSB), weighted and
   mapped to 0-100; fewer than two inputs gives no score. The card says so and shows
   its inputs. It is replaced when MZY-636 has a sourced formula (MZY-651).
+  Two lift notes follow the Figma frame (`lib/homeLift.ts`, `services/homeLift.ts`):
+  a **progress hint** for the lift planned today (the double progression of
+  `lib/lifting/progression.ts` over the last two sessions of each prescribed rep
+  exercise; the exercise worth a note is the one that earns more weight, else the
+  first; it replaces that lift's session note) and a **knee note** (the last 3
+  `lifting_sessions.knee_check` values within 30 days, or an active/improving
+  `injuries` row with "knee" in the body part; with the home-physio schedule and a
+  "Log physio" chip until the routine ends). Both read the server copy of the
+  synced lifting tables and never write.
 - **`medical_visits`** — doctor/dentist/specialist appointments: provider,
   reason, findings, optional `follow_up_date`. `visit_type` is open text (a
   dental checkup is just a visit_type, not a separate table).

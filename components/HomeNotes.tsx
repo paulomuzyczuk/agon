@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { HomeHintNote, KneeNote } from '@/lib/homeLift';
 import { raceNote, type HomeRace } from '@/lib/homeRace';
 import {
   dateLine,
@@ -78,6 +79,43 @@ export function RaceNote({ race }: { race: HomeRace }) {
       <Link href="/run-compliance" className="note-chip">
         Open the plan →
       </Link>
+    </div>
+  );
+}
+
+/** Progress hint for tonight's lift (Figma: orange dot, chip into the lift). */
+export function HintNote({ hint }: { hint: HomeHintNote }) {
+  return (
+    <div className="note-card" data-testid="hint-note">
+      <p className="note-title">
+        <span className="note-dot" aria-hidden />
+        {hint.title}
+      </p>
+      <p className="note-text">{hint.text}</p>
+      <Link href={`/lift/${hint.routine}`} className="note-chip">
+        Open Lift {hint.routine} →
+      </Link>
+    </div>
+  );
+}
+
+/** Knee check of the last lifts and the home-physio schedule. */
+export function KneeNoteCard({ knee }: { knee: KneeNote }) {
+  return (
+    <div className="note-card" data-testid="knee-note">
+      <p className="note-title">
+        <span
+          className={`note-dot${knee.attention ? '' : ' ok'}`}
+          aria-hidden
+        />
+        {knee.title}
+      </p>
+      <p className="note-text">{knee.text}</p>
+      {knee.physioChip && (
+        <Link href="/lift/physio" className="note-chip">
+          Log physio →
+        </Link>
+      )}
     </div>
   );
 }

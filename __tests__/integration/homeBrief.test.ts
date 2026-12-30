@@ -10,7 +10,16 @@ import { buildReminders } from '@/lib/homeBrief';
 
 const DAY = '2031-06-02';
 
+const cleanupLift = async () => {
+  await query(
+    `DELETE FROM public.lifting_sessions WHERE notes LIKE 'zz-home%'`,
+  ); // cascades
+  await query(`DELETE FROM public.lift_routines WHERE code IN ('Z', 'ZP')`); // cascades
+  await query(`DELETE FROM public.injuries WHERE description LIKE 'zz-home%'`);
+};
+
 const cleanup = async () => {
+  await cleanupLift();
   await query(
     `DELETE FROM public.planned_sessions WHERE plan_key LIKE 'zz-home%'`,
   );
@@ -87,6 +96,114 @@ describe('getHomeBrief', () => {
   });
   it('a day with no plan at all returns an empty list', async () => {
     expect((await getHomeBrief('2031-07-15')).planned).toEqual([]);
+  });
+});
+
+async function seedLift() {
+  const r = await query<{ id: string }>(
+    `INSERT INTO public.lift_routines (code, name, kind, weekdays) VALUES ('Z', 'zz-home', 'lift', '{1}') RETURNING id`,
+  );
+  await query(
+    `INSERT INTO public.lift_routine_exercises (routine_id, position, exercise, sets, rep_min, rep_max, increment_kg)
+     VALUES ($1, 1, 'Zz-home raise', 3, 8, 12, 1), ($1, 2, 'Zz-home plank', 2, NULL, NULL, NULL)`,
+    [r.rows[0]!.id],
+  );
+  await query(
+    `INSERT INTO public.lift_routines (code, name, kind, weekdays, ends_on)
+     VALUES ('ZP', 'zz-home physio', 'physio', '{1,3,5}', '2031-12-31')`,
+  );
+  // An older session (ignored) and a newer one (the hint comes from it).
+  for (const [date, reps, knee] of [
+    ['2031-05-10', [8, 8, 8], 'pain'],
+    ['2031-05-20', [12, 11, 10], 'fine'],
+    ['2031-05-27', [12, 12, 12], 'fine'],
+  ] as const) {
+    const s = await query<{ id: string }>(
+      `INSERT INTO public.lifting_sessions (date, session_type, source, notes, knee_check)
+       VALUES ($1, 'Z', 'manual', 'zz-home', $2) RETURNING id`,
+      [date, knee],
+    );
+    const e = await query<{ id: string }>(
+      `INSERT INTO public.lifting_exercises (session_id, exercise, exercise_order) VALUES ($1, 'Zz-home raise', 0) RETURNING id`,
+      [s.rows[0]!.id],
+    );
+    for (const [i, n] of reps.entries())
+      await query(
+        `INSERT INTO public.lifting_sets (exercise_id, set_number, reps, weight_kg, rpe) VALUES ($1, $2, $3, 8, 8)`,
+        [e.rows[0]!.id, i + 1, n],
+      );
+  }
+}
+
+describe('home lift notes', () => {
+  beforeAll(async () => {
+    await query(
+      `INSERT INTO public.planned_sessions (date, session_kind, description, target_session_type, status, plan_key)
+       VALUES ('2031-06-03','lift','Lift Z — zz-home','gymZ','synced','zz-home-lift')`,
+    );
+    await seedLift();
+  });
+  it("gives the progress hint of tonight's lift from the last two sessions", async () => {
+    const brief = await getHomeBrief('2031-06-03');
+    expect(brief.hint).toEqual({
+      routine: 'Z',
+      title: 'Progress hint: zz-home raise 9 kg × 8',
+      text: 'Last time 12, 12, 12 at 8 kg. Every set reached 12. Add weight and start the range again.',
+    });
+  });
+  it('has no hint on a day without a planned lift, or once the lift is done', async () => {
+    expect((await getHomeBrief('2031-06-04')).hint).toBeNull();
+    await query(
+      `UPDATE public.planned_sessions SET status = 'completed' WHERE plan_key = 'zz-home-lift'`,
+    );
+    expect((await getHomeBrief('2031-06-03')).hint).toBeNull();
+    await query(
+      `UPDATE public.planned_sessions SET status = 'synced' WHERE plan_key = 'zz-home-lift'`,
+    );
+  });
+  it('ignores sessions that are deleted or on or after the day', async () => {
+    await query(
+      `UPDATE public.lifting_sessions SET deleted_at = now() WHERE date = '2031-05-27' AND notes = 'zz-home'`,
+    );
+    expect((await getHomeBrief('2031-06-03')).hint?.text).toMatch(
+      /^Last time 12, 11, 10 at 8 kg\. Aim for 11/,
+    );
+    await query(
+      `UPDATE public.lifting_sessions SET deleted_at = NULL WHERE notes = 'zz-home'`,
+    );
+    expect((await getHomeBrief('2031-05-27')).hint).toBeNull(); // no plan that day
+  });
+  it('reports the knee over the last lifts and the physio schedule', async () => {
+    expect((await getHomeBrief('2031-06-01')).knee).toEqual({
+      title: 'Knee: fine at the last lift, pain before',
+      text: 'Home physio is on for Monday.',
+      attention: false,
+      physioChip: true,
+    });
+  });
+  it('has no knee note without a recent check or an active injury, and shows one with an injury', async () => {
+    expect((await getHomeBrief('2031-09-01')).knee).toBeNull(); // checks are over 30 days old
+    await query(
+      `INSERT INTO public.injuries (onset_date, body_part, description, status)
+       VALUES ('2031-08-01', 'Left knee', 'zz-home', 'improving')`,
+    );
+    expect((await getHomeBrief('2031-09-01')).knee).toMatchObject({
+      title: 'Knee: no check logged yet',
+    });
+    await query(
+      `UPDATE public.injuries SET status = 'resolved' WHERE description = 'zz-home'`,
+    );
+    expect((await getHomeBrief('2031-09-01')).knee).toBeNull();
+  });
+  it('drops the physio chip once physio is logged that day', async () => {
+    await query(
+      `INSERT INTO public.lifting_sessions (date, session_type, source, notes)
+       VALUES ('2031-06-02', 'physio', 'manual', 'zz-home')`,
+    );
+    expect((await getHomeBrief('2031-06-02')).knee).toMatchObject({
+      text: 'Home physio done today.',
+      physioChip: false,
+    });
   });
 });
 

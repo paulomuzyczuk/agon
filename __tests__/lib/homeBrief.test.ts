@@ -118,6 +118,8 @@ describe('buildReminders', () => {
     readiness: NO_READINESS,
     week: null,
     lastActivity: null,
+    hint: null,
+    knee: null,
     race: null,
   };
   it('lists nothing when the data is there', () => {

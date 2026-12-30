@@ -1,3 +1,4 @@
+import type { HomeHintNote, KneeNote } from './homeLift';
 import type { HomeRace } from './homeRace';
 import type { Readiness } from './readiness';
 
@@ -56,6 +57,10 @@ export interface HomeBrief {
   readiness: Readiness;
   week: WeekDistance | null;
   lastActivity: LastActivity | null;
+  /** Progress hint for the lift planned today, or null. */
+  hint: HomeHintNote | null;
+  /** The knee note, or null with no injury and no recent check. */
+  knee: KneeNote | null;
   /** The next A-race (MZY-670): countdown, phase and the race-week rules; null when none is ahead. */
   race: HomeRace | null;
 }

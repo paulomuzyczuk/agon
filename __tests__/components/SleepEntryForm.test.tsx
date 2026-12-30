@@ -34,6 +34,8 @@ describe('home sleep card', () => {
     readiness: NO_READINESS,
     week: null,
     lastActivity: null,
+    hint: null,
+    knee: null,
     race: null,
   };
   const render = (b: HomeBrief) =>

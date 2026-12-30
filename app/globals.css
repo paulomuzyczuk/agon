@@ -1244,16 +1244,17 @@ a {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  padding: 0.7rem 1rem 0.8rem;
-  margin-top: 0.75rem;
+  padding: 10px 16px;
+  margin-top: 10px;
 }
 .note-title {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
   margin: 0;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 15px;
+  line-height: 21px;
 }
 .note-dot {
   flex: none;
@@ -1263,8 +1264,9 @@ a {
   background: var(--accent-hi);
 }
 .note-text {
-  margin: 0.3rem 0 0.55rem;
-  font-size: 0.82rem;
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--muted);
 }
 .note-chip {
@@ -1273,8 +1275,9 @@ a {
   background: rgba(198, 113, 57, 0.16);
   color: var(--accent-hi);
   border-radius: 999px;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.78rem;
+  padding: 5px 12px;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
 }
 
@@ -1345,17 +1348,18 @@ a {
 
 /* Home page, approach D (MZY-615): date, one-sentence verdict, reminders, notes. */
 .home-date {
-  margin: 0.25rem 0 0.6rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  margin: 0.25rem 0 10px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--accent-hi);
 }
 .home-verdict {
-  margin: 0 0 1rem;
-  font-size: 2.1rem;
-  line-height: 1.12;
+  margin: 0 0 10px;
+  font-size: 34px;
+  line-height: 40px;
 }
 .home-verdict .accent {
   color: var(--accent-hi);
@@ -1364,7 +1368,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 10px;
 }
 .home-reminder {
   display: inline-flex;
@@ -1435,14 +1439,15 @@ a {
 
 /* Readiness ring + sleep (MZY-615, the Figma home's top card). */
 .ready-card {
-  margin-top: 0.5rem;
-  margin-bottom: 0.75rem;
-  padding: 1.1rem 1.1rem 0.9rem;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding: 18px;
+  border-radius: 32px; /* Figma radius/card-lg */
 }
 .ready-row {
   display: flex;
   align-items: center;
-  gap: 1.1rem;
+  gap: 18px;
 }
 .ready-ring {
   position: relative;

@@ -2,6 +2,7 @@ import { query } from './db';
 import type { HomeBrief, SleepNight } from '../lib/homeBrief';
 import { getReadiness } from './homeReadiness';
 import { getLastActivity, getWeekDistance } from './homeWeek';
+import { getHintNote, getKneeNote } from './homeLift';
 import { nextGoalRace } from './goalRaces';
 import { logger } from './logger';
 import { buildHomeRace } from '../lib/homeRace';
@@ -57,6 +58,7 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
     readiness,
     week,
     lastActivity,
+    knee,
     nextRace,
   ] = await Promise.all([
     query<{
@@ -108,6 +110,7 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
     getReadiness(date),
     getWeekDistance(date),
     getLastActivity(date),
+    getKneeNote(date),
     // A failed race read must not blank the whole Home: no countdown, everything else stays.
     nextGoalRace(date, ['A']).catch((err) => {
       logger.warn('home: next race unavailable', {
@@ -116,15 +119,17 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
       return null;
     }),
   ]);
+  const plannedToday = planned.rows.map((r) => ({
+    kind: r.session_kind,
+    description: r.description,
+    startTime: r.start,
+    status: r.status,
+  }));
+  const hint = await getHintNote(date, plannedToday);
   const night = sleep.rows[0];
   return {
     date,
-    planned: planned.rows.map((r) => ({
-      kind: r.session_kind,
-      description: r.description,
-      startTime: r.start,
-      status: r.status,
-    })),
+    planned: plannedToday,
     sleep: night
       ? toSleepNight(night, Number(naps.rows[0]?.minutes ?? 0))
       : null,
@@ -132,6 +137,8 @@ export async function getHomeBrief(date: string): Promise<HomeBrief> {
     readiness,
     week,
     lastActivity,
+    hint,
+    knee,
     race: nextRace ? buildHomeRace(date, nextRace) : null,
   };
 }
