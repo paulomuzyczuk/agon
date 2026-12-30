@@ -83,6 +83,27 @@ describe('Claude host server', () => {
     expect((await s!.call('/other')).status).toBe(404);
   });
 
+  it('returns the token counts and strips anything else the runner added (MZY-764)', async () => {
+    const usage = {
+      inputTokens: 1,
+      outputTokens: 2,
+      cacheReadTokens: 3,
+      cacheCreationTokens: 4,
+    };
+    s = await start(
+      async () =>
+        ({
+          ok: true,
+          result: 'PONG',
+          usage,
+          total_cost_usd: 0.42,
+          note: 'zz',
+        }) as never,
+    );
+    const body = await (await s.call('/v1/complete', post(good))).json();
+    expect(body).toEqual({ ok: true, result: 'PONG', usage });
+  });
+
   it('rejects anything outside the strict schema before any process starts', async () => {
     const complete = jest.fn(async (): Promise<CompleteReply> => ({
       ok: true,

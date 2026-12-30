@@ -142,3 +142,34 @@ describe('OllamaCompletionClient', () => {
     ).rejects.toThrow(/after 5s/);
   });
 });
+
+describe('OllamaCompletionClient usage (MZY-764)', () => {
+  const run = async (body: Record<string, unknown>) => {
+    global.fetch = mockFetch(200, {
+      message: {
+        role: 'assistant',
+        content: '{"distanceKm": 1, "effort": "e"}',
+      },
+      ...body,
+    }) as unknown as typeof fetch;
+    const seen: unknown[] = [];
+    await new OllamaCompletionClient({
+      provider: 'ollama',
+      model: 'zz-local',
+    }).complete({ prompt, input: 'x', schema, onUsage: (u) => seen.push(u) });
+    return seen;
+  };
+  it('reports prompt and generated token counts when Ollama gives them', async () => {
+    expect(await run({ prompt_eval_count: 321, eval_count: 45 })).toEqual([
+      {
+        inputTokens: 321,
+        outputTokens: 45,
+        cacheReadTokens: 0,
+        cacheCreationTokens: 0,
+      },
+    ]);
+  });
+  it('reports nothing when it does not', async () => {
+    expect(await run({})).toEqual([]);
+  });
+});

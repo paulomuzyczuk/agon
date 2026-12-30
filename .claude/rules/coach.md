@@ -18,6 +18,9 @@ paths:
   - 'lib/coachRace.ts'
   - 'services/claudeHost/**'
   - 'services/llm/adapters/claudeCliCompletion.ts'
+  - 'services/coachUsage.ts'
+  - 'lib/coachUsage.ts'
+  - 'migrations/20261231090000_coach_usage.sql'
   - 'scripts/claude-host.ts'
   - 'deploy/user/agon-claude-host.service'
 ---
@@ -41,6 +44,15 @@ claude.ai` and the service re-checks at send time. The usage limit is surfaced, 
   retried or rerouted; the CLI cost estimate never leaves the service. The metered
   `anthropic` provider is not a Coach provider (`KNOWN_PROVIDERS`). Single owner, single
   login: nothing may serve other people from this login.
+- **Token usage is logged, never shown in Agon (MZY-764).** The host service returns the CLI's
+  token counts as `usage` (four non-negative integers, strict schema: `tokenUsageSchema` in
+  `services/claudeHost/protocol.ts`) and re-parses every reply through the wire schema, so
+  nothing else leaves it; the cost field stays dropped. `services/coachUsage.ts` writes one
+  numbers-only row per model call to `coach_usage` (model id, remote flag, outcome, counts,
+  duration; NULL = not reported, never 0). Never put question, excerpt or answer text, or a
+  money figure, in that table or in the reply. Agon has no view of it: a separate app (seshat)
+  will read it. A failed usage write is logged, not fatal. Tests: `__tests__/claudeHost/`,
+  `__tests__/integration/coach.test.ts` ("token usage log").
 - **One model per answer, named by the client.** `askLeonidas` calls exactly the
   model in the request. No catch-and-retry on another model, no server-side pick,
   no scheduled caller. Remote = any provider except `ollama` (`lib/coachModels.ts`).

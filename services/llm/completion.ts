@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { PromptTemplate } from './prompts/types';
+import type { TokenUsage } from '@/services/claudeHost/protocol';
 import { AnthropicCompletionClient } from './adapters/anthropicCompletion';
 import { ClaudeCliCompletionClient } from './adapters/claudeCliCompletion';
 import { OllamaCompletionClient } from './adapters/ollamaCompletion';
@@ -12,6 +13,9 @@ import { OllamaCompletionClient } from './adapters/ollamaCompletion';
 // change the shape we accept. Swapping is: set env + (if new provider) add one
 // adapter file behind this interface. Never a refactor.
 
+/** Token counts of one call (MZY-764); the wire type of the Claude host service. Numbers only. */
+export type { TokenUsage };
+
 export interface StructuredCompletionRequest<
   S extends z.ZodTypeAny = z.ZodTypeAny,
 > {
@@ -21,6 +25,12 @@ export interface StructuredCompletionRequest<
   input: string;
   /** OUR schema; the returned value is `schema.parse`d before it reaches you. */
   schema: S;
+  /**
+   * Called with the token counts the provider reported, as soon as they are known and
+   * BEFORE the answer is validated: a reply our schema rejects still used tokens. Never
+   * called when the provider reports none. Numbers only (MZY-764).
+   */
+  onUsage?: (usage: TokenUsage) => void;
 }
 
 export interface LlmCompletionClient {

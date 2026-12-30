@@ -25,11 +25,34 @@ export const completeRequestSchema = z
 export type CompleteRequest = z.infer<typeof completeRequestSchema>;
 
 /**
- * What the service returns. `result` is the model's text. The CLI's cost field is
- * an estimate and is dropped here on purpose: nothing downstream may show it as spend.
+ * Token counts of one completion (MZY-764): numbers only, nothing else about the call.
+ * The CLI's cost field is NOT here on purpose (see below). The ceiling rejects an absurd
+ * value rather than storing it; no real answer comes near it.
+ */
+export const TOKEN_CEILING = 1_000_000_000;
+const tokenCount = z.number().int().min(0).max(TOKEN_CEILING);
+export const tokenUsageSchema = z
+  .object({
+    inputTokens: tokenCount,
+    outputTokens: tokenCount,
+    cacheReadTokens: tokenCount,
+    cacheCreationTokens: tokenCount,
+  })
+  .strict();
+export type TokenUsage = z.infer<typeof tokenUsageSchema>;
+
+/**
+ * What the service returns. `result` is the model's text; `usage` is the token counts the
+ * CLI reported, absent when it reported none (an older service never sends it). The CLI's
+ * cost field is an estimate and is dropped here on purpose: nothing downstream may show it
+ * as spend.
  */
 export const completeReplySchema = z.discriminatedUnion('ok', [
-  z.object({ ok: z.literal(true), result: z.string() }),
+  z.object({
+    ok: z.literal(true),
+    result: z.string(),
+    usage: tokenUsageSchema.optional(),
+  }),
   z.object({
     ok: z.literal(false),
     kind: z.enum([

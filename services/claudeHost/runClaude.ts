@@ -5,9 +5,11 @@ import path from 'node:path';
 import { z } from 'zod';
 import {
   isSubscriptionLogin,
+  TOKEN_CEILING,
   type CompleteReply,
   type CompleteRequest,
   type StatusReply,
+  type TokenUsage,
 } from './protocol';
 import { assertLockedDown, buildChildEnv, buildClaudeArgs } from './lockdown';
 
@@ -89,8 +91,38 @@ const envelopeSchema = z
     subtype: z.string().optional(),
     result: z.string().optional(),
     api_error_status: z.number().nullable().optional(),
+    // Parsed field by field in parseCliUsage: a bad usage block must not sink the answer.
+    usage: z.unknown().optional(),
   })
   .passthrough();
+
+const countField = z.number().finite().min(0);
+
+/**
+ * The token counts of the CLI's `usage` block (MZY-764), read defensively: the block may be
+ * absent, partial (a missing field counts as 0) or hold junk (a non-number field counts as 0,
+ * a block with no usable number at all is "not reported"). Only these four numbers are read;
+ * every other key (cost, service tier, per-model detail) is ignored and never leaves the service.
+ */
+export function parseCliUsage(raw: unknown): TokenUsage | undefined {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
+    return undefined;
+  const o = raw as Record<string, unknown>;
+  let seen = false;
+  const read = (key: string): number => {
+    const v = countField.safeParse(o[key]);
+    if (!v.success) return 0;
+    seen = true;
+    return Math.min(Math.floor(v.data), TOKEN_CEILING);
+  };
+  const usage = {
+    inputTokens: read('input_tokens'),
+    outputTokens: read('output_tokens'),
+    cacheReadTokens: read('cache_read_input_tokens'),
+    cacheCreationTokens: read('cache_creation_input_tokens'),
+  };
+  return seen ? usage : undefined;
+}
 
 /** A fresh empty directory per call: no CLAUDE.md, no project memory key, nothing to read or leave behind. */
 async function withEmptyCwd<T>(fn: (cwd: string) => Promise<T>): Promise<T> {
@@ -170,7 +202,10 @@ export function interpretOutput(res: ProcessResult): CompleteReply {
       kind: 'failed',
       message: `claude failed (exit ${res.code}, ${env?.subtype ?? 'no result'})`,
     };
-  return { ok: true, result: env.result };
+  const usage = parseCliUsage(env.usage);
+  return usage
+    ? { ok: true, result: env.result, usage }
+    : { ok: true, result: env.result };
 }
 
 /** One completion. The login is checked again here, at send time, never trusted from an earlier listing. */

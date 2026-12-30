@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import http from 'node:http';
 import {
+  completeReplySchema,
   completeRequestSchema,
   MAX_BODY_BYTES,
   type CompleteReply,
@@ -127,7 +128,9 @@ export function createClaudeHostServer(deps: ClaudeHostDeps): http.Server {
         kind: reply.ok ? null : reply.kind,
         durationMs: Date.now() - started,
       });
-      return send(res, 200, reply);
+      // Re-parsed through the wire schema: whatever the runner returns, only the schema's
+      // fields (text, the four token counts, the failure kind) can leave the service (MZY-764).
+      return send(res, 200, completeReplySchema.parse(reply));
     } finally {
       active--;
     }
