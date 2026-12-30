@@ -183,5 +183,5 @@ GPU) entirely on-box — $0 marginal cost, nothing leaves the tower.
 ### Zero-setup fallback
 
 If you'd rather not run local models: `AGON_TRANSCRIPTION_PROVIDER=openai`
-(+ key) for STT, and `AGON_LLM_PROVIDER=claude-cli` (needs the `claude` CLI +
-subscription) or `anthropic` (+ key) for parsing. All config, no code.
+(+ key) for STT, and `AGON_LLM_PROVIDER=claude-cli` (needs the Claude host
+service, `docs/self-hosting/coach.md`, on your own subscription) or `anthropic` (+ key) for parsing. All config, no code.

@@ -36,6 +36,9 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SRC="$REPO/deploy/user"
 UNIT_DIR="${AGON_SYSTEMD_USER_DIR:-$HOME/.config/systemd/user}"
 ALL_UNITS=(agon-sync agon-freshness agon-backup agon-calendar-reconcile)
+# Installable by name only, never part of the default set: needs a secret first
+# (see the header of the unit). It is a long-running service, not a timer.
+OPT_IN_UNITS=(agon-claude-host)
 
 reload=1
 units=()
@@ -51,7 +54,7 @@ done
 
 for u in "${units[@]}"; do
   if [ ! -f "$SRC/$u.service" ]; then
-    echo "install.sh: no such unit '$u' (have: ${ALL_UNITS[*]})" >&2
+    echo "install.sh: no such unit '$u' (have: ${ALL_UNITS[*]} ${OPT_IN_UNITS[*]})" >&2
     exit 2
   fi
 done
@@ -90,3 +93,4 @@ if [ "$reload" -eq 1 ]; then
   systemctl --user daemon-reload
 fi
 echo "Done. Enable a timer with: systemctl --user enable --now <unit>.timer"
+echo "(agon-claude-host is a service: read its header, then enable --now <unit>.service)"

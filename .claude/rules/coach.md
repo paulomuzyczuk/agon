@@ -15,6 +15,10 @@ paths:
   - 'services/coachDiet.ts'
   - 'migrations/20261228110000_coach_diet_markers.sql'
   - 'lib/coachRace.ts'
+  - 'services/claudeHost/**'
+  - 'services/llm/adapters/claudeCliCompletion.ts'
+  - 'scripts/claude-host.ts'
+  - 'deploy/user/agon-claude-host.service'
 ---
 
 # Coach (Leonidas) — MZY-657 / MZY-661 / MZY-663 / MZY-662
@@ -22,6 +26,20 @@ paths:
 Read `docs/self-hosting/coach.md` for the behaviour. The rules that must survive
 a refactor (each has a test in `__tests__/integration/coach.test.ts` or `coachProposals.test.ts`):
 
+- **Claude models run on the subscription, only through the host service (MZY-668).**
+  `claude-cli` is an HTTP client (`services/llm/adapters/claudeCliCompletion.ts`); the app
+  never spawns `claude` and holds no Claude credential. The host service
+  (`services/claudeHost/`, `docs/self-hosting/coach.md`) runs `claude -p` with `--tools ""`,
+  `--strict-mcp-config`, `--disable-slash-commands`, `--safe-mode`, `--setting-sources ""`,
+  `--no-session-persistence`, an empty temp cwd, the user turn on stdin, and a child
+  environment that is an allow-list (no `ANTHROPIC_*`, no `AGON_LLM_API_KEY`). Never add
+  `--bare` (moves to API billing), `--dangerously-skip-permissions`, `--mcp-config`,
+  `--settings`, `--add-dir`, or a field to the request schema that widens any of this;
+  `__tests__/claudeHost/` pins each. A Claude model is listed only for `authMethod:
+claude.ai` and the service re-checks at send time. The usage limit is surfaced, never
+  retried or rerouted; the CLI cost estimate never leaves the service. The metered
+  `anthropic` provider is not a Coach provider (`KNOWN_PROVIDERS`). Single owner, single
+  login: nothing may serve other people from this login.
 - **One model per answer, named by the client.** `askLeonidas` calls exactly the
   model in the request. No catch-and-retry on another model, no server-side pick,
   no scheduled caller. Remote = any provider except `ollama` (`lib/coachModels.ts`).
@@ -79,8 +97,8 @@ a refactor (each has a test in `__tests__/integration/coach.test.ts` or `coachPr
   the window silently loses its START (the persona and the rules).
 - **ISO dates never vouch for numbers** (`unsupportedNumbers` sets them aside on both
   sides): otherwise the "12" in 2026-12-28 would make any 12 in an answer "sourced".
-- Credentials go only to their own provider (`completionConfigFor`): the Ollama URL
-  must never reach the hosted adapter.
+- Settings go only to their own provider (`completionConfigFor`): the Ollama URL
+  must never reach the Claude host adapter, and no API key reaches a Coach provider.
 - Threads are server-only and revoked from the read-only roles; keep new coach
   tables out of MCP/dbt reach the same way.
 - **Goal races (MZY-670).** The race block (`lib/coachRace.ts`) is structured fields only:

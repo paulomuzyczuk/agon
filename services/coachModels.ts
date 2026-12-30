@@ -1,6 +1,9 @@
-import { access } from 'node:fs/promises';
-import path from 'node:path';
 import type { CompletionClientConfig } from '@/services/llm';
+import {
+  ClaudeHostError,
+  fetchClaudeHostStatus,
+} from '@/services/llm/adapters/claudeCliCompletion';
+import { isSubscriptionLogin } from '@/services/claudeHost/protocol';
 import {
   parseModelList,
   withDefault,
@@ -15,8 +18,14 @@ import {
 export interface ModelProbes {
   /** Model names the Ollama server has pulled; null when it did not answer. */
   ollamaModels(baseUrl: string): Promise<string[] | null>;
-  hasApiKey(): boolean;
-  claudeCliInstalled(bin: string): Promise<boolean>;
+  /**
+   * Why a Claude model cannot answer now, or null when the host service is up and
+   * signed in with the subscription. Asked at every listing, and listing happens
+   * again at send time, so a login that lapsed after the picker loaded is refused.
+   */
+  claudeUnavailableReason(
+    env: Record<string, string | undefined>,
+  ): Promise<string | null>;
 }
 
 const PROBE_TIMEOUT_MS = 1500;
@@ -34,22 +43,21 @@ export const defaultProbes: ModelProbes = {
       return null;
     }
   },
-  hasApiKey: () => !!process.env.AGON_LLM_API_KEY?.trim(),
-  async claudeCliInstalled(bin) {
-    const candidates = bin.includes('/')
-      ? [bin]
-      : (process.env.PATH ?? '')
-          .split(path.delimiter)
-          .map((d) => path.join(d, bin));
-    for (const c of candidates) {
-      try {
-        await access(c);
-        return true;
-      } catch {
-        // keep looking
-      }
+  async claudeUnavailableReason(env) {
+    const url = env.AGON_CLAUDE_HOST_URL?.trim();
+    const secret = env.AGON_CLAUDE_HOST_SECRET?.trim();
+    if (!url || !secret)
+      return 'the Claude host service is not configured (AGON_CLAUDE_HOST_URL, AGON_CLAUDE_HOST_SECRET)';
+    try {
+      const status = await fetchClaudeHostStatus({ url, secret });
+      return isSubscriptionLogin(status)
+        ? null
+        : 'not signed in with a Claude subscription';
+    } catch (err) {
+      return err instanceof ClaudeHostError && err.kind === 'rejected'
+        ? 'the Claude host service rejected the shared secret'
+        : 'the Claude host service is not reachable';
     }
-    return false;
   },
 };
 
@@ -75,14 +83,15 @@ async function statusOf(
       reason = `Ollama is not reachable at ${ollamaBaseUrl(env)}`;
     else if (!hasModel(pulled, e.model))
       reason = `model not pulled in Ollama (ollama pull ${e.model})`;
-  } else if (e.provider === 'anthropic') {
-    if (!probes.hasApiKey()) reason = 'no API key configured on the server';
   } else if (e.provider === 'claude-cli') {
-    const bin = env.AGON_LLM_CLAUDE_BIN?.trim() || 'claude';
-    if (!(await probes.claudeCliInstalled(bin)))
-      reason = 'the claude CLI is not installed on the server';
+    reason = await probes.claudeUnavailableReason(env);
   }
-  return { ...e, available: reason === null, reason };
+  return {
+    ...e,
+    usesSubscription: e.provider === 'claude-cli',
+    available: reason === null,
+    reason,
+  };
 }
 
 export async function listModels(
@@ -101,9 +110,9 @@ export async function listModels(
 }
 
 /**
- * The adapter config for one catalogue entry. Each credential goes only to the
- * provider it belongs to: the Ollama base URL must never reach the hosted API
- * adapter (where `baseUrl` means a gateway), and the API key never to Ollama.
+ * The adapter config for one catalogue entry. Each setting goes only to the
+ * provider it belongs to: the Ollama base URL never reaches the Claude host
+ * adapter, and AGON_LLM_API_KEY reaches no Coach provider at all.
  */
 export function completionConfigFor(
   e: ModelEntry,
@@ -111,7 +120,9 @@ export function completionConfigFor(
 ): CompletionClientConfig {
   const base = { provider: e.provider, model: e.model };
   if (e.provider === 'ollama') return { ...base, baseUrl: ollamaBaseUrl(env) };
-  if (e.provider === 'anthropic')
-    return { ...base, apiKey: env.AGON_LLM_API_KEY?.trim() || undefined };
-  return { ...base, claudeBin: env.AGON_LLM_CLAUDE_BIN?.trim() || undefined };
+  return {
+    ...base,
+    claudeHostUrl: env.AGON_CLAUDE_HOST_URL?.trim() || undefined,
+    claudeHostSecret: env.AGON_CLAUDE_HOST_SECRET?.trim() || undefined,
+  };
 }

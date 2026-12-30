@@ -9,21 +9,72 @@ itself: a suggestion is a card, and only your tap on **Apply** changes anything.
 ## Models: chosen per answer
 
 `AGON_COACH_MODELS` lists what the picker offers, as `provider/model` separated by
-semicolons (`ollama`, `claude-cli`, `anthropic`; adapters live in `services/llm/`).
-Unset, the list is the single model of `AGON_LLM_PROVIDER` / `AGON_LLM_MODEL`.
+semicolons (`ollama`, `claude-cli`; adapters live in `services/llm/`). Unset, the list
+is the single model of `AGON_LLM_PROVIDER` / `AGON_LLM_MODEL`. The metered
+`anthropic` API provider is **not** offered in the Coach: an `anthropic/...` entry is
+reported as invalid, so nothing in the picker can bill API credits.
 
 - **Local** (`ollama`): the default. The first available local model is selected
   for every new question.
-- **Remote** (`claude-cli`, `anthropic`): marked before you choose. A remote model
-  runs only when you pick it for that answer, and the choice resets to the local
-  default after the send. It is never a fallback when the local model fails and
-  never runs from a scheduled job.
-- A model that cannot answer (Ollama unreachable, model not pulled, no
-  `AGON_LLM_API_KEY`, `claude` not installed) is listed disabled with the reason.
+- **Remote** (`claude-cli`): marked before you choose, and it uses your Claude
+  subscription (see below). A remote model runs only when you pick it for that answer,
+  and the choice resets to the local default after the send. It is never a fallback
+  when the local model fails and never runs from a scheduled job.
+- A model that cannot answer (Ollama unreachable, model not pulled, the Claude host
+  service down or signed out) is listed disabled with the reason.
 - `AGON_COACH_REMOTE_MAX_PER_MONTH` (optional) stops remote answers at that count
   per calendar month (UTC). The picker shows the month's count either way. Attempts
-  count even when the model did not answer, because the call may still have cost
-  money. Only a count is kept: the adapters do not report tokens.
+  count even when the model did not answer. Only a count is kept: the adapters do not
+  report tokens, and the CLI's cost field is an estimate that is never shown as spend.
+
+## Claude models on your subscription (MZY-668)
+
+`AGON_COACH_MODELS=ollama/qwen2.5:7b;claude-cli/sonnet` adds a Claude model. Names are
+the ones Claude Code accepts: an alias (`haiku`, `sonnet`, `opus`) or a pinned id.
+
+**Personal use only.** The service runs `claude -p` under **your own** subscription
+login, for **your own** Agon instance. Anthropic's terms allow personal use of your own
+subscription from your own tools; they do not allow routing other people's requests
+through your login. So: one login, one owner, one instance. Do not expose the service
+to other people, do not share the secret, and do not run it for a household or a team.
+If you host Agon for someone else, they need their own subscription on their own host,
+or the local model.
+
+How it is wired, and why:
+
+- **Where `claude` runs.** Not in the app container. A small service on the host
+  (`pnpm claude-host`, `deploy/user/agon-claude-host.service`, a systemd user unit)
+  owns the login under your home directory. The app calls it over the Docker host
+  gateway (`host.docker.internal`, mapped in `docker-compose.yml`) with a shared secret.
+  The app holds no Claude credential: a compromised app container cannot read the login.
+- **Setup** (the unit header repeats this): write `~/.config/agon/claude-host.env`
+  (mode 600) with `AGON_CLAUDE_HOST_SECRET` (`openssl rand -hex 32`),
+  `AGON_CLAUDE_HOST_BIND` and `AGON_CLAUDE_HOST_PORT`; put the same secret and
+  `AGON_CLAUDE_HOST_URL=http://host.docker.internal:8787` in `.env.local`; run
+  `deploy/user/install.sh agon-claude-host`, then enable the unit. It is not in the
+  default install set. Bind it to the **Docker bridge gateway address** of the compose
+  network (`docker network inspect <project>_default --format '{{(index .IPAM.Config 0).Gateway}}'`):
+  a container reaches the host at that address, not at `127.0.0.1`, and that address is
+  not on your LAN. A wildcard bind (`0.0.0.0`) is refused at startup. If a host firewall
+  (ufw) drops container-to-host traffic, allow the compose subnet to that port only.
+- **What the child can do: nothing but answer.** Every call runs `claude -p` with no
+  tools (`--tools ""`), no MCP (`--strict-mcp-config`, no config passed), no skills or
+  commands, no settings files, no hooks or plugins (`--safe-mode`,
+  `--setting-sources ""`), no session saved, in a fresh empty directory that is deleted
+  afterwards. It never uses `--bare` (that would move the call to API billing) nor
+  `--dangerously-skip-permissions`. Your CLAUDE.md, memory and connectors never reach
+  the model, and text inside an excerpt cannot run a command or read a file because no
+  tool exists.
+- **Billing: subscription, structurally.** The child's environment is an allow-list
+  (`PATH`, `HOME`, locale): no `ANTHROPIC_*`, no `AGON_LLM_API_KEY`, so a key set
+  anywhere cannot be picked up (Claude Code prefers a key over the login). A Claude model
+  is listed only while `claude auth status` reports `claude.ai`, and the service checks
+  again before every call: a signed-out or API-key login is refused, never run.
+- **Limits.** Subscription usage shares the allowance of your own Claude use. A usage
+  limit is shown to you ("Claude usage limit reached until ...") and is not retried, on
+  this model or any other. There is no fallback to the API.
+- **If the host is down** the Claude entry is disabled with the reason and sending is
+  refused. Logs hold sizes and timings, never a question or an answer.
 
 ## What leaves the machine with a remote model
 
@@ -41,7 +92,7 @@ Not sent, by construction: illness and injury notes and symptoms, session detail
 lines, lab results, anything from Telegram, and (outside a question about food) meals
 and weight. A local model
 (Ollama) gets the same summary and it stays on the machine. Vault text is
-copyrighted: check the terms of the provider you pick.
+copyrighted: Anthropic receives excerpts of it when you pick a Claude model; check its terms.
 
 For a question about food (eat, meal, kcal, protein, creatine, water, weight, ...) the
 summary also holds, in place of the recovery and 28-day totals: your nutrition goals

@@ -17,8 +17,7 @@ const TODAY = '2099-01-04';
 const LOCAL = 'ollama/zz-local';
 const probes: ModelProbes = {
   ollamaModels: async () => ['zz-local'],
-  hasApiKey: () => true,
-  claudeCliInstalled: async () => true,
+  claudeUnavailableReason: async () => null,
 };
 const page = {
   page: 'zz/fuel',

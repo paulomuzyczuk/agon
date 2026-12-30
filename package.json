@@ -52,6 +52,7 @@
     "sync:meal-calendar": "tsx scripts/sync-meal-calendar.ts",
     "retime:meal-calendar": "tsx scripts/retime-meal-calendar.ts",
     "mcp": "tsx scripts/mcp-server.ts",
+    "claude-host": "tsx scripts/claude-host.ts",
     "telegram:poll": "tsx scripts/telegram-poll.ts",
     "strava:auth": "tsx scripts/strava-auth.ts",
     "strava:backfill": "tsx scripts/backfill-strava.ts",

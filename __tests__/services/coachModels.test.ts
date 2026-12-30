@@ -7,8 +7,7 @@ import { parseModelId } from '@/lib/coachModels';
 
 const probes = (over: Partial<ModelProbes> = {}): ModelProbes => ({
   ollamaModels: async () => ['zz-local:7b'],
-  hasApiKey: () => true,
-  claudeCliInstalled: async () => true,
+  claudeUnavailableReason: async () => null,
   ...over,
 });
 const env = (list: string) => ({
@@ -19,14 +18,14 @@ const env = (list: string) => ({
 describe('listModels', () => {
   it('marks local and remote, available and the local default', async () => {
     const { models } = await listModels(
-      env('ollama/zz-local:7b;anthropic/zz-remote'),
+      env('ollama/zz-local:7b;claude-cli/zz-remote'),
       probes(),
     );
     expect(
       models.map((m) => [m.id, m.remote, m.available, m.isDefault]),
     ).toEqual([
       ['ollama/zz-local:7b', false, true, true],
-      ['anthropic/zz-remote', true, true, false],
+      ['claude-cli/zz-remote', true, true, false],
     ]);
   });
   it('disables an unreachable Ollama with the reason, and so has no default', async () => {
@@ -49,15 +48,46 @@ describe('listModels', () => {
     );
     expect(r.models[1]!.available).toBe(true);
   });
-  it('disables a hosted model without a key, and the CLI when it is not installed', async () => {
-    const { models } = await listModels(
-      env('anthropic/zz-r;claude-cli/zz-c'),
-      probes({ hasApiKey: () => false, claudeCliInstalled: async () => false }),
+  it('lists a Claude model only when the host reports a subscription login, with the reason otherwise', async () => {
+    const reasons = [
+      null,
+      'not signed in with a Claude subscription',
+      'the Claude host service is not reachable',
+    ];
+    for (const reason of reasons) {
+      const { models } = await listModels(
+        env('claude-cli/zz-c'),
+        probes({ claudeUnavailableReason: async () => reason }),
+      );
+      expect(models[0]).toMatchObject({
+        available: reason === null,
+        reason,
+        remote: true,
+        usesSubscription: true,
+      });
+    }
+  });
+  it('asks the host again on every listing, so a login that lapsed is caught at send time', async () => {
+    const spy = jest
+      .fn<Promise<string | null>, []>()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce('not signed in with a Claude subscription');
+    const p = probes({ claudeUnavailableReason: spy });
+    expect(
+      (await listModels(env('claude-cli/zz-c'), p)).models[0]!.available,
+    ).toBe(true);
+    expect(
+      (await listModels(env('claude-cli/zz-c'), p)).models[0]!.available,
+    ).toBe(false);
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+  it('does not offer the metered anthropic provider at all', async () => {
+    const r = await listModels(
+      env('ollama/zz-local:7b;anthropic/zz-r'),
+      probes(),
     );
-    expect(models.map((m) => m.reason)).toEqual([
-      'no API key configured on the server',
-      'the claude CLI is not installed on the server',
-    ]);
+    expect(r.models.map((m) => m.id)).toEqual(['ollama/zz-local:7b']);
+    expect(r.invalid).toEqual(['anthropic/zz-r']);
   });
   it('asks Ollama once however many local models are listed, and not at all with none', async () => {
     const spy = jest.fn(async () => ['zz-a', 'zz-b']);
@@ -67,7 +97,7 @@ describe('listModels', () => {
     );
     expect(spy).toHaveBeenCalledTimes(1);
     const none = jest.fn(async () => null);
-    await listModels(env('anthropic/zz-r'), probes({ ollamaModels: none }));
+    await listModels(env('claude-cli/zz-r'), probes({ ollamaModels: none }));
     expect(none).not.toHaveBeenCalled();
   });
   it('reports a malformed entry instead of dropping it silently', async () => {
@@ -81,24 +111,22 @@ describe('completionConfigFor', () => {
   const e = {
     AGON_LLM_BASE_URL: 'http://zz-ollama:11434',
     AGON_LLM_API_KEY: 'zz-key',
-    AGON_LLM_CLAUDE_BIN: 'zz-claude',
+    ANTHROPIC_API_KEY: 'zz-anthropic',
+    AGON_CLAUDE_HOST_URL: 'http://zz-host:8787',
+    AGON_CLAUDE_HOST_SECRET: 'zz-secret',
   };
-  it('gives each credential only to its own provider', () => {
+  it('gives each setting only to its own provider, and no API key to any', () => {
     expect(completionConfigFor(parseModelId('ollama/zz-a')!, e)).toEqual({
       provider: 'ollama',
       model: 'zz-a',
       baseUrl: 'http://zz-ollama:11434',
     });
-    // The Ollama URL must never reach the hosted adapter, where baseUrl means a gateway.
-    expect(completionConfigFor(parseModelId('anthropic/zz-r')!, e)).toEqual({
-      provider: 'anthropic',
-      model: 'zz-r',
-      apiKey: 'zz-key',
-    });
+    // The Ollama URL never reaches the Claude host adapter; no API key reaches it either.
     expect(completionConfigFor(parseModelId('claude-cli/zz-c')!, e)).toEqual({
       provider: 'claude-cli',
       model: 'zz-c',
-      claudeBin: 'zz-claude',
+      claudeHostUrl: 'http://zz-host:8787',
+      claudeHostSecret: 'zz-secret',
     });
   });
 });

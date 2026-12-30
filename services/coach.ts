@@ -43,6 +43,10 @@ import {
   type ModelProbes,
 } from '@/services/coachModels';
 import { getCompletionClient, type LlmCompletionClient } from '@/services/llm';
+import {
+  ClaudeHostError,
+  ClaudeUsageLimitError,
+} from '@/services/llm/adapters/claudeCliCompletion';
 import { leonidasPrompt } from '@/services/llm/prompts';
 import { logger } from '@/services/logger';
 
@@ -110,8 +114,14 @@ async function pickModel(id: string, deps: CoachDeps): Promise<ModelStatus> {
 }
 
 function describeFailure(err: unknown): { status: number; message: string } {
+  // The plan's usage limit is shown as it is and never retried (MZY-668).
+  if (err instanceof ClaudeUsageLimitError)
+    return { status: 429, message: err.message };
+  if (err instanceof ClaudeHostError && err.kind === 'not_subscription')
+    return { status: 409, message: 'not signed in with a Claude subscription' };
   const text = err instanceof Error ? err.message : String(err);
   if (
+    err instanceof ClaudeHostError ||
     /fetch failed|ECONNREFUSED|ollama completion|did not answer|ENOENT/i.test(
       text,
     )

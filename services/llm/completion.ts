@@ -32,20 +32,21 @@ export interface LlmCompletionClient {
 export interface CompletionClientConfig {
   provider: string;
   model: string;
-  /** Required by the hosted `anthropic` provider; `claude-cli` needs none. */
+  /** Required by the hosted `anthropic` provider (voice-note parsing only); `claude-cli` needs none. */
   apiKey?: string;
   /** Optional override, e.g. an AI-gateway or self-hosted base URL. */
   baseUrl?: string;
   /** Ollama request timeout in ms (default 300000). Env: AGON_LLM_TIMEOUT_MS. */
   timeoutMs?: number;
-  /** `claude` executable for the claude-cli provider (default 'claude'). */
-  claudeBin?: string;
+  /** Claude host service (MZY-668) for the claude-cli provider: base URL and shared secret. */
+  claudeHostUrl?: string;
+  claudeHostSecret?: string;
 }
 
 /**
  * Read the completion config from env. Only provider + model are required — the
- * API key is optional because the `claude-cli` provider runs on the machine's
- * Claude subscription and needs none; the hosted `anthropic` adapter enforces its
+ * API key is optional because the `claude-cli` provider runs on the owner's
+ * Claude subscription through the host service and needs none; the hosted `anthropic` adapter enforces its
  * own key requirement at construction.
  */
 export function completionConfigFromEnv(
@@ -67,7 +68,8 @@ export function completionConfigFromEnv(
       Number(env.AGON_LLM_TIMEOUT_MS) > 0
         ? Number(env.AGON_LLM_TIMEOUT_MS)
         : undefined,
-    claudeBin: env.AGON_LLM_CLAUDE_BIN || undefined,
+    claudeHostUrl: env.AGON_CLAUDE_HOST_URL?.trim() || undefined,
+    claudeHostSecret: env.AGON_CLAUDE_HOST_SECRET?.trim() || undefined,
   };
 }
 
